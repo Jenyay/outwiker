@@ -1,341 +1,479 @@
-# -*- coding: utf-8 -*-
+"""Tests for the view tabs (Wiki / Preview)."""
 
-import unittest
+from collections.abc import Iterator
+from pathlib import Path
 
+import pytest
 import wx
 
-from outwiker.core.defines import PAGE_MODE_TEXT, PAGE_MODE_PREVIEW
+from outwiker.api.core.tree import WikiDocument, createNotesTree
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
+from outwiker.core.defines import PAGE_MODE_PREVIEW, PAGE_MODE_TEXT
 from outwiker.gui.guiconfig import GeneralGuiConfig
+from outwiker.gui.tester import Tester
 from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class PageTabsTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """
-    Tests for the view tabs (Wiki / Preview)
-    """
+@pytest.fixture
+def wikiroot(application: Application, tmp_path: Path) -> Iterator[WikiDocument]:
+    """Empty wiki with two pages in a temporary directory, opened in the application."""
+    wikiroot = createNotesTree(tmp_path)
+    WikiPageFactory().create(wikiroot, "Викистраница", [])
+    HtmlPageFactory().create(wikiroot, "HTML-страница", [])
+    application.wikiroot = wikiroot
+    application.selectedPage = None
+    Tester.dialogTester.clear()
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.config = GeneralGuiConfig(self.application.config)
-        self.config.pageTab.remove_option()
+    yield wikiroot
 
-        self.wikipage = WikiPageFactory().create(self.wikiroot, "Викистраница", [])
-        self.htmlpage = HtmlPageFactory().create(self.wikiroot, "HTML-страница", [])
+    application.selectedPage = None
+    application.wikiroot = None
+    Tester.dialogTester.clear()
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-        self.config.pageTab.remove_option()
+@pytest.fixture
+def config(application: Application) -> Iterator[GeneralGuiConfig]:
+    """Configuration without the page tab option (the default is used)."""
+    config = GeneralGuiConfig(application.config)
+    config.pageTab.remove_option()
 
-    def testDefaultEmptyContent(self):
-        # Page contents are empty. Code tab is selected.
-        self.wikipage.content = ""
-        self.htmlpage.content = ""
+    yield config
 
-        # Select wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
+    config.pageTab.remove_option()
 
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
 
-        # Switch to wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
+def _get_page_mode(main_window: MainWindow) -> int:
+    return main_window.pagePanel.pageView.GetPageMode()
 
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
+
+def _set_page_mode(main_window: MainWindow, index: int) -> None:
+    main_window.pagePanel.pageView.SetPageMode(index)
+    wx.GetApp().Yield()
+
 
-    def testRecentEmptyContent(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
+def test_default_empty_content(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """Empty pages open the code tab by default."""
+    # Page contents are empty. Code tab is selected.
+    wikiroot["Викистраница"].content = ""
+    wikiroot["HTML-страница"].content = ""
+
+    # Select wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
 
-        # Page contents are empty. Code tab is selected.
-        self.wikipage.content = ""
-        self.htmlpage.content = ""
+    # Switch to wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+
+def test_recent_empty_content(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """Empty pages open the code tab with the recent tab option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
 
-        # Select wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
+    # Page contents are empty. Code tab is selected.
+    wikiroot["Викистраница"].content = ""
+    wikiroot["HTML-страница"].content = ""
+
+    # Select wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
 
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
+    # Switch to wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
 
-        # Switch to wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
 
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-    def testDefaultNotEmptyContent(self):
-        # Page contents are not empty. Preview tab is selected.
-        self.wikipage.content = "Бла-бла-бла"
-        self.htmlpage.content = "Бла-бла-бла"
-
-        # Select wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-    def testRecentNotEmptyContent(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
-
-        # Page contents are not empty. Preview tab is selected.
-        self.wikipage.content = "Бла-бла-бла"
-        self.htmlpage.content = "Бла-бла-бла"
-
-        # Select wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-    def testDefaultRecentUsedTab_wiki_01(self):
-        self.wikipage.content = "Бла-бла-бла"
-
-        self.application.selectedPage = self.wikipage
-        self._setPageMode(PAGE_MODE_TEXT)
-
-        # Switch to HTML page and come back to wiki page
-        self.application.selectedPage = self.htmlpage
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-    def testRecentRecentUsedTab_wiki_01(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
-
-        self.wikipage.content = "Бла-бла-бла"
-
-        self.application.selectedPage = self.wikipage
-        self._setPageMode(PAGE_MODE_TEXT)
-
-        # Switch to HTML page and come back to wiki page
-        self.application.selectedPage = self.htmlpage
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-    def testDefaultRecentUsedTab_html_01(self):
-        self.htmlpage.content = "Бла-бла-бла"
-
-        self.application.selectedPage = self.htmlpage
-        self._setPageMode(PAGE_MODE_TEXT)
-
-        # Switch to wiki page and come back to HTML page
-        self.application.selectedPage = self.wikipage
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-    def testRecentRecentUsedTab_html_01(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
-
-        self.htmlpage.content = "Бла-бла-бла"
-
-        self.application.selectedPage = self.htmlpage
-        self._setPageMode(PAGE_MODE_TEXT)
-
-        # Switch to wiki page and come back to HTML page
-        self.application.selectedPage = self.wikipage
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-    def testDefaultRecentUsedTab_wiki_02(self):
-        self.wikipage.content = ""
-
-        self.application.selectedPage = self.wikipage
-        self._setPageMode(PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page and come back to wiki page
-        self.application.selectedPage = self.htmlpage
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-    def testRecentRecentUsedTab_wiki_02(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
-
-        self.wikipage.content = ""
-
-        self.application.selectedPage = self.wikipage
-        self._setPageMode(PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page and come back to wiki page
-        self.application.selectedPage = self.htmlpage
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-    def testDefaultRecentUsedTab_html_02(self):
-        self.htmlpage.content = "Бла-бла-бла"
-
-        self.application.selectedPage = self.htmlpage
-        self._setPageMode(PAGE_MODE_PREVIEW)
-
-        # Switch to wiki page and come back to HTML page
-        self.application.selectedPage = self.wikipage
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-    def testRecentRecentUsedTab_html_02(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
-
-        self.htmlpage.content = "Бла-бла-бла"
-
-        self.application.selectedPage = self.htmlpage
-        self._setPageMode(PAGE_MODE_PREVIEW)
-
-        # Switch to wiki page and come back to HTML page
-        self.application.selectedPage = self.wikipage
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-    def testTabEditorAlways_code_empty_01(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_CODE
-
-        self.wikipage.content = ""
-        self.htmlpage.content = ""
-
-        # Select wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-        # Switch to wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-    def testTabEditorAlways_code_not_empty_01(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_CODE
-
-        self.wikipage.content = "Бла-бла-бла"
-        self.htmlpage.content = "Бла-бла-бла"
-
-        # Select wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-        # Switch to wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-    def testTabEditorAlways_preview_empty_01(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RESULT
-
-        self.wikipage.content = ""
-        self.htmlpage.content = ""
-
-        # Select wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-    def testTabEditorAlways_preview_not_empty_01(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RESULT
-
-        self.wikipage.content = "Бла-бла-бла"
-        self.htmlpage.content = "Бла-бла-бла"
-
-        # Select wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to wiki page
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page
-        self.application.selectedPage = self.htmlpage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-    def testRecentUsedTab_code_wiki(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_CODE
-        self.wikipage.content = "Бла-бла-бла"
-        self.application.selectedPage = self.wikipage
-
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-        self._setPageMode(PAGE_MODE_PREVIEW)
-
-        # Switch to HTML page and come back to wiki page
-        self.application.selectedPage = self.htmlpage
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_TEXT)
-
-    def testRecentUsedTab_preview_wiki(self):
-        self.config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RESULT
-        self.wikipage.content = "Бла-бла-бла"
-        self.application.selectedPage = self.wikipage
-
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-        self._setPageMode(PAGE_MODE_TEXT)
-
-        # Switch to HTML page and come back to wiki page
-        self.application.selectedPage = self.htmlpage
-        self.application.selectedPage = self.wikipage
-        self.assertEqual(self._getPageMode(), PAGE_MODE_PREVIEW)
-
-    def _getPageMode(self):
-        return self.application.mainWindow.pagePanel.pageView.GetPageMode()
-
-    def _setPageMode(self, index):
-        self.application.mainWindow.pagePanel.pageView.SetPageMode(index)
-        wx.GetApp().Yield()
+def test_default_not_empty_content(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """Non-empty pages open the preview tab by default."""
+    # Page contents are not empty. Preview tab is selected.
+    wikiroot["Викистраница"].content = "Бла-бла-бла"
+    wikiroot["HTML-страница"].content = "Бла-бла-бла"
+
+    # Select wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+
+def test_recent_not_empty_content(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """Non-empty pages open the preview tab with the recent tab option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
+
+    # Page contents are not empty. Preview tab is selected.
+    wikiroot["Викистраница"].content = "Бла-бла-бла"
+    wikiroot["HTML-страница"].content = "Бла-бла-бла"
+
+    # Select wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+
+def test_default_recent_used_tab_wiki_01(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The code tab used on a wiki page is kept after switching away by default."""
+    wikiroot["Викистраница"].content = "Бла-бла-бла"
+
+    application.selectedPage = wikiroot["Викистраница"]
+    _set_page_mode(main_window, PAGE_MODE_TEXT)
+
+    # Switch to HTML page and come back to wiki page
+    application.selectedPage = wikiroot["HTML-страница"]
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+
+def test_recent_recent_used_tab_wiki_01(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The code tab used on a wiki page is kept after switching away with the recent tab option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
+
+    wikiroot["Викистраница"].content = "Бла-бла-бла"
+
+    application.selectedPage = wikiroot["Викистраница"]
+    _set_page_mode(main_window, PAGE_MODE_TEXT)
+
+    # Switch to HTML page and come back to wiki page
+    application.selectedPage = wikiroot["HTML-страница"]
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+
+def test_default_recent_used_tab_html_01(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The code tab used on an HTML page is kept after switching away by default."""
+    wikiroot["HTML-страница"].content = "Бла-бла-бла"
+
+    application.selectedPage = wikiroot["HTML-страница"]
+    _set_page_mode(main_window, PAGE_MODE_TEXT)
+
+    # Switch to wiki page and come back to HTML page
+    application.selectedPage = wikiroot["Викистраница"]
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+
+def test_recent_recent_used_tab_html_01(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The code tab used on an HTML page is kept after switching away with the recent tab option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
+
+    wikiroot["HTML-страница"].content = "Бла-бла-бла"
+
+    application.selectedPage = wikiroot["HTML-страница"]
+    _set_page_mode(main_window, PAGE_MODE_TEXT)
+
+    # Switch to wiki page and come back to HTML page
+    application.selectedPage = wikiroot["Викистраница"]
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+
+def test_default_recent_used_tab_wiki_02(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The preview tab used on an empty wiki page is kept after switching away by default."""
+    wikiroot["Викистраница"].content = ""
+
+    application.selectedPage = wikiroot["Викистраница"]
+    _set_page_mode(main_window, PAGE_MODE_PREVIEW)
+
+    # Switch to HTML page and come back to wiki page
+    application.selectedPage = wikiroot["HTML-страница"]
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+
+def test_recent_recent_used_tab_wiki_02(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The preview tab used on an empty wiki page is kept after switching away with the recent tab option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
+
+    wikiroot["Викистраница"].content = ""
+
+    application.selectedPage = wikiroot["Викистраница"]
+    _set_page_mode(main_window, PAGE_MODE_PREVIEW)
+
+    # Switch to HTML page and come back to wiki page
+    application.selectedPage = wikiroot["HTML-страница"]
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+
+def test_default_recent_used_tab_html_02(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The preview tab used on an HTML page is kept after switching away by default."""
+    wikiroot["HTML-страница"].content = "Бла-бла-бла"
+
+    application.selectedPage = wikiroot["HTML-страница"]
+    _set_page_mode(main_window, PAGE_MODE_PREVIEW)
+
+    # Switch to wiki page and come back to HTML page
+    application.selectedPage = wikiroot["Викистраница"]
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+
+def test_recent_recent_used_tab_html_02(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The preview tab used on an HTML page is kept after switching away with the recent tab option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RECENT
+
+    wikiroot["HTML-страница"].content = "Бла-бла-бла"
+
+    application.selectedPage = wikiroot["HTML-страница"]
+    _set_page_mode(main_window, PAGE_MODE_PREVIEW)
+
+    # Switch to wiki page and come back to HTML page
+    application.selectedPage = wikiroot["Викистраница"]
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+
+def test_tab_editor_always_code_empty_01(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """Empty pages always open the code tab with the code option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_CODE
+
+    wikiroot["Викистраница"].content = ""
+    wikiroot["HTML-страница"].content = ""
+
+    # Select wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+
+def test_tab_editor_always_code_not_empty_01(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """Non-empty pages always open the code tab with the code option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_CODE
+
+    wikiroot["Викистраница"].content = "Бла-бла-бла"
+    wikiroot["HTML-страница"].content = "Бла-бла-бла"
+
+    # Select wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+
+def test_tab_editor_always_preview_empty_01(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """Empty pages always open the preview tab with the preview option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RESULT
+
+    wikiroot["Викистраница"].content = ""
+    wikiroot["HTML-страница"].content = ""
+
+    # Select wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+
+def test_tab_editor_always_preview_not_empty_01(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """Non-empty pages always open the preview tab with the preview option."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RESULT
+
+    wikiroot["Викистраница"].content = "Бла-бла-бла"
+    wikiroot["HTML-страница"].content = "Бла-бла-бла"
+
+    # Select wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to wiki page
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    # Switch to HTML page
+    application.selectedPage = wikiroot["HTML-страница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+
+def test_recent_used_tab_code_wiki(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The code tab forced by the code option is kept after switching away."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_CODE
+    wikiroot["Викистраница"].content = "Бла-бла-бла"
+    application.selectedPage = wikiroot["Викистраница"]
+
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+    _set_page_mode(main_window, PAGE_MODE_PREVIEW)
+
+    # Switch to HTML page and come back to wiki page
+    application.selectedPage = wikiroot["HTML-страница"]
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_TEXT
+
+
+def test_recent_used_tab_preview_wiki(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+    config: GeneralGuiConfig,
+) -> None:
+    """The preview tab forced by the preview option is kept after switching away."""
+    config.pageTab.value = GeneralGuiConfig.PAGE_TAB_RESULT
+    wikiroot["Викистраница"].content = "Бла-бла-бла"
+    application.selectedPage = wikiroot["Викистраница"]
+
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
+
+    _set_page_mode(main_window, PAGE_MODE_TEXT)
+
+    # Switch to HTML page and come back to wiki page
+    application.selectedPage = wikiroot["HTML-страница"]
+    application.selectedPage = wikiroot["Викистраница"]
+    assert _get_page_mode(main_window) == PAGE_MODE_PREVIEW
