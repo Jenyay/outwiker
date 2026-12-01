@@ -1,1087 +1,686 @@
-# -*- coding: utf-8 -*-
+"""Tests for the export of the wiki pages to HTML (the Export2Html plugin)."""
 
-import os.path
-import unittest
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
 
-from outwiker.api.core.tree import loadNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, loadNotesTree
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
+from outwiker.core.defines import PAGE_RESULT_HTML
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.utilites.textfile import readTextFile
-from outwiker.core.defines import PAGE_RESULT_HTML
-
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
-
-
-class Export2HtmlTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication(enableActionsGui=True)
-        self.outputdir = "testdata/temp"
-        self.pluginname = "Export2Html"
-
-        self.path = "testdata/samplewiki"
-        self.root = loadNotesTree(self.path)
-
-        dirlist = ["plugins/export2html"]
-
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
-
-        removeDir(self.outputdir)
-
-        os.mkdir(self.outputdir)
-
-        self.application.wikiroot = self.root
-
-    def tearDown(self):
-        self.application.wikiroot = None
-        removeDir(self.outputdir)
-        self.destroyApplication()
-
-    def testLoading(self):
-        self.assertEqual(len(self.loader), 1)
-        self.loader[self.pluginname]
-
-    def testExporterPage(self):
-        from export2html.exporterfactory import ExporterFactory
-
-        pagename = "Страница 1"
-        exporter = ExporterFactory.getExporter(self.root[pagename])
-
-        self.assertEqual(exporter.page, self.root[pagename])
-
-    def testExportSinglePage(self):
-        """
-        Тест на создание файлов и страниц
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        pagename = "Страница 1"
-
-        exporter = ExporterFactory.getExporter(self.root[pagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=False,
-            alwaysOverwrite=False,
-        )
-
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename + ".html"))
-        )
-        self.assertTrue(
-            os.path.isfile(os.path.join(self.outputdir, pagename + ".html"))
-        )
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, pagename)))
-        self.assertTrue(os.path.isdir(os.path.join(self.outputdir, pagename)))
-
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "__icon.png"))
-        )
-
-        self.assertFalse(os.path.exists(os.path.join(self.outputdir, "__index.html")))
-        self.assertFalse(os.path.exists(os.path.join(self.outputdir, PAGE_RESULT_HTML)))
-
-    def testExportWithName(self):
-        """
-        Тест на то, что мы можем изменять имя файла и папки для экспорта
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        pagename = "Страница 1"
-        exportname = "Бла-бла-бла"
-
-        exporter = ExporterFactory.getExporter(self.root[pagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=exportname,
-            imagesonly=False,
-            alwaysOverwrite=False,
-        )
-
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, exportname + ".html"))
-        )
-        self.assertTrue(
-            os.path.isfile(os.path.join(self.outputdir, exportname + ".html"))
-        )
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, exportname)))
-        self.assertTrue(os.path.isdir(os.path.join(self.outputdir, exportname)))
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, exportname, "__icon.png"))
-        )
-
-    def testAttachesSinglePage(self):
-        """
-        Тест на то, что прикрепленные файлы копируются
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        pagename = "Страница 1"
-        exporter = ExporterFactory.getExporter(self.root[pagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=False,
-            alwaysOverwrite=False,
-        )
-
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "__init__.py"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "source.py"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "add.png"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "memorial.gif"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "wall.gif"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "image.tif"))
-        )
-
-    def testAttachesImagesSinglePage(self):
-        """
-        Тест на то, что копируются только прикрепленные картинки
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        pagename = "Страница 1"
-
-        exporter = ExporterFactory.getExporter(self.root[pagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=True,
-            alwaysOverwrite=False,
-        )
-
-        self.assertFalse(
-            os.path.exists(os.path.join(self.outputdir, pagename, "__init__.py"))
-        )
-        self.assertFalse(
-            os.path.exists(os.path.join(self.outputdir, pagename, "source.py"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "add.png"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "memorial.gif"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "wall.gif"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "image.tif"))
-        )
-
-    def testLinkToFilesHtml(self):
-        """
-        Тест на то, что ссылки на прикрепленные файлы изменяютcя.
-        Проверка на HTML-странице
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        pagename = "Страница 1"
-
-        exporter = ExporterFactory.getExporter(self.root[pagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=True,
-            alwaysOverwrite=False,
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, pagename + ".html"))
-
-        self.assertTrue(
-            '<img src="{pagename}/add.png">'.format(pagename=pagename) in text
-        )
-
-        self.assertTrue(
-            '<img alt="Картинка" src="{pagename}/add.png" border="1">'.format(
-                pagename=pagename
-            )
-            in text
-        )
-
-        self.assertTrue(
-            '<a href="{pagename}/wall1.gif">ссылка на файл</a>.'.format(
-                pagename=pagename
-            )
-            in text
-        )
-
-        self.assertTrue(
-            '<a title="Это title" href="{pagename}/wall1.gif">ссылка на файл</a>.'.format(
-                pagename=pagename
-            )
-            in text
-        )
-
-        self.assertTrue(
-            '<a href="{pagename}/wall1.gif" title="Это title">ссылка на файл</a>.'.format(
-                pagename=pagename
-            )
-            in text
-        )
-
-        self.assertTrue("А этот __attach/ содержится в тексте" in text)
-
-        self.assertFalse('<img src="__attach/add.png">' in text)
-
-    def testLinkToFilesHtmlWithName(self):
-        """
-        Тест на то, что ссылки на прикрепленные файлы изменяютcя.
-        Проверка на HTML-странице
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        pagename = "Страница 1"
-        exportname = "Бла-бла-бла"
-
-        exporter = ExporterFactory.getExporter(self.root[pagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=exportname,
-            imagesonly=True,
-            alwaysOverwrite=False,
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, exportname + ".html"))
-
-        self.assertTrue(
-            '<img src="{pagename}/add.png">'.format(pagename=exportname) in text
-        )
-        self.assertTrue(
-            '<a href="{pagename}/wall1.gif">ссылка на файл</a>.'.format(
-                pagename=exportname
-            )
-            in text
-        )
-        self.assertTrue("А этот __attach/ содержится в тексте" in text)
-
-    def testLinkToFilesWiki(self):
-        """
-        Тест на то, что ссылки на прикрепленные файлы изменяютcя.
-        Проверка на вики-странице
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        fullpagename = "Типы страниц/wiki-страница"
-        pagename = "wiki-страница"
-
-        exporter = ExporterFactory.getExporter(self.root[fullpagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=True,
-            alwaysOverwrite=False,
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, pagename + ".html"))
-
-        self.assertTrue(
-            '<img src="{pagename}/add.png"/>'.format(pagename=pagename) in text
-        )
-        self.assertTrue(
-            '<a href="{pagename}/wall1.gif">ссылка на файл</a>'.format(
-                pagename=pagename
-            )
-            in text
-        )
-        self.assertTrue("А этот __attach/ содержится в тексте" in text)
-        self.assertTrue(
-            '<a href="{pagename}/image.jpg"><img src="{pagename}/__thumb/th_maxsize_250_image.jpg"/></a>'.format(
-                pagename=pagename
-            )
-            in text
-        )
-
-    def testLinkToFilesWikiWithName(self):
-        """
-        Тест на то, что ссылки на прикрепленные файлы изменяютcя.
-        Проверка на вики-странице
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        fullpagename = "Типы страниц/wiki-страница"
-        exportname = "Бла-бла-бла"
-
-        exporter = ExporterFactory.getExporter(self.root[fullpagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=exportname,
-            imagesonly=True,
-            alwaysOverwrite=False,
-        )
-
-        text = ""
-
-        with open(
-            os.path.join(self.outputdir, exportname + ".html"), encoding="utf8"
-        ) as fp:
-            text = fp.read()
-
-        self.assertTrue(
-            '<img src="{pagename}/add.png"/>'.format(pagename=exportname) in text
-        )
-        self.assertTrue(
-            '<a href="{pagename}/wall1.gif">ссылка на файл</a>'.format(
-                pagename=exportname
-            )
-            in text
-        )
-        self.assertTrue("А этот __attach/ содержится в тексте" in text)
-        self.assertTrue(
-            '<a href="{pagename}/image.jpg"><img src="{pagename}/__thumb/th_maxsize_250_image.jpg"/></a>'.format(
-                pagename=exportname
-            )
-            in text
-        )
-
-    def testWikiPageThumb(self):
-        """
-        Проверка на то, что сохраняется папка __thumb
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        fullpagename = "Типы страниц/wiki-страница"
-        pagename = "wiki-страница"
-
-        exporter = ExporterFactory.getExporter(self.root[fullpagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=True,
-            alwaysOverwrite=False,
-        )
-
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "image.jpg"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "__thumb"))
-        )
-
-    def testFilesExportTextPage(self):
-        """
-        Экспорт текстовой страницы
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        fullpagename = "Типы страниц/Текстовая страница"
-        pagename = "Текстовая страница"
-
-        exporter = ExporterFactory.getExporter(self.root[fullpagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=False,
-            alwaysOverwrite=False,
-        )
-
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename + ".html"))
-        )
-        self.assertTrue(
-            os.path.isfile(os.path.join(self.outputdir, pagename + ".html"))
-        )
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, pagename)))
-        self.assertTrue(os.path.isdir(os.path.join(self.outputdir, pagename)))
-
-    def testAttachesExportTextPage(self):
-        """
-        Экспорт текстовой страницы
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        fullpagename = "Типы страниц/Текстовая страница"
-        pagename = "Текстовая страница"
-
-        exporter = ExporterFactory.getExporter(self.root[fullpagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=False,
-            alwaysOverwrite=False,
-        )
-
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "__init__.py"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "source.py"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "anchor.png"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "application.png"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "box.png"))
-        )
-
-    def testHtmlFromTextPage(self):
-        """
-        Тест на то, что ссылки на прикрепленные файлы изменяютcя.
-        Проверка на вики-странице
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        fullpagename = "Типы страниц/Текстовая страница"
-        pagename = "Текстовая страница"
-
-        exporter = ExporterFactory.getExporter(self.root[fullpagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=True,
-            alwaysOverwrite=False,
-        )
-
-        text = ""
-
-        with open(
-            os.path.join(self.outputdir, pagename + ".html"), encoding="utf8"
-        ) as fp:
-            text = fp.read()
-
-        self.assertTrue(
-            "&lt;a href=&quot;http://jenyay.net&quot;&gt;bla-bla-bla&lt;/a&gt;" in text
-        )
-
-    def testTextTemplate(self):
-        """
-        Тест на то, что ссылки на прикрепленные файлы изменяютcя.
-        Проверка на вики-странице
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        fullpagename = "Типы страниц/Текстовая страница"
-        pagename = "Текстовая страница"
-
-        exporter = ExporterFactory.getExporter(self.root[fullpagename])
-
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=True,
-            alwaysOverwrite=False,
-        )
-
-        text = ""
-
-        with open(
-            os.path.join(self.outputdir, pagename + ".html"), encoding="utf8"
-        ) as fp:
-            text = fp.read()
-
-        self.assertTrue("<head>" in text)
-        self.assertTrue("</head>" in text)
-        self.assertTrue("<body>" in text)
-        self.assertTrue("</body>" in text)
-        self.assertTrue("<pre>" in text)
-        self.assertTrue("</pre>" in text)
-        self.assertTrue("<title>Текстовая страница</title>" in text)
-
-    def testAttachesImagesExportTextPage(self):
-        """
-        Экспорт текстовой страницы
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        fullpagename = "Типы страниц/Текстовая страница"
-        pagename = "Текстовая страница"
-
-        exporter = ExporterFactory.getExporter(self.root[fullpagename])
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=True,
-            alwaysOverwrite=False,
-        )
-
-        self.assertFalse(
-            os.path.exists(os.path.join(self.outputdir, pagename, "__init__.py"))
-        )
-        self.assertFalse(
-            os.path.exists(os.path.join(self.outputdir, pagename, "source.py"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "anchor.png"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "application.png"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "box.png"))
-        )
-
-    def testFileExists(self):
-        """
-        Тест на то, что создаваемый файл уже может существовать
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        pagename = "Страница 1"
-        exporter = ExporterFactory.getExporter(self.root[pagename])
-
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=False,
-            alwaysOverwrite=False,
-        )
-
-        self.assertRaises(
-            BaseException,
-            exporter.export,
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=False,
-            alwaysOverwrite=False,
-        )
-
-        exporter.export(
-            outdir=self.outputdir,
-            exportname=pagename,
-            imagesonly=False,
-            alwaysOverwrite=True,
-        )
-
-    def testInvalidFormat(self):
-        """
-        Проверка на попытку экспортировать страницу, которая не может быть сохранена в HTML (страница поиска)
-        """
-        from export2html.exporterfactory import ExporterFactory
-
-        pagename = "Типы страниц/Страница поиска"
-
-        self.assertRaises(
-            BaseException, ExporterFactory.getExporter, page=self.root[pagename]
-        )
-
-    def testExportBranchFiles(self):
-        """
-        Экспорт дерева
-        """
-        from export2html.longnamegenerator import LongNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        pagename = "Страница 1"
-        namegenerator = LongNameGenerator(self.root[pagename])
-        branchExporter = BranchExporter(
-            self.root[pagename], namegenerator, self.application
-        )
-
-        result = branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        self.assertEqual(len(result), 0)
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, pagename)))
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename + ".html"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename, "__icon.png"))
-        )
-
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename + "_Страница 2"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename + "_Страница 2.html"))
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(self.outputdir, pagename + "_Страница 2", "__icon.gif")
-            )
-        )
-
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(self.outputdir, pagename + "_Страница 2_Страница 5")
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(self.outputdir, pagename + "_Страница 2_Страница 5.html")
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir, pagename + "_Страница 2_Страница 5", "__icon.gif"
-                )
-            )
-        )
-
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(self.outputdir, pagename + "_Страница 2_Страница 6")
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(self.outputdir, pagename + "_Страница 2_Страница 6.html")
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir, pagename + "_Страница 2_Страница 6", "__icon.png"
-                )
-            )
-        )
-
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir, pagename + "_Страница 2_Страница 6_Страница 7"
-                )
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir, pagename + "_Страница 2_Страница 6_Страница 7.html"
-                )
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir,
-                    pagename + "_Страница 2_Страница 6_Страница 7",
-                    "__icon.png",
-                )
-            )
-        )
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "__index.html")))
-        self.assertTrue(os.path.isfile(os.path.join(self.outputdir, "__index.html")))
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, PAGE_RESULT_HTML)))
-        self.assertTrue(os.path.isfile(os.path.join(self.outputdir, PAGE_RESULT_HTML)))
-
-    def testExportBranchRoot(self):
-        """
-        Экспорт, начиная с корня дерева
-        """
-        from export2html.longnamegenerator import LongNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        wikiname = "samplewiki"
-        namegenerator = LongNameGenerator(self.root)
-        branchExporter = BranchExporter(self.root, namegenerator, self.application)
-
-        result = branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        self.assertEqual(len(result), 3)
-
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, wikiname + "_Страница 1"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, wikiname + "_Страница 1.html"))
-        )
-
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(self.outputdir, wikiname + "_Страница 1_Страница 2")
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(self.outputdir, wikiname + "_Страница 1_Страница 2.html")
-            )
-        )
-
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir, wikiname + "_Страница 1_Страница 2_Страница 5"
-                )
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir, wikiname + "_Страница 1_Страница 2_Страница 5.html"
-                )
-            )
-        )
-
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir, wikiname + "_Страница 1_Страница 2_Страница 6"
-                )
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir, wikiname + "_Страница 1_Страница 2_Страница 6.html"
-                )
-            )
-        )
-
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir,
-                    wikiname + "_Страница 1_Страница 2_Страница 6_Страница 7",
-                )
-            )
-        )
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(
-                    self.outputdir,
-                    wikiname + "_Страница 1_Страница 2_Страница 6_Страница 7.html",
-                )
-            )
-        )
-
-    def testExportBranchFilesTitleNames(self):
-        """
-        Экспорт дерева с короткими именами
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        pagename = "Страница 1"
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(
-            self.root[pagename], namegenerator, self.application
-        )
-
-        result = branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        self.assertEqual(len(result), 0, str(result))
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, pagename)))
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, pagename + ".html"))
-        )
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 2")))
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 2.html")))
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 2 (1)")))
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, "Страница 2 (1).html"))
-        )
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 2 (2)")))
-        self.assertTrue(
-            os.path.exists(os.path.join(self.outputdir, "Страница 2 (2).html"))
-        )
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 5")))
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 5.html")))
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 6")))
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 6.html")))
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 7")))
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "Страница 7.html")))
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, "__index.html")))
-        self.assertTrue(os.path.isfile(os.path.join(self.outputdir, "__index.html")))
-
-        self.assertTrue(os.path.exists(os.path.join(self.outputdir, PAGE_RESULT_HTML)))
-        self.assertTrue(os.path.isfile(os.path.join(self.outputdir, PAGE_RESULT_HTML)))
-
-    def testBranchContentTitleNames1(self):
-        """
-        Экспорт дерева с короткими именами
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        pagename = "Страница 1"
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(
-            self.root[pagename], namegenerator, self.application
-        )
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "Страница 2 (1).html"))
-
-        self.assertTrue('<img src="Страница 2 (1)/cake.png"/>' in text)
-        self.assertTrue(
-            '<a href="Страница 2 (1)/calendar.png">calendar.png</a>' in text
-        )
-
-    def testBranchContentTitleNames2(self):
-        """
-        Экспорт дерева с короткими именами
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        pagename = "Страница 1"
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(
-            self.root[pagename], namegenerator, self.application
-        )
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "Страница 2 (2).html"))
-
-        self.assertTrue('<img src="Страница 2 (2)/cd.png"/>' in text)
-        self.assertTrue('<a href="Страница 2 (2)/cd_go.png">cd_go.png</a>' in text)
-
-    def testLinkToPagesHtmlLongNames(self):
-        """
-        Тест для проверки того, как исправляются ссылки на страницы
-        """
-        from export2html.longnamegenerator import LongNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        pagename = "Страница 1"
-        namegenerator = LongNameGenerator(self.root[pagename])
-        branchExporter = BranchExporter(
-            self.root[pagename], namegenerator, self.application
-        )
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(
-            os.path.join(self.outputdir, "Страница 1_Страница 2_Страница 6.html")
-        )
-
-        self.assertTrue('<A HREF="/Типы страниц">/Типы страниц</A>' in text)
-
-        self.assertTrue(
-            '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html">/Страница 1/Страница 2/Страница 6/Страница 7/Страница 2</A>'
-            in text
-        )
-
-        self.assertTrue(
-            '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html">Страница 7/Страница 2</A>'
-            in text
-        )
-
-        self.assertTrue(
-            '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html">Еще одна ссылка</A>'
-            in text
-        )
-
-        self.assertTrue(
-            '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7.html">Страница 7</A>'
-            in text
-        )
-
-        self.assertTrue(
-            '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html" title="бла-бла-бла">Ссылка на /Страница 1/Страница 2/Страница 6/Страница 7/Страница 2</A>'
-            in text
-        )
-
-        self.assertTrue(
-            '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7.html" title="бла-бла-бла">Ссылка на Страницу 7</A>'
-            in text
-        )
-
-    def testLinkToPagesHtmlTitleNames(self):
-        """
-        Тест для проверки того, как исправляются ссылки на страницы
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        pagename = "Страница 1"
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(
-            self.root[pagename], namegenerator, self.application
-        )
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "Страница 6.html"))
-
-        self.assertTrue('<A HREF="/Типы страниц">/Типы страниц</A>' in text)
-
-        self.assertTrue(
-            '<A HREF="Страница 2 (2).html">/Страница 1/Страница 2/Страница 6/Страница 7/Страница 2</A>'
-            in text
-        )
-
-        self.assertTrue(
-            '<A HREF="Страница 2 (2).html">Страница 7/Страница 2</A>' in text
-        )
-
-        self.assertTrue('<A HREF="Страница 2 (2).html">Еще одна ссылка</A>' in text)
-
-        self.assertTrue('<A HREF="Страница 7.html">Страница 7</A>' in text)
-
-        self.assertTrue(
-            '<A HREF="Страница 2 (2).html" title="бла-бла-бла">Ссылка на /Страница 1/Страница 2/Страница 6/Страница 7/Страница 2</A>'
-            in text
-        )
-
-        self.assertTrue(
-            '<A HREF="Страница 7.html" title="бла-бла-бла">Ссылка на Страницу 7</A>'
-            in text
-        )
-
-    def testLinkToPageByProticolLongNames(self):
-        """
-        Тест на проверку того, что заменяются ссылки вида page://...
-        """
-        from export2html.longnamegenerator import LongNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        self.application.wikiroot = self.root
-        namegenerator = LongNameGenerator(self.root)
-        branchExporter = BranchExporter(self.root, namegenerator, self.application)
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "samplewiki_Страница 1.html"))
-
-        self.assertIn(
-            '<a href="samplewiki_Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html">',
-            text,
-        )
-
-    def testLinkToPageByProticolTitleNames_01(self):
-        """
-        Тест на проверку того, что заменяются ссылки вида page://...
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        self.application.wikiroot = self.root
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(self.root, namegenerator, self.application)
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "Страница 1.html"))
-
-        self.assertIn('<a href="Страница 2 (2).html">', text)
-
-    def testLinkToPageByProticolTitleNames_02(self):
-        """
-        Тест на проверку того, что заменяются ссылки вида page://...
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        self.application.wikiroot = self.root
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(self.root, namegenerator, self.application)
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "Страница 2 (2).html"))
-
-        self.assertIn('<a href="Страница 2 (1).html">', text)
-
-    def testLinkToPageByProticolTitleNames_03(self):
-        """
-        Тест на проверку того, что заменяются ссылки вида page://...
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        self.application.wikiroot = self.root
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(self.root, namegenerator, self.application)
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "Страница 2 (2).html"))
-
-        self.assertIn('<a href="Страница 3.html">', text)
-
-    def testLinkToAnchorByProticolTitleNames_01(self):
-        """
-        Тест на проверку того, что заменяются ссылки вида page://...
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        self.application.wikiroot = self.root
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(self.root, namegenerator, self.application)
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "Страница 2 (2).html"))
-
-        self.assertIn('<a href="Страница 7.html#anchor">', text)
-
-    def testRelativeLinkTitleNames_01(self):
-        """
-        Тест на проверку того, что заменяются ссылки вида page://...
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        self.application.wikiroot = self.root
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(self.root, namegenerator, self.application)
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "Страница 2 (2).html"))
-
-        self.assertIn('<a href="Страница 2 (1).html">', text)
-
-    def testRelativeLinkTitleNames_02(self):
-        """
-        Тест на проверку того, что заменяются ссылки вида page://...
-        """
-        from export2html.titlenamegenerator import TitleNameGenerator
-        from export2html.branchexporter import BranchExporter
-
-        self.application.wikiroot = self.root
-        namegenerator = TitleNameGenerator(self.outputdir)
-        branchExporter = BranchExporter(self.root, namegenerator, self.application)
-
-        branchExporter.export(
-            outdir=self.outputdir, imagesonly=False, alwaysOverwrite=False
-        )
-
-        text = readTextFile(os.path.join(self.outputdir, "Страница 2 (2).html"))
-
-        self.assertIn('<a href="Страница 7.html">', text)
+
+
+@pytest.fixture(scope="module")
+def ow_application(ow_application_factory) -> OutWikerApplication:
+    """Main window with the actions GUI, the plugin adds its items to the menu."""
+    return ow_application_factory(enableActionsGui=True)
+
+
+@pytest.fixture
+def wikiroot(
+    application: Application, plugin_loader_gui: PluginsLoader
+) -> Iterator[WikiDocument]:
+    """
+    Wiki with the pages used by the tests, opened in the application.
+
+    The application with the main window is shared between the tests of the
+    module, so the wiki is opened before the test and closed after it.
+    """
+    wikiroot = loadNotesTree("testdata/samplewiki")
+    application.wikiroot = wikiroot
+
+    yield wikiroot
+
+    application.selectedPage = None
+    application.wikiroot = None
+
+
+@pytest.fixture
+def exporter_factory(plugin_loader_gui: PluginsLoader) -> Any:
+    """
+    Factory of the exporters.
+
+    The plugin modules are importable only after the plugin loading, that is
+    why they are imported in the fixtures rather than at the module level.
+    """
+    from export2html.exporterfactory import ExporterFactory
+
+    return ExporterFactory
+
+
+@pytest.fixture
+def long_name_generator(plugin_loader_gui: PluginsLoader) -> Any:
+    """Name generator including the titles of the parent pages into the names."""
+    from export2html.longnamegenerator import LongNameGenerator
+
+    return LongNameGenerator
+
+
+@pytest.fixture
+def title_name_generator(plugin_loader_gui: PluginsLoader) -> Any:
+    """Name generator using only the title of the page."""
+    from export2html.titlenamegenerator import TitleNameGenerator
+
+    return TitleNameGenerator
+
+
+@pytest.fixture
+def plugin_exceptions(plugin_loader_gui: PluginsLoader) -> Any:
+    """Errors raised by the plugin."""
+    from export2html import exceptions
+
+    return exceptions
+
+
+@pytest.fixture
+def export_branch(
+    application: Application, plugin_loader_gui: PluginsLoader
+) -> Callable[[Any, Any, Path], list[str]]:
+    """
+    Factory exporting the branch of the wiki starting from the given page.
+
+    Returns the list of the errors occurred during the export.
+    """
+    from export2html.branchexporter import BranchExporter
+
+    def _export(start_page, name_generator, outdir: Path) -> list[str]:
+        exporter = BranchExporter(start_page, name_generator, application)
+        return exporter.export(outdir=outdir, imagesonly=False, alwaysOverwrite=False)
+
+    return _export
+
+
+def _export_page(exporter, outdir: Path, exportname: str, imagesonly: bool) -> None:
+    """Export the page to the directory without overwriting existing files."""
+    exporter.export(
+        outdir=outdir,
+        exportname=exportname,
+        imagesonly=imagesonly,
+        alwaysOverwrite=False,
+    )
+
+
+def _read_exported_page(outdir: Path, exportname: str) -> str:
+    """Read the content of the exported page."""
+    return readTextFile(outdir / (exportname + ".html"))
+
+
+def test_loading(plugin_loader_gui: PluginsLoader) -> None:
+    """The only plugin from the plugin directory is loaded."""
+    assert len(plugin_loader_gui) == 1
+    assert plugin_loader_gui["Export2Html"] is not None
+
+
+def test_exporter_page(exporter_factory, wikiroot: WikiDocument) -> None:
+    """The exporter is created for the page passed to the factory."""
+    page = wikiroot["Страница 1"]
+
+    exporter = exporter_factory.getExporter(page)
+
+    assert exporter.page == page
+
+
+def test_export_single_page(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The exported page gets an HTML file and a directory with its content."""
+    page_name = "Страница 1"
+
+    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=False)
+
+    assert (tmp_path / (page_name + ".html")).is_file()
+    assert (tmp_path / page_name).is_dir()
+    assert (tmp_path / page_name / "__icon.png").exists()
+
+    assert not (tmp_path / "__index.html").exists()
+    assert not (tmp_path / PAGE_RESULT_HTML).exists()
+
+
+def test_export_with_name(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The name of the file and the directory can differ from the page title."""
+    page_name = "Страница 1"
+    export_name = "Бла-бла-бла"
+
+    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    _export_page(exporter, tmp_path, export_name, imagesonly=False)
+
+    assert (tmp_path / (export_name + ".html")).is_file()
+    assert (tmp_path / export_name).is_dir()
+    assert (tmp_path / export_name / "__icon.png").exists()
+
+
+def test_attaches_single_page(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The attachments of the page are copied to the export directory."""
+    page_name = "Страница 1"
+
+    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=False)
+
+    for attach_name in (
+        "__init__.py",
+        "source.py",
+        "add.png",
+        "memorial.gif",
+        "wall.gif",
+        "image.tif",
+    ):
+        assert (tmp_path / page_name / attach_name).exists()
+
+
+def test_attaches_images_single_page(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """Only the images are copied from the attachments."""
+    page_name = "Страница 1"
+
+    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=True)
+
+    assert not (tmp_path / page_name / "__init__.py").exists()
+    assert not (tmp_path / page_name / "source.py").exists()
+
+    for attach_name in ("add.png", "memorial.gif", "wall.gif", "image.tif"):
+        assert (tmp_path / page_name / attach_name).exists()
+
+
+def test_link_to_files_html(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links to the attached files are changed on the exported HTML page."""
+    page_name = "Страница 1"
+
+    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=True)
+
+    text = _read_exported_page(tmp_path, page_name)
+
+    assert f'<img src="{page_name}/add.png">' in text
+    assert f'<img alt="Картинка" src="{page_name}/add.png" border="1">' in text
+    assert f'<a href="{page_name}/wall1.gif">ссылка на файл</a>.' in text
+    assert (
+        f'<a title="Это title" href="{page_name}/wall1.gif">ссылка на файл</a>.' in text
+    )
+    assert (
+        f'<a href="{page_name}/wall1.gif" title="Это title">ссылка на файл</a>.' in text
+    )
+    assert "А этот __attach/ содержится в тексте" in text
+
+    assert '<img src="__attach/add.png">' not in text
+
+
+def test_link_to_files_html_with_name(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links are changed to the directory named after the export name."""
+    page_name = "Страница 1"
+    export_name = "Бла-бла-бла"
+
+    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    _export_page(exporter, tmp_path, export_name, imagesonly=True)
+
+    text = _read_exported_page(tmp_path, export_name)
+
+    assert f'<img src="{export_name}/add.png">' in text
+    assert f'<a href="{export_name}/wall1.gif">ссылка на файл</a>.' in text
+    assert "А этот __attach/ содержится в тексте" in text
+
+
+def test_link_to_files_wiki(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links to the attached files are changed on the exported wiki page."""
+    full_page_name = "Типы страниц/wiki-страница"
+    page_name = "wiki-страница"
+
+    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=True)
+
+    text = _read_exported_page(tmp_path, page_name)
+
+    assert f'<img src="{page_name}/add.png"/>' in text
+    assert f'<a href="{page_name}/wall1.gif">ссылка на файл</a>' in text
+    assert "А этот __attach/ содержится в тексте" in text
+    assert (
+        f'<a href="{page_name}/image.jpg">'
+        f'<img src="{page_name}/__thumb/th_maxsize_250_image.jpg"/></a>' in text
+    )
+
+
+def test_link_to_files_wiki_with_name(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links are changed to the directory named after the export name."""
+    full_page_name = "Типы страниц/wiki-страница"
+    export_name = "Бла-бла-бла"
+
+    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    _export_page(exporter, tmp_path, export_name, imagesonly=True)
+
+    text = _read_exported_page(tmp_path, export_name)
+
+    assert f'<img src="{export_name}/add.png"/>' in text
+    assert f'<a href="{export_name}/wall1.gif">ссылка на файл</a>' in text
+    assert "А этот __attach/ содержится в тексте" in text
+    assert (
+        f'<a href="{export_name}/image.jpg">'
+        f'<img src="{export_name}/__thumb/th_maxsize_250_image.jpg"/></a>' in text
+    )
+
+
+def test_wiki_page_thumb(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The directory with the thumbnails is copied."""
+    full_page_name = "Типы страниц/wiki-страница"
+    page_name = "wiki-страница"
+
+    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=True)
+
+    assert (tmp_path / page_name / "image.jpg").exists()
+    assert (tmp_path / page_name / "__thumb").exists()
+
+
+def test_files_export_text_page(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The text page is exported like the other page types."""
+    full_page_name = "Типы страниц/Текстовая страница"
+    page_name = "Текстовая страница"
+
+    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=False)
+
+    assert (tmp_path / (page_name + ".html")).is_file()
+    assert (tmp_path / page_name).is_dir()
+
+
+def test_attaches_export_text_page(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The attachments of the text page are copied to the export directory."""
+    full_page_name = "Типы страниц/Текстовая страница"
+    page_name = "Текстовая страница"
+
+    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=False)
+
+    for attach_name in (
+        "__init__.py",
+        "source.py",
+        "anchor.png",
+        "application.png",
+        "box.png",
+    ):
+        assert (tmp_path / page_name / attach_name).exists()
+
+
+def test_html_from_text_page(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The content of the text page is escaped while creating the HTML."""
+    full_page_name = "Типы страниц/Текстовая страница"
+    page_name = "Текстовая страница"
+
+    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=True)
+
+    text = _read_exported_page(tmp_path, page_name)
+
+    assert "&lt;a href=&quot;http://jenyay.net&quot;&gt;bla-bla-bla&lt;/a&gt;" in text
+
+
+def test_text_template(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The HTML file of the text page is created from the template."""
+    full_page_name = "Типы страниц/Текстовая страница"
+    page_name = "Текстовая страница"
+
+    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=True)
+
+    text = _read_exported_page(tmp_path, page_name)
+
+    assert "<head>" in text
+    assert "</head>" in text
+    assert "<body>" in text
+    assert "</body>" in text
+    assert "<pre>" in text
+    assert "</pre>" in text
+    assert f"<title>{page_name}</title>" in text
+
+
+def test_attaches_images_export_text_page(
+    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """Only the images are copied from the attachments of the text page."""
+    full_page_name = "Типы страниц/Текстовая страница"
+    page_name = "Текстовая страница"
+
+    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=True)
+
+    assert not (tmp_path / page_name / "__init__.py").exists()
+    assert not (tmp_path / page_name / "source.py").exists()
+
+    for attach_name in ("anchor.png", "application.png", "box.png"):
+        assert (tmp_path / page_name / attach_name).exists()
+
+
+def test_file_exists(
+    exporter_factory, plugin_exceptions, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The existing file is protected from overwriting until it is allowed."""
+    page_name = "Страница 1"
+
+    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    _export_page(exporter, tmp_path, page_name, imagesonly=False)
+
+    with pytest.raises(plugin_exceptions.FileAlreadyExists):
+        _export_page(exporter, tmp_path, page_name, imagesonly=False)
+
+    exporter.export(
+        outdir=tmp_path,
+        exportname=page_name,
+        imagesonly=False,
+        alwaysOverwrite=True,
+    )
+
+
+def test_invalid_format(
+    exporter_factory, plugin_exceptions, wikiroot: WikiDocument
+) -> None:
+    """The page type that cannot be saved as HTML is not exported."""
+    page = wikiroot["Типы страниц/Страница поиска"]
+
+    with pytest.raises(plugin_exceptions.InvalidPageFormat):
+        exporter_factory.getExporter(page)
+
+
+def test_export_branch_files(
+    export_branch, long_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The branch export creates the files and the directories of all pages."""
+    page = wikiroot["Страница 1"]
+
+    result = export_branch(page, long_name_generator(page), tmp_path)
+
+    assert len(result) == 0, result
+
+    page_name = "Страница 1"
+    assert (tmp_path / page_name).exists()
+    assert (tmp_path / (page_name + ".html")).exists()
+    assert (tmp_path / page_name / "__icon.png").exists()
+
+    child_name = page_name + "_Страница 2"
+    assert (tmp_path / child_name).exists()
+    assert (tmp_path / (child_name + ".html")).exists()
+    assert (tmp_path / child_name / "__icon.gif").exists()
+
+    subchild_name = child_name + "_Страница 5"
+    assert (tmp_path / subchild_name).exists()
+    assert (tmp_path / (subchild_name + ".html")).exists()
+    assert (tmp_path / subchild_name / "__icon.gif").exists()
+
+    other_child_name = child_name + "_Страница 6"
+    assert (tmp_path / other_child_name).exists()
+    assert (tmp_path / (other_child_name + ".html")).exists()
+    assert (tmp_path / other_child_name / "__icon.png").exists()
+
+    grandchild_name = other_child_name + "_Страница 7"
+    assert (tmp_path / grandchild_name).exists()
+    assert (tmp_path / (grandchild_name + ".html")).exists()
+    assert (tmp_path / grandchild_name / "__icon.png").exists()
+
+    assert (tmp_path / "__index.html").is_file()
+    assert (tmp_path / PAGE_RESULT_HTML).is_file()
+
+
+def test_export_branch_root(
+    export_branch, long_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The export starting from the root of the wiki."""
+    result = export_branch(wikiroot, long_name_generator(wikiroot), tmp_path)
+
+    assert len(result) == 3, result
+
+    wiki_name = "samplewiki"
+
+    page_name = wiki_name + "_Страница 1"
+    assert (tmp_path / page_name).exists()
+    assert (tmp_path / (page_name + ".html")).exists()
+
+    child_name = page_name + "_Страница 2"
+    assert (tmp_path / child_name).exists()
+    assert (tmp_path / (child_name + ".html")).exists()
+
+    subchild_name = child_name + "_Страница 5"
+    assert (tmp_path / subchild_name).exists()
+    assert (tmp_path / (subchild_name + ".html")).exists()
+
+    other_child_name = child_name + "_Страница 6"
+    assert (tmp_path / other_child_name).exists()
+    assert (tmp_path / (other_child_name + ".html")).exists()
+
+    grandchild_name = other_child_name + "_Страница 7"
+    assert (tmp_path / grandchild_name).exists()
+    assert (tmp_path / (grandchild_name + ".html")).exists()
+
+
+def test_export_branch_files_title_names(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The branch export with the short names taken from the page titles."""
+    page = wikiroot["Страница 1"]
+
+    result = export_branch(page, title_name_generator(tmp_path), tmp_path)
+
+    assert len(result) == 0, result
+
+    for page_name in (
+        "Страница 1",
+        "Страница 2",
+        "Страница 2 (1)",
+        "Страница 2 (2)",
+        "Страница 5",
+        "Страница 6",
+        "Страница 7",
+    ):
+        assert (tmp_path / page_name).exists()
+        assert (tmp_path / (page_name + ".html")).exists()
+
+    assert (tmp_path / "__index.html").is_file()
+    assert (tmp_path / PAGE_RESULT_HTML).is_file()
+
+
+def test_branch_content_title_names_1(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links to the attached files are changed in the branch export."""
+    page = wikiroot["Страница 1"]
+
+    export_branch(page, title_name_generator(tmp_path), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 2 (1)")
+
+    assert '<img src="Страница 2 (1)/cake.png"/>' in text
+    assert '<a href="Страница 2 (1)/calendar.png">calendar.png</a>' in text
+
+
+def test_branch_content_title_names_2(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links to the attached files are changed in the branch export."""
+    page = wikiroot["Страница 1"]
+
+    export_branch(page, title_name_generator(tmp_path), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 2 (2)")
+
+    assert '<img src="Страница 2 (2)/cd.png"/>' in text
+    assert '<a href="Страница 2 (2)/cd_go.png">cd_go.png</a>' in text
+
+
+def test_link_to_pages_html_long_names(
+    export_branch, long_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links to the pages are corrected in the branch export."""
+    page = wikiroot["Страница 1"]
+
+    export_branch(page, long_name_generator(page), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 1_Страница 2_Страница 6")
+
+    assert '<A HREF="/Типы страниц">/Типы страниц</A>' in text
+
+    assert (
+        '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html">'
+        "/Страница 1/Страница 2/Страница 6/Страница 7/Страница 2</A>" in text
+    )
+
+    assert (
+        '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html">'
+        "Страница 7/Страница 2</A>" in text
+    )
+
+    assert (
+        '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html">'
+        "Еще одна ссылка</A>" in text
+    )
+
+    assert (
+        '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7.html">Страница 7</A>'
+        in text
+    )
+
+    assert (
+        '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html" '
+        'title="бла-бла-бла">'
+        "Ссылка на /Страница 1/Страница 2/Страница 6/Страница 7/Страница 2</A>" in text
+    )
+
+    assert (
+        '<A HREF="Страница 1_Страница 2_Страница 6_Страница 7.html" '
+        'title="бла-бла-бла">Ссылка на Страницу 7</A>' in text
+    )
+
+
+def test_link_to_pages_html_title_names(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links to the pages are corrected in the branch export."""
+    page = wikiroot["Страница 1"]
+
+    export_branch(page, title_name_generator(tmp_path), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 6")
+
+    assert '<A HREF="/Типы страниц">/Типы страниц</A>' in text
+
+    assert (
+        '<A HREF="Страница 2 (2).html">'
+        "/Страница 1/Страница 2/Страница 6/Страница 7/Страница 2</A>" in text
+    )
+
+    assert '<A HREF="Страница 2 (2).html">Страница 7/Страница 2</A>' in text
+    assert '<A HREF="Страница 2 (2).html">Еще одна ссылка</A>' in text
+    assert '<A HREF="Страница 7.html">Страница 7</A>' in text
+
+    assert (
+        '<A HREF="Страница 2 (2).html" title="бла-бла-бла">'
+        "Ссылка на /Страница 1/Страница 2/Страница 6/Страница 7/Страница 2</A>" in text
+    )
+
+    assert (
+        '<A HREF="Страница 7.html" title="бла-бла-бла">Ссылка на Страницу 7</A>' in text
+    )
+
+
+def test_link_to_page_by_proticol_long_names(
+    export_branch, long_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links like page://... are replaced in the branch export."""
+    export_branch(wikiroot, long_name_generator(wikiroot), tmp_path)
+
+    text = _read_exported_page(tmp_path, "samplewiki_Страница 1")
+
+    assert (
+        '<a href="samplewiki_Страница 1_Страница 2_Страница 6_Страница 7_Страница 2.html">'
+        in text
+    )
+
+
+def test_link_to_page_by_proticol_title_names_01(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links like page://... are replaced in the branch export."""
+    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 1")
+
+    assert '<a href="Страница 2 (2).html">' in text
+
+
+def test_link_to_page_by_proticol_title_names_02(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links like page://... are replaced in the branch export."""
+    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 2 (2)")
+
+    assert '<a href="Страница 2 (1).html">' in text
+
+
+def test_link_to_page_by_proticol_title_names_03(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links like page://... are replaced in the branch export."""
+    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 2 (2)")
+
+    assert '<a href="Страница 3.html">' in text
+
+
+def test_link_to_anchor_by_proticol_title_names_01(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The links like page://... with an anchor are replaced too."""
+    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 2 (2)")
+
+    assert '<a href="Страница 7.html#anchor">' in text
+
+
+def test_relative_link_title_names_01(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The relative links to the pages are replaced in the branch export."""
+    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 2 (2)")
+
+    assert '<a href="Страница 2 (1).html">' in text
+
+
+def test_relative_link_title_names_02(
+    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+) -> None:
+    """The relative links to the pages are replaced in the branch export."""
+    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+
+    text = _read_exported_page(tmp_path, "Страница 2 (2)")
+
+    assert '<a href="Страница 7.html">' in text

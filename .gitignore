@@ -57,3 +57,4 @@ __cache.tmp
 profile_output*
 invoke.yaml
 .dsh-meow/
+pytest-of-*/
