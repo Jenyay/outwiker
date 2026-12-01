@@ -1,464 +1,336 @@
-# -*- coding: utf-8 -*-
+"""Tests for the Statistics plugin: the statistics of a single page."""
 
-import os.path
-import unittest
+from pathlib import Path
+from typing import Any
 
+import pytest
+
+from outwiker.api.core.attachment import Attachment
+from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.core.factory import PageFactory
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.core.attachment import Attachment
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 from outwiker.pages.html.htmlpage import HtmlPageFactory
-from outwiker.pages.text.textpage import TextPageFactory
 from outwiker.pages.search.searchpage import SearchPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.text.textpage import TextPageFactory
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class PageStatisticsTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """Тесты плагина Statistics применительно к статистике страницы"""
+@pytest.fixture(scope="module")
+def page_stat_class(plugin_loader: PluginsLoader) -> Any:
+    """Statistics of a single page (importable only after loading the plugin)."""
+    from statistics_ow.pagestat import PageStat
 
-    def setUp(self):
-        self.__pluginname = "Statistics"
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+    return PageStat
 
-        dirlist = ["plugins/statistics_ow"]
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
+@pytest.fixture(scope="module")
+def sample_files(samplefiles_path: Path) -> list[Path]:
+    """Files attached to the pages by the attachment tests."""
+    names = ["accept.png", "add.png", "anchor.png", "dir"]
+    return [samplefiles_path / name for name in names]
 
-        filesPath = "testdata/samplefiles/"
-        self.files = ["accept.png", "add.png", "anchor.png", "dir"]
-        self.fullFilesPath = [os.path.join(filesPath, fname) for fname in self.files]
 
-    def tearDown(self):
-        self.loader.clear()
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+def _create_page(
+    wikiroot: WikiDocument, factory: PageFactory, content: str | None = None
+) -> WikiPage:
+    """Create the only page of the wiki and fill it with the content."""
+    page = factory.create(wikiroot, "Страница 1", [])
+    if content is not None:
+        page.content = content
+    return page
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
 
-    def testSymbolsCountWiki(self):
-        from statistics_ow.pagestat import PageStat
+def test_plugin_load(plugin_loader: PluginsLoader) -> None:
+    """The plugin is loaded into the application."""
+    assert len(plugin_loader) == 1
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
 
-        testPage.content = "Бла бла бла"
-        pageStat = PageStat(testPage)
+def test_symbols_count_wiki(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Symbols in the content of the wiki page."""
+    page = _create_page(wikiroot, WikiPageFactory(), "Бла бла бла")
 
-        self.assertEqual(pageStat.symbols, 11)
+    assert page_stat_class(page).symbols == 11
 
-    def testSymbolsCountHtml(self):
-        from statistics_ow.pagestat import PageStat
 
-        HtmlPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+def test_symbols_count_html(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Symbols in the content of the HTML page."""
+    page = _create_page(wikiroot, HtmlPageFactory(), "Бла бла бла")
 
-        testPage.content = "Бла бла бла"
-        pageStat = PageStat(testPage)
+    assert page_stat_class(page).symbols == 11
 
-        self.assertEqual(pageStat.symbols, 11)
 
-    def testSymbolsCountText(self):
-        from statistics_ow.pagestat import PageStat
+def test_symbols_count_text(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Symbols in the content of the text page."""
+    page = _create_page(wikiroot, TextPageFactory(), "Бла бла бла")
 
-        TextPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+    assert page_stat_class(page).symbols == 11
 
-        testPage.content = "Бла бла бла"
-        pageStat = PageStat(testPage)
 
-        self.assertEqual(pageStat.symbols, 11)
+def test_symbols_count_search(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """The search page has no symbols statistic."""
+    page = _create_page(wikiroot, SearchPageFactory())
 
-    def testSymbolsCountSearch(self):
-        def runTest():
-            from statistics_ow.pagestat import PageStat
+    with pytest.raises(TypeError):
+        _ = page_stat_class(page).symbols
 
-            SearchPageFactory().create(self.wikiroot, "Страница 1", [])
-            testPage = self.wikiroot["Страница 1"]
 
-            pageStat = PageStat(testPage)
-            pageStat.symbols
+def test_symbols_not_white_spaces_wiki(
+    page_stat_class: Any, wikiroot: WikiDocument
+) -> None:
+    """Symbols except white spaces in the content of the wiki page."""
+    content = "Бла бла бла\r\n\t\t\tАбырвалг  "
+    page = _create_page(wikiroot, WikiPageFactory(), content)
 
-        self.assertRaises(TypeError, runTest)
+    assert page_stat_class(page).symbolsNotWhiteSpaces == 17
 
-    def testSymbolsNotWhiteSpacesWiki(self):
-        from statistics_ow.pagestat import PageStat
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+def test_symbols_not_white_spaces_html(
+    page_stat_class: Any, wikiroot: WikiDocument
+) -> None:
+    """Symbols except white spaces in the content of the HTML page."""
+    content = "Бла бла бла\r\n\t\t\tАбырвалг  "
+    page = _create_page(wikiroot, HtmlPageFactory(), content)
 
-        testPage.content = "Бла бла бла\r\n\t\t\tАбырвалг  "
-        pageStat = PageStat(testPage)
+    assert page_stat_class(page).symbolsNotWhiteSpaces == 17
 
-        self.assertEqual(pageStat.symbolsNotWhiteSpaces, 17)
 
-    def testSymbolsNotWhiteSpacesHtml(self):
-        from statistics_ow.pagestat import PageStat
+def test_symbols_not_white_spaces_text(
+    page_stat_class: Any, wikiroot: WikiDocument
+) -> None:
+    """Symbols except white spaces in the content of the text page."""
+    content = "Бла бла бла\r\n\t\t\tАбырвалг  "
+    page = _create_page(wikiroot, TextPageFactory(), content)
 
-        HtmlPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+    assert page_stat_class(page).symbolsNotWhiteSpaces == 17
 
-        testPage.content = "Бла бла бла\r\n\t\t\tАбырвалг  "
-        pageStat = PageStat(testPage)
 
-        self.assertEqual(pageStat.symbolsNotWhiteSpaces, 17)
+def test_symbols_not_white_spaces_search(
+    page_stat_class: Any, wikiroot: WikiDocument
+) -> None:
+    """The search page has no symbols except white spaces statistic."""
+    page = _create_page(wikiroot, SearchPageFactory())
 
-    def testSymbolsNotWhiteSpacesText(self):
-        from statistics_ow.pagestat import PageStat
+    with pytest.raises(TypeError):
+        _ = page_stat_class(page).symbolsNotWhiteSpaces
 
-        TextPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
 
-        testPage.content = "Бла бла бла\r\n\t\t\tАбырвалг  "
-        pageStat = PageStat(testPage)
+def test_lines_wiki_1(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Every line of the wiki page is not empty."""
+    content = "Бла бла бла\nЕще одна строка\nИ еще строка\nПоследняя строка"
+    page = _create_page(wikiroot, WikiPageFactory(), content)
 
-        self.assertEqual(pageStat.symbolsNotWhiteSpaces, 17)
+    assert page_stat_class(page).lines == 4
 
-    def testSymbolsNotWhiteSpacesSearch(self):
-        def runTest():
-            from statistics_ow.pagestat import PageStat
 
-            SearchPageFactory().create(self.wikiroot, "Страница 1", [])
-            testPage = self.wikiroot["Страница 1"]
+def test_lines_wiki_2(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Empty lines of the wiki page are not counted."""
+    content = "Бла бла бла\nЕще одна строка\n\nИ еще строка\n\nПоследняя строка\n\n"
+    page = _create_page(wikiroot, WikiPageFactory(), content)
 
-            pageStat = PageStat(testPage)
-            pageStat.symbolsNotWhiteSpaces
+    assert page_stat_class(page).lines == 4
 
-        self.assertRaises(TypeError, runTest)
 
-    def testLinesWiki1(self):
-        from statistics_ow.pagestat import PageStat
+def test_lines_html_1(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Every line of the HTML page is not empty."""
+    content = "Бла бла бла\nЕще одна строка\nИ еще строка\nПоследняя строка"
+    page = _create_page(wikiroot, HtmlPageFactory(), content)
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+    assert page_stat_class(page).lines == 4
 
-        testPage.content = """Бла бла бла
-Еще одна строка
-И еще строка
-Последняя строка"""
 
-        pageStat = PageStat(testPage)
+def test_lines_html_2(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Empty lines of the HTML page are not counted."""
+    content = "Бла бла бла\nЕще одна строка\n\nИ еще строка\n\nПоследняя строка\n\n"
+    page = _create_page(wikiroot, HtmlPageFactory(), content)
 
-        self.assertEqual(pageStat.lines, 4)
+    assert page_stat_class(page).lines == 4
 
-    def testLinesWiki2(self):
-        from statistics_ow.pagestat import PageStat
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+def test_lines_text_1(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Every line of the text page is not empty."""
+    content = "Бла бла бла\nЕще одна строка\nИ еще строка\nПоследняя строка"
+    page = _create_page(wikiroot, TextPageFactory(), content)
 
-        testPage.content = """Бла бла бла
-Еще одна строка
+    assert page_stat_class(page).lines == 4
 
-И еще строка
 
-Последняя строка
+def test_lines_text_2(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Empty lines of the text page are not counted."""
+    content = "Бла бла бла\nЕще одна строка\n\nИ еще строка\n\nПоследняя строка\n\n"
+    page = _create_page(wikiroot, TextPageFactory(), content)
 
-"""
+    assert page_stat_class(page).lines == 4
 
-        pageStat = PageStat(testPage)
 
-        self.assertEqual(pageStat.lines, 4)
+def test_words_wiki_1(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Words of the wiki page."""
+    content = "Бла бла бла\nЕще одна строка\n\nИ еще строка\n\nПоследняя строка\n\n"
+    page = _create_page(wikiroot, WikiPageFactory(), content)
 
-    def testLinesHtml1(self):
-        from statistics_ow.pagestat import PageStat
+    assert page_stat_class(page).words == 11
 
-        HtmlPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
 
-        testPage.content = """Бла бла бла
-Еще одна строка
-И еще строка
-Последняя строка"""
+def test_words_wiki_2(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Punctuation marks and numbers are not words of the wiki page."""
+    content = (
+        "Бла бла бла.\n"
+        "Еще одна строка111 222 333\n"
+        "\n"
+        "И еще строка ... ... ;;; @#$%#$\n"
+        "\n"
+        "Последняя строка\n"
+        "\n"
+    )
+    page = _create_page(wikiroot, WikiPageFactory(), content)
 
-        pageStat = PageStat(testPage)
+    assert page_stat_class(page).words == 13
 
-        self.assertEqual(pageStat.lines, 4)
 
-    def testLinesHtml2(self):
-        from statistics_ow.pagestat import PageStat
+def test_words_html_1(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Words of the HTML page."""
+    content = "Бла бла бла\nЕще одна строка\n\nИ еще строка\n\nПоследняя строка\n\n"
+    page = _create_page(wikiroot, HtmlPageFactory(), content)
 
-        HtmlPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+    assert page_stat_class(page).words == 11
 
-        testPage.content = """Бла бла бла
-Еще одна строка
 
-И еще строка
+def test_words_html_2(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Punctuation marks and numbers are not words of the HTML page."""
+    content = (
+        "Бла бла бла.\n"
+        "Еще одна строка111 222 333\n"
+        "\n"
+        "И еще строка ... ... ;;; @#$%#$\n"
+        "\n"
+        "Последняя строка\n"
+        "\n"
+    )
+    page = _create_page(wikiroot, HtmlPageFactory(), content)
 
-Последняя строка
+    assert page_stat_class(page).words == 13
 
-"""
 
-        pageStat = PageStat(testPage)
+def test_words_text_1(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Words of the text page."""
+    content = "Бла бла бла\nЕще одна строка\n\nИ еще строка\n\nПоследняя строка\n\n"
+    page = _create_page(wikiroot, TextPageFactory(), content)
 
-        self.assertEqual(pageStat.lines, 4)
+    assert page_stat_class(page).words == 11
 
-    def testLinesText1(self):
-        from statistics_ow.pagestat import PageStat
 
-        TextPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+def test_words_text_2(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """Punctuation marks and numbers are not words of the text page."""
+    content = (
+        "Бла бла бла.\n"
+        "Еще одна строка111 222 333\n"
+        "\n"
+        "И еще строка ... ... ;;; @#$%#$\n"
+        "\n"
+        "Последняя строка\n"
+        "\n"
+    )
+    page = _create_page(wikiroot, TextPageFactory(), content)
 
-        testPage.content = """Бла бла бла
-Еще одна строка
-И еще строка
-Последняя строка"""
+    assert page_stat_class(page).words == 13
 
-        pageStat = PageStat(testPage)
 
-        self.assertEqual(pageStat.lines, 4)
+def test_words_search(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """The search page has no words statistic."""
+    page = _create_page(wikiroot, SearchPageFactory())
 
-    def testLinesText2(self):
-        from statistics_ow.pagestat import PageStat
+    with pytest.raises(TypeError):
+        _ = page_stat_class(page).words
 
-        TextPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
 
-        testPage.content = """Бла бла бла
-Еще одна строка
+def test_attachments_count_wiki_1(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """The page without attachments has no attached files."""
+    page = _create_page(wikiroot, WikiPageFactory())
 
-И еще строка
+    assert page_stat_class(page).attachmentsCount == 0
 
-Последняя строка
 
-"""
+def test_attachments_count_wiki_2(
+    page_stat_class: Any, wikiroot: WikiDocument, sample_files: list[Path]
+) -> None:
+    """One attached file is counted."""
+    page = _create_page(wikiroot, WikiPageFactory())
+    Attachment(page).attach(sample_files[0:1])
 
-        pageStat = PageStat(testPage)
+    assert page_stat_class(page).attachmentsCount == 1
 
-        self.assertEqual(pageStat.lines, 4)
 
-    def testWordsWiki1(self):
-        from statistics_ow.pagestat import PageStat
+def test_attachments_count_wiki_3(
+    page_stat_class: Any, wikiroot: WikiDocument, sample_files: list[Path]
+) -> None:
+    """Three attached files are counted."""
+    page = _create_page(wikiroot, WikiPageFactory())
+    Attachment(page).attach(sample_files[0:3])
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+    assert page_stat_class(page).attachmentsCount == 3
 
-        testPage.content = """Бла бла бла
-Еще одна строка
 
-И еще строка
+def test_attachments_count_wiki_4(
+    page_stat_class: Any, wikiroot: WikiDocument, sample_files: list[Path]
+) -> None:
+    """Files of the attached directory are counted too."""
+    page = _create_page(wikiroot, WikiPageFactory())
+    Attachment(page).attach(sample_files)
 
-Последняя строка
+    assert page_stat_class(page).attachmentsCount == 9
 
-"""
 
-        pageStat = PageStat(testPage)
+def test_attachments_count_search_1(
+    page_stat_class: Any, wikiroot: WikiDocument, sample_files: list[Path]
+) -> None:
+    """Attachments of the search page are counted."""
+    page = _create_page(wikiroot, SearchPageFactory())
+    Attachment(page).attach(sample_files)
 
-        self.assertEqual(pageStat.words, 11)
+    assert page_stat_class(page).attachmentsCount == 9
 
-    def testWordsWiki2(self):
-        from statistics_ow.pagestat import PageStat
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
+def test_attachments_size_wiki_1(page_stat_class: Any, wikiroot: WikiDocument) -> None:
+    """The page without attachments has no attached files size."""
+    page = _create_page(wikiroot, WikiPageFactory())
 
-        testPage.content = """Бла бла бла.
-Еще одна строка111 222 333
+    assert page_stat_class(page).attachmentsSize == 0
 
-И еще строка ... ... ;;; @#$%#$
 
-Последняя строка
+def test_attachments_size_wiki_2(
+    page_stat_class: Any, wikiroot: WikiDocument, sample_files: list[Path]
+) -> None:
+    """Size of one attached file."""
+    page = _create_page(wikiroot, WikiPageFactory())
+    Attachment(page).attach(sample_files[0:1])
 
-"""
+    assert page_stat_class(page).attachmentsSize == 781
 
-        pageStat = PageStat(testPage)
 
-        self.assertEqual(pageStat.words, 13)
+def test_attachments_size_wiki_3(
+    page_stat_class: Any, wikiroot: WikiDocument, sample_files: list[Path]
+) -> None:
+    """Size of three attached files."""
+    page = _create_page(wikiroot, WikiPageFactory())
+    Attachment(page).attach(sample_files[0:3])
 
-    def testWordsHtml1(self):
-        from statistics_ow.pagestat import PageStat
+    assert page_stat_class(page).attachmentsSize == 2037
 
-        HtmlPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
 
-        testPage.content = """Бла бла бла
-Еще одна строка
+def test_attachments_size_wiki_4(
+    page_stat_class: Any, wikiroot: WikiDocument, sample_files: list[Path]
+) -> None:
+    """Size of the files of the attached directory is added to the total size."""
+    page = _create_page(wikiroot, WikiPageFactory())
+    Attachment(page).attach(sample_files)
 
-И еще строка
+    assert page_stat_class(page).attachmentsSize == pytest.approx(13071, abs=300)
 
-Последняя строка
 
-"""
+def test_attachments_size_search_1(
+    page_stat_class: Any, wikiroot: WikiDocument, sample_files: list[Path]
+) -> None:
+    """Attachments size of the search page."""
+    page = _create_page(wikiroot, SearchPageFactory())
+    Attachment(page).attach(sample_files)
 
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.words, 11)
-
-    def testWordsHtml2(self):
-        from statistics_ow.pagestat import PageStat
-
-        HtmlPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-
-        testPage.content = """Бла бла бла.
-Еще одна строка111 222 333
-
-И еще строка ... ... ;;; @#$%#$
-
-Последняя строка
-
-"""
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.words, 13)
-
-    def testWordsText1(self):
-        from statistics_ow.pagestat import PageStat
-
-        TextPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-
-        testPage.content = """Бла бла бла
-Еще одна строка
-
-И еще строка
-
-Последняя строка
-
-"""
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.words, 11)
-
-    def testWordsText2(self):
-        from statistics_ow.pagestat import PageStat
-
-        TextPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-
-        testPage.content = """Бла бла бла.
-Еще одна строка111 222 333
-
-И еще строка ... ... ;;; @#$%#$
-
-Последняя строка
-
-"""
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.words, 13)
-
-    def testWordsSearch(self):
-        def runTest():
-            from statistics_ow.pagestat import PageStat
-
-            SearchPageFactory().create(self.wikiroot, "Страница 1", [])
-            testPage = self.wikiroot["Страница 1"]
-
-            pageStat = PageStat(testPage)
-            pageStat.words
-
-        self.assertRaises(TypeError, runTest)
-
-    def testAttachmentsCountWiki1(self):
-        from statistics_ow.pagestat import PageStat
-
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.attachmentsCount, 0)
-
-    def testAttachmentsCountWiki2(self):
-        from statistics_ow.pagestat import PageStat
-
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-        Attachment(testPage).attach(self.fullFilesPath[0:1])
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.attachmentsCount, 1)
-
-    def testAttachmentsCountWiki3(self):
-        from statistics_ow.pagestat import PageStat
-
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-        Attachment(testPage).attach(self.fullFilesPath[0:3])
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.attachmentsCount, 3)
-
-    def testAttachmentsCountWiki4(self):
-        from statistics_ow.pagestat import PageStat
-
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-        Attachment(testPage).attach(self.fullFilesPath)
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.attachmentsCount, 9)
-
-    def testAttachmentsCountSearch1(self):
-        from statistics_ow.pagestat import PageStat
-
-        SearchPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-        Attachment(testPage).attach(self.fullFilesPath)
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.attachmentsCount, 9)
-
-    def testAttachmentsSizeWiki1(self):
-        from statistics_ow.pagestat import PageStat
-
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.attachmentsSize, 0)
-
-    def testAttachmentsSizeWiki2(self):
-        from statistics_ow.pagestat import PageStat
-
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-        Attachment(testPage).attach(self.fullFilesPath[0:1])
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.attachmentsSize, 781)
-
-    def testAttachmentsSizeWiki3(self):
-        from statistics_ow.pagestat import PageStat
-
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-        Attachment(testPage).attach(self.fullFilesPath[0:3])
-
-        pageStat = PageStat(testPage)
-
-        self.assertEqual(pageStat.attachmentsSize, 2037)
-
-    def testAttachmentsSizeWiki4(self):
-        from statistics_ow.pagestat import PageStat
-
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-        Attachment(testPage).attach(self.fullFilesPath)
-
-        pageStat = PageStat(testPage)
-
-        self.assertAlmostEqual(pageStat.attachmentsSize, 13071, delta=300)
-
-    def testAttachmentsSizeSearch1(self):
-        from statistics_ow.pagestat import PageStat
-
-        SearchPageFactory().create(self.wikiroot, "Страница 1", [])
-        testPage = self.wikiroot["Страница 1"]
-        Attachment(testPage).attach(self.fullFilesPath)
-
-        pageStat = PageStat(testPage)
-
-        self.assertAlmostEqual(pageStat.attachmentsSize, 13071, delta=300)
+    assert page_stat_class(page).attachmentsSize == pytest.approx(13071, abs=300)
