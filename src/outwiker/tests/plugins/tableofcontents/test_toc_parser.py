@@ -1,152 +1,154 @@
-# -*- coding: utf-8 -*-
-
-import unittest
+"""Tests for the TableOfContents plugin parser."""
 
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class TOC_ParserTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """Тесты плагина TableOfContents"""
+def test_plugin_load(plugin_loader: PluginsLoader) -> None:
+    """The only plugin from the directory is loaded."""
+    assert len(plugin_loader) == 1
 
-    def setUp(self):
-        dirlist = ["plugins/tableofcontents"]
-        self.initApplication()
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
+def test_parser_01(plugin_loader: PluginsLoader) -> None:
+    """Empty text produces no sections."""
+    from tableofcontents.contentsparser import ContentsParser
 
-    def tearDown(self):
-        self.loader.clear()
-        self.destroyApplication()
+    parser = ContentsParser()
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
+    text = ""
 
-    def testParser_01(self):
-        from tableofcontents.contentsparser import ContentsParser
+    contents = parser.parse(text)
 
-        parser = ContentsParser()
+    assert contents == []
 
-        text = ""
 
-        contents = parser.parse(text)
+def test_parser_02(plugin_loader: PluginsLoader) -> None:
+    """A heading line with leading spaces is not parsed."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        self.assertEqual(contents, [])
+    parser = ContentsParser()
 
-    def testParser_02(self):
-        from tableofcontents.contentsparser import ContentsParser
+    text = """  !! Абырвалг"""
 
-        parser = ContentsParser()
+    contents = parser.parse(text)
 
-        text = """  !! Абырвалг"""
+    assert contents == []
 
-        contents = parser.parse(text)
 
-        self.assertEqual(contents, [])
+def test_parser_03(plugin_loader: PluginsLoader) -> None:
+    """A simple heading is parsed."""
+    from tableofcontents.contentsparser import ContentsParser
 
-    def testParser_03(self):
-        from tableofcontents.contentsparser import ContentsParser
+    parser = ContentsParser()
 
-        parser = ContentsParser()
+    text = """!! Абырвалг"""
 
-        text = """!! Абырвалг"""
+    contents = parser.parse(text)
 
-        contents = parser.parse(text)
+    assert len(contents) == 1
+    assert contents[0].title == "Абырвалг"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(len(contents), 1)
-        self.assertEqual(contents[0].title, "Абырвалг")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
 
-    def testParser_04(self):
-        from tableofcontents.contentsparser import ContentsParser
+def test_parser_04(plugin_loader: PluginsLoader) -> None:
+    """Spaces around the heading title are removed."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+    parser = ContentsParser()
 
-        text = """!!    Абырвалг    """
+    text = """!!    Абырвалг    """
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 1)
-        self.assertEqual(contents[0].title, "Абырвалг")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 1
+    assert contents[0].title == "Абырвалг"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-    def testParser_05(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_05(plugin_loader: PluginsLoader) -> None:
+    """The title with several words is parsed."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """!! Абырвалг 123"""
+    parser = ContentsParser()
 
-        contents = parser.parse(text)
+    text = """!! Абырвалг 123"""
 
-        self.assertEqual(len(contents), 1)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    contents = parser.parse(text)
 
-    def testParser_06(self):
-        from tableofcontents.contentsparser import ContentsParser
+    assert len(contents) == 1
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        parser = ContentsParser()
 
-        text = """!! Абырвалг\\
+def test_parser_06(plugin_loader: PluginsLoader) -> None:
+    """A line break inside the title is removed."""
+    from tableofcontents.contentsparser import ContentsParser
+
+    parser = ContentsParser()
+
+    text = """!! Абырвалг\\
  123"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 1)
-        self.assertEqual(contents[0].title, """Абырвалг 123""")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 1
+    assert contents[0].title == """Абырвалг 123"""
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-    def testParser_07(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_07(plugin_loader: PluginsLoader) -> None:
+    """Headings of different levels are parsed."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """!! Абырвалг 123
+    parser = ContentsParser()
+
+    text = """!! Абырвалг 123
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_08(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_08(plugin_loader: PluginsLoader) -> None:
+    """Headings separated by an empty line are parsed."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """!! Абырвалг 123
+    parser = ContentsParser()
+
+    text = """!! Абырвалг 123
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_09(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_09(plugin_loader: PluginsLoader) -> None:
+    """Headings among the other text are parsed."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! Абырвалг 123
 
@@ -155,23 +157,25 @@ class TOC_ParserTest(unittest.TestCase, BaseOutWikerGUIMixin):
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_10(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_10(plugin_loader: PluginsLoader) -> None:
+    """Headings inside [= ... =] blocks are ignored."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! Абырвалг 123
 
@@ -184,23 +188,25 @@ class TOC_ParserTest(unittest.TestCase, BaseOutWikerGUIMixin):
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_11(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_11(plugin_loader: PluginsLoader) -> None:
+    """Headings inside a multi-line [= ... =] block are ignored."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! Абырвалг 123
 
@@ -216,23 +222,25 @@ asdf
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_12(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_12(plugin_loader: PluginsLoader) -> None:
+    """Three headings are parsed."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! Абырвалг 123
 
@@ -248,16 +256,18 @@ asdf
 фывафыва
 """
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 3)
+    assert len(contents) == 3
 
-    def testParser_13(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_13(plugin_loader: PluginsLoader) -> None:
+    """Anchors in the heading line are extracted."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! [[#якорь1]]Абырвалг 123
 
@@ -273,23 +283,25 @@ asdf
 фывафыва
 """
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 3)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "якорь1")
+    assert len(contents) == 3
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == "якорь1"
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "якорь2")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == "якорь2"
 
-    def testParser_14(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_14(plugin_loader: PluginsLoader) -> None:
+    """Anchors with spaces inside are extracted."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! [[# якорь1  ]]Абырвалг 123
 
@@ -305,57 +317,25 @@ asdf
 фывафыва
 """
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 3)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "якорь1")
+    assert len(contents) == 3
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == "якорь1"
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "якорь2")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == "якорь2"
 
-    def testParser_15(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_15(plugin_loader: PluginsLoader) -> None:
+    """Anchors on the line before the heading are extracted."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
 
-[[#якорь1]]
-!! Абырвалг 123
-
-ывапыва ывп выап
-выапывп ываап ывап
-
-[[#якорь2]]
-!!! Абырвалг 234
-
-фывафыва
-
-!!!! Еще один заголовок
-
-фывафыва
-"""
-
-        contents = parser.parse(text)
-
-        self.assertEqual(len(contents), 3)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "якорь1")
-
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "якорь2")
-
-    def testParser_16(self):
-        from tableofcontents.contentsparser import ContentsParser
-
-        parser = ContentsParser()
-
-        text = """ывп ыфвп ваы
+    text = """ывп ыфвп ваы
 
 [[#якорь1]]
 !! Абырвалг 123
@@ -373,55 +353,25 @@ asdf
 фывафыва
 """
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 3)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "якорь1")
+    assert len(contents) == 3
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == "якорь1"
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "якорь2")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == "якорь2"
 
-    def testParser_17(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_16(plugin_loader: PluginsLoader) -> None:
+    """Anchors at the end of the heading line are extracted."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
 
-!! Абырвалг 123 [[#якорь1]]
-
-ывапыва ывп выап
-выапывп ываап ывап
-
-!!! Абырвалг 234 [[#якорь2]]
-
-фывафыва
-
-!!!! Еще один заголовок
-
-фывафыва
-"""
-
-        contents = parser.parse(text)
-
-        self.assertEqual(len(contents), 3)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "якорь1")
-
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "якорь2")
-
-    def testParser_18(self):
-        from tableofcontents.contentsparser import ContentsParser
-
-        parser = ContentsParser()
-
-        text = """ывп ыфвп ваы
+    text = """ывп ыфвп ваы
 
 !! Абырвалг 123 [[#якорь1]]
 
@@ -437,23 +387,25 @@ asdf
 фывафыва
 """
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 3)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "якорь1")
+    assert len(contents) == 3
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == "якорь1"
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "якорь2")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == "якорь2"
 
-    def testParser_19(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_17(plugin_loader: PluginsLoader) -> None:
+    """Markup in the title is kept."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! Абырвалг [=123=] [[#якорь1]]
 
@@ -469,23 +421,25 @@ asdf
 фывафыва
 """
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 3)
-        self.assertEqual(contents[0].title, "Абырвалг [=123=]")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "якорь1")
+    assert len(contents) == 3
+    assert contents[0].title == "Абырвалг [=123=]"
+    assert contents[0].level == 1
+    assert contents[0].anchor == "якорь1"
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "якорь2")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == "якорь2"
 
-    def testParser_20(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_18(plugin_loader: PluginsLoader) -> None:
+    """Headings inside an indented [= ... =] block are ignored."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! Абырвалг 123
 
@@ -501,23 +455,25 @@ asdf
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_21(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_19(plugin_loader: PluginsLoader) -> None:
+    """Headings inside a [= ... =] block with leading text are ignored."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! Абырвалг 123
 
@@ -533,23 +489,25 @@ asdfasdf   =]
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_22(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_20(plugin_loader: PluginsLoader) -> None:
+    """A one-line [= ... =] block is ignored and the headings are parsed."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 [= asfsaf fasdg=]
 
@@ -567,23 +525,25 @@ asdfasdf   =]
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_23(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_21(plugin_loader: PluginsLoader) -> None:
+    """An unclosed [= ... =] block does not hide the headings."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 [= asfsaf fasdg
 
@@ -594,23 +554,25 @@ asdfasdf   =]
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_24(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_22(plugin_loader: PluginsLoader) -> None:
+    """A stray closing bracket does not hide the headings."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
  asfsaf fasdg
 
@@ -623,23 +585,25 @@ asdfasdf   =]
 
 =]"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_25(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_23(plugin_loader: PluginsLoader) -> None:
+    """A stray closing bracket before the headings does not hide them."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 =]
  asfsaf fasdg
@@ -653,23 +617,25 @@ asdfasdf   =]
 
 =]"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_26(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_24(plugin_loader: PluginsLoader) -> None:
+    """Anchors on the line before the heading and in the heading are extracted."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 [[#якорь1_2]]
 !! [[#якорь1_1]] Абырвалг 123
@@ -687,23 +653,25 @@ asdfasdf   =]
 фывафыва
 """
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 3)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "якорь1_1")
+    assert len(contents) == 3
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == "якорь1_1"
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "якорь2_2")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == "якорь2_2"
 
-    def testParser_27(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_25(plugin_loader: PluginsLoader) -> None:
+    """Headings inside [@ ... @] blocks are ignored."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 !! Абырвалг 123
 
@@ -716,23 +684,25 @@ asdfasdf   =]
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
 
-    def testParser_28(self):
-        from tableofcontents.contentsparser import ContentsParser
 
-        parser = ContentsParser()
+def test_parser_26(plugin_loader: PluginsLoader) -> None:
+    """Headings inside nested [= ... =] and [@ ... @] blocks are ignored."""
+    from tableofcontents.contentsparser import ContentsParser
 
-        text = """ывп ыфвп ваы
+    parser = ContentsParser()
+
+    text = """ывп ыфвп ваы
 
 [=
 !! Это не заголовок
@@ -751,13 +721,13 @@ asdfasdf   =]
 
 !!! Абырвалг 234"""
 
-        contents = parser.parse(text)
+    contents = parser.parse(text)
 
-        self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].title, "Абырвалг 123")
-        self.assertEqual(contents[0].level, 1)
-        self.assertEqual(contents[0].anchor, "")
+    assert len(contents) == 2
+    assert contents[0].title == "Абырвалг 123"
+    assert contents[0].level == 1
+    assert contents[0].anchor == ""
 
-        self.assertEqual(contents[1].title, "Абырвалг 234")
-        self.assertEqual(contents[1].level, 2)
-        self.assertEqual(contents[1].anchor, "")
+    assert contents[1].title == "Абырвалг 234"
+    assert contents[1].level == 2
+    assert contents[1].anchor == ""
