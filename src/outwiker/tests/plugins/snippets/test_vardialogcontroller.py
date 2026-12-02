@@ -1,229 +1,209 @@
-# -*- coding: utf-8 -*-
+"""Tests for the variables dialog controller of the Snippets plugin."""
 
-import unittest
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
 
+import pytest
 import wx
 
+from outwiker.api.core.tree import WikiPage, createNotesTree
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class SnippetsVarDialogControllerTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.testPage = WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        plugins_dir = ["plugins/snippets"]
-        self.application.wikiroot = self.wikiroot
+@pytest.fixture
+def test_page(
+    tmp_path: Path, ow_application: OutWikerApplication
+) -> Iterator[WikiPage]:
+    """Wiki page in the wiki opened in the application under test."""
+    application = ow_application.application
+    wikipath = tmp_path / "wiki"
+    wikipath.mkdir()
+    wikiroot = createNotesTree(wikipath)
+    page = WikiPageFactory().create(wikiroot, "Страница 1", [])
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(plugins_dir)
+    application.wikiroot = wikiroot
 
-        from snippets.gui.variablesdialog import VariablesDialogController
+    yield page
 
-        self._controller = VariablesDialogController(self.application)
+    application.selectedPage = None
+    application.wikiroot = None
 
-    def tearDown(self):
-        self._controller.destroy()
-        self.loader.clear()
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
 
-    def test_empty(self):
-        seltext = ""
-        template = ""
-        template_name = "template"
-        self.application.selectedPage = self.testPage
+@pytest.fixture
+def controller(
+    plugin_loader_gui: PluginsLoader, ow_application: OutWikerApplication
+) -> Iterator[Any]:
+    """Controller of the variables dialog of the plugin under test."""
+    from snippets.gui.variablesdialog import VariablesDialogController
 
-        right_result = ""
+    dialog_controller = VariablesDialogController(ow_application.application)
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+    yield dialog_controller
 
-        self.assertEqual(result, right_result)
+    dialog_controller.destroy()
 
-    def test_simple(self):
-        seltext = ""
-        template = "Шаблон"
-        template_name = "template"
-        self.application.selectedPage = self.testPage
 
-        right_result = "Шаблон"
+def test_empty(
+    application: Application, controller: Any, test_page: WikiPage
+) -> None:
+    """The empty template produces the empty result."""
+    application.selectedPage = test_page
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+    controller.ShowDialog("", "", "template")
+    controller.FinishDialog()
 
-        self.assertEqual(result, right_result)
+    assert controller.GetResult() == ""
 
-    def test_global_var_title(self):
-        seltext = ""
-        template = "{{__title}}"
-        template_name = "template"
-        self.application.selectedPage = self.testPage
 
-        right_result = "Страница 1"
+def test_simple(
+    application: Application, controller: Any, test_page: WikiPage
+) -> None:
+    """The template without variables is returned unchanged."""
+    application.selectedPage = test_page
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+    controller.ShowDialog("", "Шаблон", "template")
+    controller.FinishDialog()
 
-        self.assertEqual(result, right_result)
+    assert controller.GetResult() == "Шаблон"
 
-    def test_global_var_title_alias(self):
-        self.testPage.alias = "Псевдоним"
 
-        seltext = ""
-        template = "{{__title}}"
-        template_name = "template"
-        self.application.selectedPage = self.testPage
+def test_global_var_title(
+    application: Application, controller: Any, test_page: WikiPage
+) -> None:
+    """The __title variable is replaced with the page title."""
+    application.selectedPage = test_page
 
-        right_result = "Псевдоним"
+    controller.ShowDialog("", "{{__title}}", "template")
+    controller.FinishDialog()
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+    assert controller.GetResult() == "Страница 1"
 
-        self.assertEqual(result, right_result)
 
-    def test_page_none_01(self):
-        seltext = ""
-        template = "Шаблон"
-        template_name = "template"
-        self.application.selectedPage = None
+def test_global_var_title_alias(
+    application: Application, controller: Any, test_page: WikiPage
+) -> None:
+    """The __title variable is replaced with the page alias."""
+    test_page.alias = "Псевдоним"
+    application.selectedPage = test_page
 
-        right_result = "Шаблон"
+    controller.ShowDialog("", "{{__title}}", "template")
+    controller.FinishDialog()
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+    assert controller.GetResult() == "Псевдоним"
 
-        self.assertEqual(result, right_result)
 
-    def test_var_01(self):
-        seltext = ""
-        template = "Переменная = {{varname}}"
-        template_name = "template"
-        self.application.selectedPage = None
+def test_page_none_01(application: Application, controller: Any) -> None:
+    """The template without variables is processed without a selected page."""
+    application.selectedPage = None
 
-        right_result = "Переменная = Абырвалг"
+    controller.ShowDialog("", "Шаблон", "template")
+    controller.FinishDialog()
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.dialog.setStringVariable("varname", "Абырвалг")
+    assert controller.GetResult() == "Шаблон"
 
-        # To process EVT_VAR_CHANGE event
-        wx.GetApp().Yield()
 
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+def test_var_01(application: Application, controller: Any) -> None:
+    """The value entered in the dialog is substituted into the template."""
+    application.selectedPage = None
 
-        self.assertEqual(result, right_result)
+    controller.ShowDialog("", "Переменная = {{varname}}", "template")
+    controller.dialog.setStringVariable("varname", "Абырвалг")
 
-    def test_var_02(self):
-        seltext = ""
-        template = "Переменная = {{varname1}} = {{varname2}}"
-        template_name = "template"
-        self.application.selectedPage = None
+    # To process EVT_VAR_CHANGE event
+    wx.GetApp().Yield()
 
-        right_result = "Переменная = Абырвалг1 = Абырвалг2"
+    controller.FinishDialog()
 
-        self._controller.ShowDialog(seltext, template, template_name)
+    assert controller.GetResult() == "Переменная = Абырвалг"
 
-        self._controller.dialog.setStringVariable("varname1", "Абырвалг1")
-        wx.GetApp().Yield()
 
-        self._controller.dialog.setStringVariable("varname2", "Абырвалг2")
-        wx.GetApp().Yield()
+def test_var_02(application: Application, controller: Any) -> None:
+    """The values of the two variables are substituted into the template."""
+    application.selectedPage = None
 
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+    controller.ShowDialog("", "Переменная = {{varname1}} = {{varname2}}", "template")
 
-        self.assertEqual(result, right_result)
+    controller.dialog.setStringVariable("varname1", "Абырвалг1")
+    wx.GetApp().Yield()
 
-    def test_wiki_command_01(self):
-        seltext = ""
-        template = ""
-        template_name = "template"
-        self.application.selectedPage = None
+    controller.dialog.setStringVariable("varname2", "Абырвалг2")
+    wx.GetApp().Yield()
 
-        right_result = '(:snip file="template":)(:snipend:)'
+    controller.FinishDialog()
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.dialog.wikiCommandChecked = True
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+    assert controller.GetResult() == "Переменная = Абырвалг1 = Абырвалг2"
 
-        self.assertEqual(result, right_result)
 
-    def test_wiki_command_02(self):
-        seltext = ""
-        template = ""
-        template_name = "template"
-        self.application.selectedPage = None
+def test_wiki_command_01(application: Application, controller: Any) -> None:
+    """The empty template is inserted as a wiki command."""
+    application.selectedPage = None
 
-        right_result = '(:snip file="template":)(:snipend:)'
+    controller.ShowDialog("", "", "template")
+    controller.dialog.wikiCommandChecked = True
+    controller.FinishDialog()
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.dialog.wikiCommandChecked = True
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+    assert controller.GetResult() == '(:snip file="template":)(:snipend:)'
 
-        self.assertEqual(result, right_result)
 
-    def test_wiki_command_03(self):
-        seltext = ""
-        template = ""
-        template_name = "snippets\\template"
-        self.application.selectedPage = None
+def test_wiki_command_02(application: Application, controller: Any) -> None:
+    """The template without variables is inserted as a wiki command."""
+    application.selectedPage = None
 
-        right_result = '(:snip file="snippets/template":)(:snipend:)'
+    controller.ShowDialog("", "", "template")
+    controller.dialog.wikiCommandChecked = True
+    controller.FinishDialog()
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.dialog.wikiCommandChecked = True
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+    assert controller.GetResult() == '(:snip file="template":)(:snipend:)'
 
-        self.assertEqual(result, right_result)
 
-    def test_wiki_command_04(self):
-        seltext = ""
-        template = "{{varname}}"
-        template_name = "template"
-        self.application.selectedPage = None
+def test_wiki_command_03(application: Application, controller: Any) -> None:
+    """The path separators in the template name are replaced."""
+    application.selectedPage = None
 
-        right_result = '(:snip file="template" varname="Абырвалг":)(:snipend:)'
+    controller.ShowDialog("", "", "snippets\\template")
+    controller.dialog.wikiCommandChecked = True
+    controller.FinishDialog()
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.dialog.wikiCommandChecked = True
+    assert controller.GetResult() == '(:snip file="snippets/template":)(:snipend:)'
 
-        self._controller.dialog.setStringVariable("varname", "Абырвалг")
-        wx.GetApp().Yield()
 
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+def test_wiki_command_04(application: Application, controller: Any) -> None:
+    """The variable is inserted into the wiki command."""
+    application.selectedPage = None
 
-        self.assertEqual(result, right_result)
+    controller.ShowDialog("", "{{varname}}", "template")
+    controller.dialog.wikiCommandChecked = True
 
-    def test_wiki_command_05(self):
-        seltext = ""
-        template = "{{aaa}} {{ccc}} {{x}} {{a}}"
-        template_name = "template"
-        self.application.selectedPage = None
+    controller.dialog.setStringVariable("varname", "Абырвалг")
+    wx.GetApp().Yield()
 
-        right_result = '(:snip file="template" a="aaaaa" aaa="aaaaa" ccc="ccccc" x="xxxxx":)(:snipend:)'
+    controller.FinishDialog()
 
-        self._controller.ShowDialog(seltext, template, template_name)
-        self._controller.dialog.wikiCommandChecked = True
+    assert controller.GetResult() == (
+        '(:snip file="template" varname="Абырвалг":)(:snipend:)'
+    )
 
-        self._controller.dialog.setStringVariable("aaa", "aaaaa")
-        self._controller.dialog.setStringVariable("ccc", "ccccc")
-        self._controller.dialog.setStringVariable("x", "xxxxx")
-        self._controller.dialog.setStringVariable("a", "aaaaa")
-        wx.GetApp().Yield()
 
-        self._controller.FinishDialog()
-        result = self._controller.GetResult()
+def test_wiki_command_05(application: Application, controller: Any) -> None:
+    """The variables are sorted in the wiki command."""
+    application.selectedPage = None
 
-        self.assertEqual(result, right_result)
+    controller.ShowDialog("", "{{aaa}} {{ccc}} {{x}} {{a}}", "template")
+    controller.dialog.wikiCommandChecked = True
+
+    controller.dialog.setStringVariable("aaa", "aaaaa")
+    controller.dialog.setStringVariable("ccc", "ccccc")
+    controller.dialog.setStringVariable("x", "xxxxx")
+    controller.dialog.setStringVariable("a", "aaaaa")
+    wx.GetApp().Yield()
+
+    controller.FinishDialog()
+
+    assert controller.GetResult() == (
+        '(:snip file="template" a="aaaaa" aaa="aaaaa" ccc="ccccc" x="xxxxx":)'
+        "(:snipend:)"
+    )

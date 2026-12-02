@@ -15,7 +15,7 @@ from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture(scope="module")
-def snippet_parser_class(plugin_loader: PluginsLoader) -> Any:
+def snippet_parser_class(plugin_loader_gui: PluginsLoader) -> Any:
     """Class of the snippet parser (importable only after loading the plugin)."""
     from snippets.snippetparser import SnippetParser
 

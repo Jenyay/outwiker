@@ -1,262 +1,309 @@
-# -*- coding: utf-8 -*-
+"""Tests for the Snippets plugin wiki command."""
 
-import unittest
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 
-import os
+import pytest
 
+from outwiker.api.core.tree import WikiPage, createNotesTree
+from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 from outwiker.utilites.textfile import writeTextFile
 
 
-class SnippetsWikiCommandTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.testPage = WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        self.application.wikiroot = self.wikiroot
-        plugins_dir = ["plugins/snippets"]
+@pytest.fixture
+def snippets_dir(tmp_path: Path) -> Path:
+    """Temporary snippets directory used instead of the user profile one."""
+    path = tmp_path / "snippets"
+    path.mkdir()
+    return path
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(plugins_dir)
 
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self.application)
+@pytest.fixture
+def test_page(tmp_path: Path) -> WikiPage:
+    """Wiki page for which the snippets are processed."""
+    wikipath = tmp_path / "wiki"
+    wikipath.mkdir()
+    return WikiPageFactory().create(createNotesTree(wikipath), "Страница 1", [])
 
-        from snippets.utils import getSnippetsDir
 
-        root_snippets_dir = getSnippetsDir()
+@pytest.fixture
+def create_snippet(snippets_dir: Path) -> Callable[[str, str], Path]:
+    """Factory writing a snippet file to the temporary snippets directory."""
 
-        # snippets dir for tests
-        self._snippets_dir = os.path.join(root_snippets_dir, "__test_snippets")
-        os.mkdir(self._snippets_dir)
+    def _create(name: str, text: str) -> Path:
+        fname = snippets_dir / name
+        writeTextFile(fname, text)
+        return fname
 
-    def tearDown(self):
-        self.loader.clear()
-        self.application.wikiroot = None
-        removeDir(self._snippets_dir)
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    return _create
 
-    def test_empty(self):
-        # from snippets.utils import getSnippetsDir
-        # snippets_dir = getSnippetsDir()
-        text = "(:snip:)(:snipend:)"
-        result_right = ""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+@pytest.fixture
+def parser(
+    application: Application,
+    plugin_loader_gui: PluginsLoader,
+    test_page: WikiPage,
+    snippets_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Any:
+    """
+    Wiki parser with the snippet command of the plugin under test.
 
-    def test_content_simple(self):
-        text = "(:snip:)Шаблон(:snipend:)"
-        result_right = "Шаблон"
+    The plugin creates wx objects while loading, so the main window (the
+    plugin_loader_gui fixture) is required.
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+    The plugin takes the snippets directory from the user profile, so it is
+    replaced with the temporary one created by the snippets_dir fixture.
+    """
+    import snippets.controller
 
-    def test_content_global_var_title(self):
-        text = "(:snip:){{__title}}(:snipend:)"
-        result_right = "Страница 1"
+    monkeypatch.setattr(
+        snippets.controller, "getSnippetsDir", lambda: str(snippets_dir)
+    )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+    return ParserFactory().make(test_page, application)
 
-    def test_content_var_01(self):
-        text = '(:snip var="Переменная":){{var}}(:snipend:)'
-        result_right = "Переменная"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+def test_empty(parser: Any) -> None:
+    """The empty snippet produces the empty result."""
+    text = "(:snip:)(:snipend:)"
 
-    def test_content_var_02(self):
-        text = "(:snip:){{var}}(:snipend:)"
-        result_right = ""
+    result = parser.toHtml(text)
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+    assert result == ""
 
-    def test_content_var_03(self):
-        text = '(:snip var2="Переменная":){{var}}(:snipend:)'
-        result_right = ""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+def test_content_simple(parser: Any) -> None:
+    """The snippet text is returned as is."""
+    text = "(:snip:)Шаблон(:snipend:)"
 
-    def test_content_include(self):
-        text = '(:snip:){% include "__test_snippets/included" %}(:snipend:)'
-        fname = os.path.join(self._snippets_dir, "included")
-        writeTextFile(fname, "Включенный текст")
-        result_right = "Включенный текст"
+    result = parser.toHtml(text)
 
-        result = self.parser.toHtml(text)
+    assert result == "Шаблон"
 
-        self.assertEqual(result_right, result)
 
-    def test_content_invalid_01(self):
-        text = "(:snip:){% if %}(:snipend:)"
-        result = self.parser.toHtml(text)
-        self.assertNotIn("Traceback", result, result)
-        self.assertIn("<div class='__error'>", result)
+def test_content_global_var_title(parser: Any) -> None:
+    """The __title variable is replaced with the page title."""
+    text = "(:snip:){{__title}}(:snipend:)"
 
-    def test_content_invalid_02(self):
-        text = "(:snip:){% include '' %}(:snipend:)"
-        result = self.parser.toHtml(text)
-        self.assertNotIn("Traceback", result, result)
-        self.assertIn("<div class='__error'>", result)
+    result = parser.toHtml(text)
 
-    def test_content_invalid_03(self):
-        text = "(:snip:){% include 'invalid' %}(:snipend:)"
-        result = self.parser.toHtml(text)
-        self.assertNotIn("Traceback", result, result)
-        self.assertIn("<div class='__error'>", result)
+    assert result == "Страница 1"
 
-    def test_file_empty_01(self):
-        snippet_text = ""
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip":)(:snipend:)'
-        result_right = ""
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
+def test_content_var_01(parser: Any) -> None:
+    """The variable from the command parameters is substituted."""
+    text = '(:snip var="Переменная":){{var}}(:snipend:)'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = parser.toHtml(text)
 
-    def test_file_empty_02(self):
-        snippet_text = ""
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip":)(:snipend:)'
-        result_right = ""
+    assert result == "Переменная"
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+def test_content_var_02(parser: Any) -> None:
+    """The missing variable is replaced with the empty string."""
+    text = "(:snip:){{var}}(:snipend:)"
 
-    def test_file_simple(self):
-        snippet_text = "Текст шаблона"
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip":)(:snipend:)'
-        result_right = "Текст шаблона"
+    result = parser.toHtml(text)
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
+    assert result == ""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
 
-    def test_file_global_var_title_01(self):
-        snippet_text = "{{__title}}"
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip":)(:snipend:)'
-        result_right = "Страница 1"
+def test_content_var_03(parser: Any) -> None:
+    """The variable with another name is not substituted."""
+    text = '(:snip var2="Переменная":){{var}}(:snipend:)'
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
+    result = parser.toHtml(text)
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    assert result == ""
 
-    def test_file_global_var_title_02(self):
-        snippet_text = "{{__title}}"
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip":)(:snipend:)'
-        result_right = "Страница 1"
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
+def test_content_include(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The template included by the snippet is processed."""
+    text = '(:snip:){% include "included" %}(:snipend:)'
+    create_snippet("included", "Включенный текст")
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = parser.toHtml(text)
 
-    def test_file_global_var_title_alias(self):
-        self.testPage.alias = "Псевдоним"
-        snippet_text = "{{__title}}"
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip":)(:snipend:)'
-        result_right = "Псевдоним"
+    assert result == "Включенный текст"
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+def test_content_invalid_01(parser: Any) -> None:
+    """The syntax error is reported without a traceback."""
+    text = "(:snip:){% if %}(:snipend:)"
 
-    def test_file_var_01(self):
-        snippet_text = "{{varname}}"
-        snippet_fname = "testsnip"
-        text = (
-            '(:snip file="__test_snippets/testsnip" varname="Переменная":)(:snipend:)'
-        )
-        result_right = "Переменная"
+    result = parser.toHtml(text)
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
+    assert "Traceback" not in result
+    assert "<div class='__error'>" in result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
 
-    def test_file_var_02(self):
-        snippet_text = "{{varname}}"
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip":)(:snipend:)'
-        result_right = ""
+def test_content_invalid_02(parser: Any) -> None:
+    """The empty included template name is reported without a traceback."""
+    text = "(:snip:){% include '' %}(:snipend:)"
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
+    result = parser.toHtml(text)
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    assert "Traceback" not in result
+    assert "<div class='__error'>" in result
 
-    def test_file_var_03(self):
-        snippet_text = "{{__text}}"
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip":)Текст(:snipend:)'
-        result_right = "Текст"
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
+def test_content_invalid_03(parser: Any) -> None:
+    """The missing included template is reported without a traceback."""
+    text = "(:snip:){% include 'invalid' %}(:snipend:)"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = parser.toHtml(text)
 
-    def test_file_invalid(self):
-        text = '(:snip file="__test_snippets/invalid":)(:snipend:)'
+    assert "Traceback" not in result
+    assert "<div class='__error'>" in result
 
-        result = self.parser.toHtml(text)
-        self.assertNotIn("Traceback", result, result)
-        self.assertIn("<div class='__error'>", result)
 
-    def test_file_include_01(self):
-        snippet_text = '{% include "included" %}'
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip":)(:snipend:)'
-        result_right = "Включение"
+def test_file_empty_01(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The empty snippet file produces the empty result."""
+    text = '(:snip file="testsnip":)(:snipend:)'
+    create_snippet("testsnip", "")
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
+    result = parser.toHtml(text)
 
-        snip_fname_full_2 = os.path.join(self._snippets_dir, "included")
-        writeTextFile(snip_fname_full_2, "Включение")
+    assert result == ""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
 
-    def test_file_include_02(self):
-        snippet_text = '{% include "included" %}'
-        snippet_fname = "testsnip"
-        text = '(:snip file="__test_snippets/testsnip" var="Переменная":)(:snipend:)'
-        result_right = "Переменная"
+def test_file_empty_02(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The empty snippet file produces the empty result."""
+    text = '(:snip file="testsnip":)(:snipend:)'
+    create_snippet("testsnip", "")
 
-        snip_fname_full = os.path.join(self._snippets_dir, snippet_fname)
-        writeTextFile(snip_fname_full, snippet_text)
+    result = parser.toHtml(text)
 
-        snip_fname_full_2 = os.path.join(self._snippets_dir, "included")
-        writeTextFile(snip_fname_full_2, "{{var}}")
+    assert result == ""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+
+def test_file_simple(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The snippet from the file is returned as is."""
+    text = '(:snip file="testsnip":)(:snipend:)'
+    create_snippet("testsnip", "Текст шаблона")
+
+    result = parser.toHtml(text)
+
+    assert result == "Текст шаблона"
+
+
+def test_file_global_var_title_01(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The __title variable in the snippet file is replaced with the page title."""
+    text = '(:snip file="testsnip":)(:snipend:)'
+    create_snippet("testsnip", "{{__title}}")
+
+    result = parser.toHtml(text)
+
+    assert result == "Страница 1"
+
+
+def test_file_global_var_title_02(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The __title variable in the snippet file is replaced with the page title."""
+    text = '(:snip file="testsnip":)(:snipend:)'
+    create_snippet("testsnip", "{{__title}}")
+
+    result = parser.toHtml(text)
+
+    assert result == "Страница 1"
+
+
+def test_file_global_var_title_alias(
+    parser: Any, test_page: WikiPage, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The __title variable takes the page alias into account."""
+    test_page.alias = "Псевдоним"
+    text = '(:snip file="testsnip":)(:snipend:)'
+    create_snippet("testsnip", "{{__title}}")
+
+    result = parser.toHtml(text)
+
+    assert result == "Псевдоним"
+
+
+def test_file_var_01(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The variable from the command parameters is substituted into the file snippet."""
+    text = '(:snip file="testsnip" varname="Переменная":)(:snipend:)'
+    create_snippet("testsnip", "{{varname}}")
+
+    result = parser.toHtml(text)
+
+    assert result == "Переменная"
+
+
+def test_file_var_02(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The missing variable in the file snippet is replaced with the empty string."""
+    text = '(:snip file="testsnip":)(:snipend:)'
+    create_snippet("testsnip", "{{varname}}")
+
+    result = parser.toHtml(text)
+
+    assert result == ""
+
+
+def test_file_var_03(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The __text variable is replaced with the command content."""
+    text = '(:snip file="testsnip":)Текст(:snipend:)'
+    create_snippet("testsnip", "{{__text}}")
+
+    result = parser.toHtml(text)
+
+    assert result == "Текст"
+
+
+def test_file_invalid(parser: Any) -> None:
+    """The missing snippet file is reported without a traceback."""
+    text = '(:snip file="invalid":)(:snipend:)'
+
+    result = parser.toHtml(text)
+
+    assert "Traceback" not in result
+    assert "<div class='__error'>" in result
+
+
+def test_file_include_01(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The template included by the file snippet is processed."""
+    text = '(:snip file="testsnip":)(:snipend:)'
+    create_snippet("testsnip", '{% include "included" %}')
+    create_snippet("included", "Включение")
+
+    result = parser.toHtml(text)
+
+    assert result == "Включение"
+
+
+def test_file_include_02(
+    parser: Any, create_snippet: Callable[[str, str], Path]
+) -> None:
+    """The variables are passed to the template included by the file snippet."""
+    text = '(:snip file="testsnip" var="Переменная":)(:snipend:)'
+    create_snippet("testsnip", '{% include "included" %}')
+    create_snippet("included", "{{var}}")
+
+    result = parser.toHtml(text)
+
+    assert result == "Переменная"

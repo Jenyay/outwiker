@@ -56,8 +56,12 @@ class Controller:
         """
         self._application.onWikiParserPrepare -= self.__onWikiParserPrepare
 
+        # GuiController creates the variables dialog in its constructor, so it
+        # must be destroyed even if the plugin was loaded without a main window.
+        # Otherwise the leaked top level window blocks the next wx main loop.
+        self._guiController.destroy()
+
         if self._application.mainWindow is not None:
-            self._guiController.destroy()
             self._unregisterActions()
 
     def __onWikiParserPrepare(self, parser):

@@ -1,259 +1,243 @@
-# -*- coding: utf-8 -*-
+"""Tests for the utility functions of the Snippets plugin."""
 
-from tempfile import mkdtemp
-import os
-import unittest
+from pathlib import Path
+from typing import Any
+
+import pytest
 
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
-from outwiker.tests.utils import removeDir
 
 
-class SnippetsUtilsTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        dirlist = ["plugins/snippets"]
+@pytest.fixture(scope="module")
+def snippets_utils(plugin_loader_gui: PluginsLoader) -> Any:
+    """Module with the utility functions of the plugin under test."""
+    from snippets import utils
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
-        self._tmpdir = mkdtemp("outwiker_snippets_tmp")
+    return utils
 
-    def tearDown(self):
-        self.loader.clear()
-        removeDir(self._tmpdir)
-        self.destroyApplication()
 
-    def test_createFile_01(self):
-        from snippets.utils import createFile
+def test_create_file_01(snippets_utils: Any, tmp_path: Path) -> None:
+    """The function creates the file."""
+    fname = tmp_path / "Имя файла.txt"
 
-        fname = os.path.join(self._tmpdir, "Имя файла.txt")
-        createFile(fname)
-        self.assertTrue(os.path.exists(fname))
+    snippets_utils.createFile(fname)
 
-    def test_createFile_02(self):
-        from snippets.utils import createFile
+    assert fname.exists()
 
-        fname = os.path.join(self._tmpdir, "Имя файла.txt")
-        createFile(fname)
-        createFile(fname)
-        self.assertTrue(os.path.exists(fname))
 
-    def test_findUniquePath_01(self):
-        from snippets.utils import findUniquePath
+def test_create_file_02(snippets_utils: Any, tmp_path: Path) -> None:
+    """The function does not fail if the file already exists."""
+    fname = tmp_path / "Имя файла.txt"
 
-        fname = "Имя файла.txt"
+    snippets_utils.createFile(fname)
+    snippets_utils.createFile(fname)
 
-        uniquePath = findUniquePath(self._tmpdir, fname)
-        self.assertEqual(uniquePath, os.path.join(self._tmpdir, fname))
+    assert fname.exists()
 
-    def test_findUniquePath_02_invalid(self):
-        from snippets.utils import findUniquePath
 
-        self.assertRaises(ValueError, findUniquePath, self._tmpdir, "")
+def test_find_unique_path_01(snippets_utils: Any, tmp_path: Path) -> None:
+    """The path to a nonexistent file is returned as is."""
+    fname = "Имя файла.txt"
 
-    def test_findUniquePath_03(self):
-        from snippets.utils import findUniquePath, createFile
+    unique_path = snippets_utils.findUniquePath(tmp_path, fname)
 
-        fname = "Имя файла"
+    assert unique_path == str(tmp_path / fname)
 
-        createFile(os.path.join(self._tmpdir, fname))
 
-        uniquePath = findUniquePath(self._tmpdir, fname)
-        self.assertEqual(uniquePath, os.path.join(self._tmpdir, fname + " (1)"))
+def test_find_unique_path_02_invalid(snippets_utils: Any, tmp_path: Path) -> None:
+    """The empty file name is rejected."""
+    with pytest.raises(ValueError):
+        snippets_utils.findUniquePath(tmp_path, "")
 
-    def test_findUniquePath_04(self):
-        from snippets.utils import findUniquePath, createFile
 
-        fname = "Имя файла"
+def test_find_unique_path_03(snippets_utils: Any, tmp_path: Path) -> None:
+    """The index is added to the name of the existing file."""
+    fname = "Имя файла"
+    (tmp_path / fname).touch()
 
-        createFile(os.path.join(self._tmpdir, fname))
-        createFile(os.path.join(self._tmpdir, fname + " (1)"))
-        createFile(os.path.join(self._tmpdir, fname + " (2)"))
+    unique_path = snippets_utils.findUniquePath(tmp_path, fname)
 
-        uniquePath = findUniquePath(self._tmpdir, fname)
-        self.assertEqual(uniquePath, os.path.join(self._tmpdir, fname + " (3)"))
+    assert unique_path == str(tmp_path / (fname + " (1)"))
 
-    def test_findUniquePath_05(self):
-        from snippets.utils import findUniquePath
 
-        fname = "Имя файла.txt"
+def test_find_unique_path_04(snippets_utils: Any, tmp_path: Path) -> None:
+    """The first free index is added to the name of the existing files."""
+    fname = "Имя файла"
+    (tmp_path / fname).touch()
+    (tmp_path / (fname + " (1)")).touch()
+    (tmp_path / (fname + " (2)")).touch()
 
-        uniquePath = findUniquePath(self._tmpdir, fname, ".txt")
-        self.assertEqual(uniquePath, os.path.join(self._tmpdir, fname))
+    unique_path = snippets_utils.findUniquePath(tmp_path, fname)
 
-    def test_findUniquePath_06(self):
-        from snippets.utils import findUniquePath, createFile
+    assert unique_path == str(tmp_path / (fname + " (3)"))
 
-        fname = "Имя файла.txt"
 
-        createFile(os.path.join(self._tmpdir, fname))
+def test_find_unique_path_05(snippets_utils: Any, tmp_path: Path) -> None:
+    """The path to a nonexistent file is returned as is with the extension."""
+    fname = "Имя файла.txt"
 
-        uniquePath = findUniquePath(self._tmpdir, fname, ".txt")
-        self.assertEqual(uniquePath, os.path.join(self._tmpdir, "Имя файла (1).txt"))
+    unique_path = snippets_utils.findUniquePath(tmp_path, fname, ".txt")
 
-    def test_findUniquePath_07(self):
-        from snippets.utils import findUniquePath, createFile
+    assert unique_path == str(tmp_path / fname)
 
-        fname = "Имя файла.txt"
 
-        createFile(os.path.join(self._tmpdir, fname))
-        createFile(os.path.join(self._tmpdir, "Имя файла (1).txt"))
-        createFile(os.path.join(self._tmpdir, "Имя файла (2).txt"))
+def test_find_unique_path_06(snippets_utils: Any, tmp_path: Path) -> None:
+    """The index is inserted before the extension of the existing file."""
+    fname = "Имя файла.txt"
+    (tmp_path / fname).touch()
 
-        uniquePath = findUniquePath(self._tmpdir, fname, ".txt")
-        self.assertEqual(uniquePath, os.path.join(self._tmpdir, "Имя файла (3).txt"))
+    unique_path = snippets_utils.findUniquePath(tmp_path, fname, ".txt")
 
-    def test_findUniquePath_08(self):
-        from snippets.utils import findUniquePath, createFile
+    assert unique_path == str(tmp_path / "Имя файла (1).txt")
 
-        fname = "Имя файла.txt"
 
-        createFile(os.path.join(self._tmpdir, fname))
+def test_find_unique_path_07(snippets_utils: Any, tmp_path: Path) -> None:
+    """The first free index is inserted before the extension."""
+    fname = "Имя файла.txt"
+    (tmp_path / fname).touch()
+    (tmp_path / "Имя файла (1).txt").touch()
+    (tmp_path / "Имя файла (2).txt").touch()
 
-        uniquePath = findUniquePath(self._tmpdir, fname, ".dat")
-        self.assertEqual(
-            uniquePath, os.path.join(self._tmpdir, "Имя файла.txt (1).dat")
-        )
+    unique_path = snippets_utils.findUniquePath(tmp_path, fname, ".txt")
 
-    def test_moveSnippetsTo_01(self):
-        from snippets.utils import moveSnippetsTo, createFile
+    assert unique_path == str(tmp_path / "Имя файла (3).txt")
 
-        fname = os.path.join(self._tmpdir, "snippet")
 
-        createFile(fname)
-        moveSnippetsTo(fname, self._tmpdir)
+def test_find_unique_path_08(snippets_utils: Any, tmp_path: Path) -> None:
+    """The extension from the name is kept when another extension is given."""
+    fname = "Имя файла.txt"
+    (tmp_path / fname).touch()
 
-        self.assertTrue(os.path.exists(fname))
+    unique_path = snippets_utils.findUniquePath(tmp_path, fname, ".dat")
 
-    def test_moveSnippetsTo_02(self):
-        from snippets.utils import moveSnippetsTo, createFile
+    assert unique_path == str(tmp_path / "Имя файла.txt (1).dat")
 
-        fname = os.path.join(self._tmpdir, "snippet")
-        createFile(fname)
-        dest = os.path.join(self._tmpdir, "Поддиректория")
-        os.mkdir(dest)
 
-        result = moveSnippetsTo(fname, dest)
+def test_move_snippets_to_01(snippets_utils: Any, tmp_path: Path) -> None:
+    """Moving a snippet to its own directory keeps it in place."""
+    fname = tmp_path / "snippet"
+    fname.touch()
 
-        self.assertEqual(result, os.path.join(dest, "snippet"))
-        self.assertFalse(os.path.exists(fname))
-        self.assertTrue(os.path.exists(result))
+    snippets_utils.moveSnippetsTo(str(fname), str(tmp_path))
 
-    def test_moveSnippetsTo_03(self):
-        from snippets.utils import moveSnippetsTo, createFile
+    assert fname.exists()
 
-        fname = os.path.join(self._tmpdir, "snippet")
-        createFile(fname)
-        dest = os.path.join(self._tmpdir, "Поддиректория")
-        os.mkdir(dest)
 
-        createFile(os.path.join(dest, "snippet"))
+def test_move_snippets_to_02(snippets_utils: Any, tmp_path: Path) -> None:
+    """The snippet is moved to the subdirectory."""
+    fname = tmp_path / "snippet"
+    fname.touch()
+    dest = tmp_path / "Поддиректория"
+    dest.mkdir()
 
-        result = moveSnippetsTo(fname, dest)
+    result = snippets_utils.moveSnippetsTo(str(fname), str(dest))
 
-        self.assertEqual(result, os.path.join(dest, "snippet (1)"))
+    assert result == str(dest / "snippet")
+    assert not fname.exists()
+    assert (dest / "snippet").exists()
 
-        self.assertTrue(os.path.exists(os.path.join(dest, "snippet")))
-        self.assertFalse(os.path.exists(fname))
-        self.assertTrue(os.path.exists(result))
 
-    def test_moveSnippetsTo_04(self):
-        from snippets.utils import moveSnippetsTo, createFile
+def test_move_snippets_to_03(snippets_utils: Any, tmp_path: Path) -> None:
+    """The existing snippet in the destination directory is not overwritten."""
+    fname = tmp_path / "snippet"
+    fname.touch()
+    dest = tmp_path / "Поддиректория"
+    dest.mkdir()
+    (dest / "snippet").touch()
 
-        fname = os.path.join(self._tmpdir, "snippet")
-        createFile(fname)
-        dest = os.path.join(self._tmpdir, "Поддиректория")
-        os.mkdir(dest)
+    result = snippets_utils.moveSnippetsTo(str(fname), str(dest))
 
-        createFile(os.path.join(dest, "snippet"))
-        createFile(os.path.join(dest, "snippet (1)"))
+    assert result == str(dest / "snippet (1)")
+    assert (dest / "snippet").exists()
+    assert not fname.exists()
+    assert (dest / "snippet (1)").exists()
 
-        result = moveSnippetsTo(fname, dest)
 
-        self.assertEqual(result, os.path.join(dest, "snippet (2)"))
+def test_move_snippets_to_04(snippets_utils: Any, tmp_path: Path) -> None:
+    """The first free name is chosen in the destination directory."""
+    fname = tmp_path / "snippet"
+    fname.touch()
+    dest = tmp_path / "Поддиректория"
+    dest.mkdir()
+    (dest / "snippet").touch()
+    (dest / "snippet (1)").touch()
 
-        self.assertTrue(os.path.exists(os.path.join(dest, "snippet")))
-        self.assertTrue(os.path.exists(os.path.join(dest, "snippet (1)")))
-        self.assertFalse(os.path.exists(fname))
-        self.assertTrue(os.path.exists(result))
+    result = snippets_utils.moveSnippetsTo(str(fname), str(dest))
 
-    def test_moveSnippetsTo_05(self):
-        from snippets.utils import moveSnippetsTo, createFile
+    assert result == str(dest / "snippet (2)")
+    assert (dest / "snippet").exists()
+    assert (dest / "snippet (1)").exists()
+    assert not fname.exists()
+    assert (dest / "snippet (2)").exists()
 
-        fname = os.path.join(self._tmpdir, "snippet")
-        createFile(fname)
-        dest = os.path.join(self._tmpdir, "Поддиректория")
-        os.mkdir(dest)
 
-        os.mkdir(os.path.join(dest, "snippet"))
+def test_move_snippets_to_05(snippets_utils: Any, tmp_path: Path) -> None:
+    """The directory with the same name in the destination is not overwritten."""
+    fname = tmp_path / "snippet"
+    fname.touch()
+    dest = tmp_path / "Поддиректория"
+    dest.mkdir()
+    (dest / "snippet").mkdir()
 
-        result = moveSnippetsTo(fname, dest)
+    result = snippets_utils.moveSnippetsTo(str(fname), str(dest))
 
-        self.assertEqual(result, os.path.join(dest, "snippet (1)"))
+    assert result == str(dest / "snippet (1)")
+    assert (dest / "snippet").exists()
+    assert not fname.exists()
+    assert (dest / "snippet (1)").exists()
 
-        self.assertTrue(os.path.exists(os.path.join(dest, "snippet")))
-        self.assertFalse(os.path.exists(fname))
-        self.assertTrue(os.path.exists(result))
 
-    def test_moveSnippetsTo_06(self):
-        from snippets.utils import moveSnippetsTo, createFile
+def test_move_snippets_to_06(snippets_utils: Any, tmp_path: Path) -> None:
+    """The snippet is moved from the nested directory."""
+    dirname = tmp_path / "дир_1" / "дир_2" / "дир_3"
+    dirname.mkdir(parents=True)
+    fname = dirname / "snippet"
+    fname.touch()
+    dest = tmp_path / "дир_1"
 
-        dirname = os.path.join(self._tmpdir, "дир_1", "дир_2", "дир_3")
+    result = snippets_utils.moveSnippetsTo(str(fname), str(dest))
 
-        os.makedirs(dirname)
-        fname = os.path.join(dirname, "snippet")
-        createFile(fname)
+    assert result == str(dest / "snippet")
+    assert (dest / "snippet").exists()
+    assert not fname.exists()
 
-        dest = os.path.join(self._tmpdir, "дир_1")
 
-        result = moveSnippetsTo(fname, dest)
+def test_move_snippets_to_07(snippets_utils: Any, tmp_path: Path) -> None:
+    """The snippet is moved to the subdirectory created beforehand."""
+    fname = tmp_path / "snippet"
+    dirname = tmp_path / "subdir"
+    dirname.mkdir()
+    fname.touch()
 
-        self.assertEqual(result, os.path.join(dest, "snippet"))
+    result = snippets_utils.moveSnippetsTo(str(fname), str(dirname))
 
-        self.assertTrue(os.path.exists(os.path.join(dest, "snippet")))
-        self.assertFalse(os.path.exists(fname))
-        self.assertTrue(os.path.exists(result))
+    assert result == str(dirname / "snippet")
+    assert (dirname / "snippet").exists()
+    assert not fname.exists()
 
-    def test_moveSnippetsTo_07(self):
-        from snippets.utils import moveSnippetsTo, createFile
 
-        fname = os.path.join(self._tmpdir, "snippet")
-        dirname = os.path.join(self._tmpdir, "subdir")
+def test_move_snippets_to_08(snippets_utils: Any, tmp_path: Path) -> None:
+    """Moving a directory to its own parent keeps it in place."""
+    dirname = tmp_path / "subdir"
+    dirname.mkdir()
 
-        os.makedirs(dirname)
-        createFile(fname)
+    snippets_utils.moveSnippetsTo(str(dirname), str(tmp_path))
 
-        result = moveSnippetsTo(fname, dirname)
+    assert dirname.exists()
 
-        self.assertEqual(result, os.path.join(dirname, "snippet"))
-        self.assertTrue(os.path.exists(result))
-        self.assertFalse(os.path.exists(fname))
 
-    def test_moveSnippetsTo_08(self):
-        from snippets.utils import moveSnippetsTo
+def test_move_snippets_to_09(snippets_utils: Any, tmp_path: Path) -> None:
+    """The directory with snippets is moved with its content."""
+    dirname_1 = tmp_path / "subdir_1"
+    fname = dirname_1 / "snippet"
+    dirname_2 = tmp_path / "subdir_2"
+    dirname_1.mkdir()
+    dirname_2.mkdir()
+    fname.touch()
 
-        dirname = os.path.join(self._tmpdir, "subdir")
+    result = snippets_utils.moveSnippetsTo(str(dirname_1), str(dirname_2))
 
-        os.makedirs(dirname)
-        moveSnippetsTo(dirname, self._tmpdir)
-
-        self.assertTrue(os.path.exists(dirname))
-
-    def test_moveSnippetsTo_09(self):
-        from snippets.utils import moveSnippetsTo, createFile
-
-        dirname_1 = os.path.join(self._tmpdir, "subdir_1")
-        fname = os.path.join(dirname_1, "snippet")
-
-        dirname_2 = os.path.join(self._tmpdir, "subdir_2")
-
-        os.makedirs(dirname_1)
-        os.makedirs(dirname_2)
-        createFile(fname)
-
-        result = moveSnippetsTo(dirname_1, dirname_2)
-
-        self.assertEqual(result, os.path.join(dirname_2, "subdir_1"))
-        self.assertTrue(os.path.exists(result))
-        self.assertTrue(os.path.exists(os.path.join(dirname_2, "subdir_1", "snippet")))
-        self.assertFalse(os.path.exists(fname))
+    assert result == str(dirname_2 / "subdir_1")
+    assert (dirname_2 / "subdir_1").exists()
+    assert (dirname_2 / "subdir_1" / "snippet").exists()
+    assert not fname.exists()
