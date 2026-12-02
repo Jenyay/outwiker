@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Tests for PageThumbmaker
 """
@@ -8,7 +6,6 @@ import os
 
 import pytest
 
-from outwiker.api.core.tree import createNotesTree
 from outwiker.core.attachment import Attachment
 from outwiker.pages.text.textpage import TextPageFactory
 from outwiker.pages.wiki.parser.pagethumbmaker import PageThumbmaker
@@ -18,18 +15,16 @@ IMAGES_DIR = "testdata/images"
 
 
 @pytest.fixture
-def wikiroot(tmp_path):
-    root = createNotesTree(tmp_path)
-
+def wikiroot_with_pages(wikiroot):
     factory = TextPageFactory()
-    factory.create(root, "Страница 1", [])
+    factory.create(wikiroot, "Страница 1", [])
 
-    return root
+    return wikiroot
 
 
-def test_thumb_by_width_jpeg(wxapp, wikiroot):
+def test_thumb_by_width_jpeg(wxapp, wikiroot_with_pages):
     fname_in = "first.jpg"
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     Attachment(page).attach([os.path.join(IMAGES_DIR, fname_in)])
 
@@ -47,9 +42,9 @@ def test_thumb_by_width_jpeg(wxapp, wikiroot):
     assert height == newheight
 
 
-def test_thumb_by_width_png(wxapp, wikiroot):
+def test_thumb_by_width_png(wxapp, wikiroot_with_pages):
     fname_in = "outwiker_1.1.0_02.png"
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     Attachment(page).attach([os.path.join(IMAGES_DIR, fname_in)])
 
@@ -67,9 +62,9 @@ def test_thumb_by_width_png(wxapp, wikiroot):
     assert height == newheight
 
 
-def test_thumb_by_height_jpeg(wxapp, wikiroot):
+def test_thumb_by_height_jpeg(wxapp, wikiroot_with_pages):
     fname_in = "first.jpg"
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     Attachment(page).attach([os.path.join(IMAGES_DIR, fname_in)])
 
@@ -87,9 +82,9 @@ def test_thumb_by_height_jpeg(wxapp, wikiroot):
     assert height == newheight
 
 
-def test_thumb_by_height_png(wxapp, wikiroot):
+def test_thumb_by_height_png(wxapp, wikiroot_with_pages):
     fname_in = "outwiker_1.1.0_02.png"
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     Attachment(page).attach([os.path.join(IMAGES_DIR, fname_in)])
 
@@ -107,9 +102,9 @@ def test_thumb_by_height_png(wxapp, wikiroot):
     assert height == newheight
 
 
-def test_thumb_by_max_size_jpeg_1(wxapp, wikiroot):
+def test_thumb_by_max_size_jpeg_1(wxapp, wikiroot_with_pages):
     fname_in = "first.jpg"
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     Attachment(page).attach([os.path.join(IMAGES_DIR, fname_in)])
 
@@ -129,9 +124,9 @@ def test_thumb_by_max_size_jpeg_1(wxapp, wikiroot):
     assert height == newheight
 
 
-def test_thumb_by_max_size_jpeg_2(wxapp, wikiroot):
+def test_thumb_by_max_size_jpeg_2(wxapp, wikiroot_with_pages):
     fname_in = "first_vertical.jpeg"
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     Attachment(page).attach([os.path.join(IMAGES_DIR, fname_in)])
 
@@ -151,9 +146,9 @@ def test_thumb_by_max_size_jpeg_2(wxapp, wikiroot):
     assert height == newheight
 
 
-def test_thumb_by_max_size_png(wxapp, wikiroot):
+def test_thumb_by_max_size_png(wxapp, wikiroot_with_pages):
     fname_in = "outwiker_1.1.0_02.png"
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     Attachment(page).attach([os.path.join(IMAGES_DIR, fname_in)])
 

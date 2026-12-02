@@ -2,12 +2,11 @@
 
 import os
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 import pytest
 
-from outwiker.api.core.tree import WikiDocument, WikiPage, createNotesTree
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.core.pluginsloader import PluginsLoader
@@ -20,12 +19,6 @@ def snippet_parser_class(plugin_loader_gui: PluginsLoader) -> Any:
     from snippets.snippetparser import SnippetParser
 
     return SnippetParser
-
-
-@pytest.fixture
-def wikiroot(tmp_path: Path) -> WikiDocument:
-    """Empty wiki in a temporary directory."""
-    return createNotesTree(tmp_path)
 
 
 @pytest.fixture

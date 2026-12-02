@@ -1,13 +1,12 @@
 """Tests for the dialog inserting the (:counter:) command of the Counter plugin."""
 
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 import pytest
 import wx
 
-from outwiker.api.core.tree import WikiDocument, WikiPage, createNotesTree
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.tester import Tester
@@ -28,17 +27,6 @@ def controller_class(plugin_loader: PluginsLoader) -> Any:
     from counter.insertdialogcontroller import InsertDialogController
 
     return InsertDialogController
-
-
-@pytest.fixture
-def wikiroot(tmp_path: Path) -> WikiDocument:
-    """
-    Empty wiki.
-
-    The common fixture creates text pages, but these tests need a wiki page,
-    so it is created by the test_page fixture.
-    """
-    return createNotesTree(tmp_path)
 
 
 @pytest.fixture

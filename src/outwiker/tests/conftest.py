@@ -37,13 +37,6 @@ def wikipage(tmp_path: Path) -> WikiPage:
 def wikiroot(tmp_path: Path) -> WikiDocument:
     """Wiki with a tree of text pages."""
     wikiroot = createNotesTree(tmp_path)
-
-    factory = TextPageFactory()
-    factory.create(wikiroot, "Page 1", [])
-    factory.create(wikiroot, "Page 2", [])
-    factory.create(wikiroot["Page 2"], "Page 3", [])
-    factory.create(wikiroot["Page 2/Page 3"], "Page 4", [])
-
     return wikiroot
 
 

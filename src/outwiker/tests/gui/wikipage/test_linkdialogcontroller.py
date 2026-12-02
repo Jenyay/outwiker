@@ -7,7 +7,7 @@ import pytest
 import wx
 
 from outwiker.api.app.clipboard import copyTextToClipboard
-from outwiker.api.core.tree import WikiDocument, WikiPage, createNotesTree
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.gui.dialogs.linkdialog import LinkDialog
@@ -15,12 +15,6 @@ from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.wikiconfig import WikiConfig
 from outwiker.pages.wiki.wikilinkdialogcontroller import WikiLinkDialogController
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-
-
-@pytest.fixture
-def wikiroot(tmp_path: Path) -> WikiDocument:
-    """Empty wiki in a temporary directory."""
-    return createNotesTree(tmp_path)
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from outwiker.api.core.attachment import Attachment
-from outwiker.api.core.tree import WikiDocument, createNotesTree
+from outwiker.api.core.tree import WikiDocument
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.pages.search.searchpage import SearchPageFactory
 from outwiker.pages.wiki.wikipage import WikiPageFactory
@@ -26,12 +26,6 @@ def sample_files(samplefiles_path: Path) -> list[Path]:
     """Files attached to the pages by the attachment tests."""
     names = ["accept.png", "add.png", "anchor.png", "dir"]
     return [samplefiles_path / name for name in names]
-
-
-@pytest.fixture
-def wikiroot(tmp_path: Path) -> WikiDocument:
-    """Empty wiki in a temporary directory."""
-    return createNotesTree(tmp_path)
 
 
 def test_page_count_1(tree_stat_class: Any, wikiroot: WikiDocument) -> None:

@@ -21,11 +21,11 @@ def ow_application(ow_application_factory) -> OutWikerApplication:
 
 
 @pytest.fixture
-def wikiroot(
+def wikiroot_with_pages(
     application: Application, plugin_loader_gui: PluginsLoader
 ) -> Iterator[WikiDocument]:
     """
-    Wiki with the pages used by the tests, opened in the application.
+    Sample wiki with the pages used by the tests, opened in the application.
 
     The application with the main window is shared between the tests of the
     module, so the wiki is opened before the test and closed after it.
@@ -115,9 +115,9 @@ def test_loading(plugin_loader_gui: PluginsLoader) -> None:
     assert plugin_loader_gui["Export2Html"] is not None
 
 
-def test_exporter_page(exporter_factory, wikiroot: WikiDocument) -> None:
+def test_exporter_page(exporter_factory, wikiroot_with_pages: WikiDocument) -> None:
     """The exporter is created for the page passed to the factory."""
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     exporter = exporter_factory.getExporter(page)
 
@@ -125,12 +125,12 @@ def test_exporter_page(exporter_factory, wikiroot: WikiDocument) -> None:
 
 
 def test_export_single_page(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The exported page gets an HTML file and a directory with its content."""
     page_name = "Страница 1"
 
-    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=False)
 
     assert (tmp_path / (page_name + ".html")).is_file()
@@ -142,13 +142,13 @@ def test_export_single_page(
 
 
 def test_export_with_name(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The name of the file and the directory can differ from the page title."""
     page_name = "Страница 1"
     export_name = "Бла-бла-бла"
 
-    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[page_name])
     _export_page(exporter, tmp_path, export_name, imagesonly=False)
 
     assert (tmp_path / (export_name + ".html")).is_file()
@@ -157,12 +157,12 @@ def test_export_with_name(
 
 
 def test_attaches_single_page(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The attachments of the page are copied to the export directory."""
     page_name = "Страница 1"
 
-    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=False)
 
     for attach_name in (
@@ -177,12 +177,12 @@ def test_attaches_single_page(
 
 
 def test_attaches_images_single_page(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """Only the images are copied from the attachments."""
     page_name = "Страница 1"
 
-    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=True)
 
     assert not (tmp_path / page_name / "__init__.py").exists()
@@ -193,12 +193,12 @@ def test_attaches_images_single_page(
 
 
 def test_link_to_files_html(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The links to the attached files are changed on the exported HTML page."""
     page_name = "Страница 1"
 
-    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=True)
 
     text = _read_exported_page(tmp_path, page_name)
@@ -218,13 +218,13 @@ def test_link_to_files_html(
 
 
 def test_link_to_files_html_with_name(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The links are changed to the directory named after the export name."""
     page_name = "Страница 1"
     export_name = "Бла-бла-бла"
 
-    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[page_name])
     _export_page(exporter, tmp_path, export_name, imagesonly=True)
 
     text = _read_exported_page(tmp_path, export_name)
@@ -235,13 +235,13 @@ def test_link_to_files_html_with_name(
 
 
 def test_link_to_files_wiki(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The links to the attached files are changed on the exported wiki page."""
     full_page_name = "Типы страниц/wiki-страница"
     page_name = "wiki-страница"
 
-    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[full_page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=True)
 
     text = _read_exported_page(tmp_path, page_name)
@@ -256,13 +256,13 @@ def test_link_to_files_wiki(
 
 
 def test_link_to_files_wiki_with_name(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The links are changed to the directory named after the export name."""
     full_page_name = "Типы страниц/wiki-страница"
     export_name = "Бла-бла-бла"
 
-    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[full_page_name])
     _export_page(exporter, tmp_path, export_name, imagesonly=True)
 
     text = _read_exported_page(tmp_path, export_name)
@@ -277,13 +277,13 @@ def test_link_to_files_wiki_with_name(
 
 
 def test_wiki_page_thumb(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The directory with the thumbnails is copied."""
     full_page_name = "Типы страниц/wiki-страница"
     page_name = "wiki-страница"
 
-    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[full_page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=True)
 
     assert (tmp_path / page_name / "image.jpg").exists()
@@ -291,13 +291,13 @@ def test_wiki_page_thumb(
 
 
 def test_files_export_text_page(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The text page is exported like the other page types."""
     full_page_name = "Типы страниц/Текстовая страница"
     page_name = "Текстовая страница"
 
-    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[full_page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=False)
 
     assert (tmp_path / (page_name + ".html")).is_file()
@@ -305,13 +305,13 @@ def test_files_export_text_page(
 
 
 def test_attaches_export_text_page(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The attachments of the text page are copied to the export directory."""
     full_page_name = "Типы страниц/Текстовая страница"
     page_name = "Текстовая страница"
 
-    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[full_page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=False)
 
     for attach_name in (
@@ -325,13 +325,13 @@ def test_attaches_export_text_page(
 
 
 def test_html_from_text_page(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The content of the text page is escaped while creating the HTML."""
     full_page_name = "Типы страниц/Текстовая страница"
     page_name = "Текстовая страница"
 
-    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[full_page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=True)
 
     text = _read_exported_page(tmp_path, page_name)
@@ -340,13 +340,13 @@ def test_html_from_text_page(
 
 
 def test_text_template(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """The HTML file of the text page is created from the template."""
     full_page_name = "Типы страниц/Текстовая страница"
     page_name = "Текстовая страница"
 
-    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[full_page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=True)
 
     text = _read_exported_page(tmp_path, page_name)
@@ -361,13 +361,13 @@ def test_text_template(
 
 
 def test_attaches_images_export_text_page(
-    exporter_factory, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory, wikiroot_with_pages: WikiDocument, tmp_path: Path
 ) -> None:
     """Only the images are copied from the attachments of the text page."""
     full_page_name = "Типы страниц/Текстовая страница"
     page_name = "Текстовая страница"
 
-    exporter = exporter_factory.getExporter(wikiroot[full_page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[full_page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=True)
 
     assert not (tmp_path / page_name / "__init__.py").exists()
@@ -378,12 +378,15 @@ def test_attaches_images_export_text_page(
 
 
 def test_file_exists(
-    exporter_factory, plugin_exceptions, wikiroot: WikiDocument, tmp_path: Path
+    exporter_factory,
+    plugin_exceptions,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The existing file is protected from overwriting until it is allowed."""
     page_name = "Страница 1"
 
-    exporter = exporter_factory.getExporter(wikiroot[page_name])
+    exporter = exporter_factory.getExporter(wikiroot_with_pages[page_name])
     _export_page(exporter, tmp_path, page_name, imagesonly=False)
 
     with pytest.raises(plugin_exceptions.FileAlreadyExists):
@@ -398,20 +401,23 @@ def test_file_exists(
 
 
 def test_invalid_format(
-    exporter_factory, plugin_exceptions, wikiroot: WikiDocument
+    exporter_factory, plugin_exceptions, wikiroot_with_pages: WikiDocument
 ) -> None:
     """The page type that cannot be saved as HTML is not exported."""
-    page = wikiroot["Типы страниц/Страница поиска"]
+    page = wikiroot_with_pages["Типы страниц/Страница поиска"]
 
     with pytest.raises(plugin_exceptions.InvalidPageFormat):
         exporter_factory.getExporter(page)
 
 
 def test_export_branch_files(
-    export_branch, long_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    long_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The branch export creates the files and the directories of all pages."""
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     result = export_branch(page, long_name_generator(page), tmp_path)
 
@@ -447,10 +453,15 @@ def test_export_branch_files(
 
 
 def test_export_branch_root(
-    export_branch, long_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    long_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The export starting from the root of the wiki."""
-    result = export_branch(wikiroot, long_name_generator(wikiroot), tmp_path)
+    result = export_branch(
+        wikiroot_with_pages, long_name_generator(wikiroot_with_pages), tmp_path
+    )
 
     assert len(result) == 3, result
 
@@ -478,10 +489,13 @@ def test_export_branch_root(
 
 
 def test_export_branch_files_title_names(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The branch export with the short names taken from the page titles."""
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     result = export_branch(page, title_name_generator(tmp_path), tmp_path)
 
@@ -504,10 +518,13 @@ def test_export_branch_files_title_names(
 
 
 def test_branch_content_title_names_1(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The links to the attached files are changed in the branch export."""
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     export_branch(page, title_name_generator(tmp_path), tmp_path)
 
@@ -518,10 +535,13 @@ def test_branch_content_title_names_1(
 
 
 def test_branch_content_title_names_2(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The links to the attached files are changed in the branch export."""
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     export_branch(page, title_name_generator(tmp_path), tmp_path)
 
@@ -532,10 +552,13 @@ def test_branch_content_title_names_2(
 
 
 def test_link_to_pages_html_long_names(
-    export_branch, long_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    long_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The links to the pages are corrected in the branch export."""
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     export_branch(page, long_name_generator(page), tmp_path)
 
@@ -576,10 +599,13 @@ def test_link_to_pages_html_long_names(
 
 
 def test_link_to_pages_html_title_names(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The links to the pages are corrected in the branch export."""
-    page = wikiroot["Страница 1"]
+    page = wikiroot_with_pages["Страница 1"]
 
     export_branch(page, title_name_generator(tmp_path), tmp_path)
 
@@ -607,10 +633,15 @@ def test_link_to_pages_html_title_names(
 
 
 def test_link_to_page_by_proticol_long_names(
-    export_branch, long_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    long_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The links like page://... are replaced in the branch export."""
-    export_branch(wikiroot, long_name_generator(wikiroot), tmp_path)
+    export_branch(
+        wikiroot_with_pages, long_name_generator(wikiroot_with_pages), tmp_path
+    )
 
     text = _read_exported_page(tmp_path, "samplewiki_Страница 1")
 
@@ -621,10 +652,13 @@ def test_link_to_page_by_proticol_long_names(
 
 
 def test_link_to_page_by_proticol_title_names_01(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The links like page://... are replaced in the branch export."""
-    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+    export_branch(wikiroot_with_pages, title_name_generator(tmp_path), tmp_path)
 
     text = _read_exported_page(tmp_path, "Страница 1")
 
@@ -632,10 +666,13 @@ def test_link_to_page_by_proticol_title_names_01(
 
 
 def test_link_to_page_by_proticol_title_names_02(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The links like page://... are replaced in the branch export."""
-    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+    export_branch(wikiroot_with_pages, title_name_generator(tmp_path), tmp_path)
 
     text = _read_exported_page(tmp_path, "Страница 2 (2)")
 
@@ -643,10 +680,13 @@ def test_link_to_page_by_proticol_title_names_02(
 
 
 def test_link_to_page_by_proticol_title_names_03(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The links like page://... are replaced in the branch export."""
-    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+    export_branch(wikiroot_with_pages, title_name_generator(tmp_path), tmp_path)
 
     text = _read_exported_page(tmp_path, "Страница 2 (2)")
 
@@ -654,10 +694,13 @@ def test_link_to_page_by_proticol_title_names_03(
 
 
 def test_link_to_anchor_by_proticol_title_names_01(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The links like page://... with an anchor are replaced too."""
-    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+    export_branch(wikiroot_with_pages, title_name_generator(tmp_path), tmp_path)
 
     text = _read_exported_page(tmp_path, "Страница 2 (2)")
 
@@ -665,10 +708,13 @@ def test_link_to_anchor_by_proticol_title_names_01(
 
 
 def test_relative_link_title_names_01(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The relative links to the pages are replaced in the branch export."""
-    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+    export_branch(wikiroot_with_pages, title_name_generator(tmp_path), tmp_path)
 
     text = _read_exported_page(tmp_path, "Страница 2 (2)")
 
@@ -676,10 +722,13 @@ def test_relative_link_title_names_01(
 
 
 def test_relative_link_title_names_02(
-    export_branch, title_name_generator, wikiroot: WikiDocument, tmp_path: Path
+    export_branch,
+    title_name_generator,
+    wikiroot_with_pages: WikiDocument,
+    tmp_path: Path,
 ) -> None:
     """The relative links to the pages are replaced in the branch export."""
-    export_branch(wikiroot, title_name_generator(tmp_path), tmp_path)
+    export_branch(wikiroot_with_pages, title_name_generator(tmp_path), tmp_path)
 
     text = _read_exported_page(tmp_path, "Страница 2 (2)")
 

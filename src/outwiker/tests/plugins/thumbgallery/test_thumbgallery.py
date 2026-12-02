@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from outwiker.api.core.tree import WikiPage
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.core.attachment import Attachment
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.pages.wiki.parser.wikiparser import Parser
@@ -14,9 +14,16 @@ from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture
-def test_page(wikiroot) -> WikiPage:
+def wikiroot_with_pages(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with the page with the attachments used by the tests."""
+    WikiPageFactory().create(wikiroot, "Страница 1", [])
+    return wikiroot
+
+
+@pytest.fixture
+def test_page(wikiroot_with_pages: WikiDocument) -> WikiPage:
     """Wiki page with the attachments used by the tests."""
-    return WikiPageFactory().create(wikiroot, "Страница 1", [])
+    return wikiroot_with_pages["Страница 1"]
 
 
 @pytest.fixture

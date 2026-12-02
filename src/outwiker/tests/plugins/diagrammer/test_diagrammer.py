@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from outwiker.api.core.tree import WikiPage
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.core.thumbnails import Thumbnails
 from outwiker.pages.wiki.parser.wikiparser import Parser
@@ -13,9 +13,16 @@ from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture
-def test_page(wikiroot) -> WikiPage:
+def wikiroot_with_pages(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with the page the diagrams are parsed for."""
+    WikiPageFactory().create(wikiroot, "Страница 1", [])
+    return wikiroot
+
+
+@pytest.fixture
+def test_page(wikiroot_with_pages: WikiDocument) -> WikiPage:
     """Wiki page the diagrams are parsed for."""
-    return WikiPageFactory().create(wikiroot, "Страница 1", [])
+    return wikiroot_with_pages["Страница 1"]
 
 
 @pytest.fixture

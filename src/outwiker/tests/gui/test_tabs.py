@@ -2,14 +2,12 @@
 
 from collections.abc import Iterator
 from os.path import basename
-from pathlib import Path
 
 import pytest
 
 from outwiker.api.core.tree import (
     WikiDocument,
     WikiPage,
-    createNotesTree,
     loadNotesTree,
 )
 from outwiker.app.actions.history import HistoryBackAction, HistoryForwardAction
@@ -26,10 +24,10 @@ def ow_application(ow_application_factory) -> OutWikerApplication:
 
 
 @pytest.fixture
-def wikiroot(application: Application, tmp_path: Path) -> Iterator[WikiDocument]:
+def wikiroot_with_pages(
+    application: Application, wikiroot: WikiDocument
+) -> Iterator[WikiDocument]:
     """Wiki with the pages used in the tests. It is closed after the test."""
-    wikiroot = createNotesTree(tmp_path)
-
     factory = TextPageFactory()
     factory.create(wikiroot, "Страница 1", [])
     factory.create(wikiroot, "Страница 2", [])
@@ -44,11 +42,13 @@ def wikiroot(application: Application, tmp_path: Path) -> Iterator[WikiDocument]
 
 
 @pytest.fixture
-def opened_wiki(application: Application, wikiroot: WikiDocument) -> WikiDocument:
+def opened_wiki(
+    application: Application, wikiroot_with_pages: WikiDocument
+) -> WikiDocument:
     """Wiki opened in the application with the first page selected."""
-    application.wikiroot = wikiroot
-    application.selectedPage = wikiroot["Страница 1"]
-    return wikiroot
+    application.wikiroot = wikiroot_with_pages
+    application.selectedPage = wikiroot_with_pages["Страница 1"]
+    return wikiroot_with_pages
 
 
 @pytest.fixture
@@ -111,10 +111,12 @@ def test_clone_empty_01(tabs_controller: TabsController) -> None:
 
 
 def test_clone_empty_02(
-    tabs_controller: TabsController, application: Application, wikiroot: WikiDocument
+    tabs_controller: TabsController,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
 ) -> None:
     """The tab without a page is cloned when no page is selected."""
-    application.wikiroot = wikiroot
+    application.wikiroot = wikiroot_with_pages
     application.selectedPage = None
     assert tabs_controller.getTabsCount() == 1
 
@@ -126,16 +128,18 @@ def test_clone_empty_02(
 
 
 def test_open_wiki(
-    tabs_controller: TabsController, application: Application, wikiroot: WikiDocument
+    tabs_controller: TabsController,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
 ) -> None:
     """The wiki without the saved tabs is opened with a single empty tab."""
-    application.wikiroot = wikiroot
+    application.wikiroot = wikiroot_with_pages
 
     assert tabs_controller.getTabsCount() == 1
     assert tabs_controller.getSelection() == 0
     assert tabs_controller.getPage(0) is None
     # There is no selected page, so the tab title is the name of the wiki directory
-    assert tabs_controller.getTabTitle(0) == basename(wikiroot.path)
+    assert tabs_controller.getTabTitle(0) == basename(wikiroot_with_pages.path)
 
 
 def test_selection(
@@ -477,10 +481,12 @@ def test_save_tabs_04(
 
 
 def test_save_tabs_05(
-    tabs_controller: TabsController, application: Application, wikiroot: WikiDocument
+    tabs_controller: TabsController,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
 ) -> None:
     """The tabs are saved after each change and not on the wiki closing."""
-    wiki = loadNotesTree(wikiroot.path)
+    wiki = loadNotesTree(wikiroot_with_pages.path)
     application.wikiroot = wiki
 
     application.selectedPage = wiki["Страница 1"]
@@ -489,7 +495,7 @@ def test_save_tabs_05(
     assert tabs_controller.getTabsCount() == 3
 
     # Load the wiki once more to check that the tabs state has not been changed
-    otherwiki = loadNotesTree(wikiroot.path)
+    otherwiki = loadNotesTree(wikiroot_with_pages.path)
     application.wikiroot = otherwiki
 
     assert tabs_controller.getTabsCount() == 3
@@ -553,10 +559,12 @@ def test_move(
 
 
 def test_readonly(
-    tabs_controller: TabsController, application: Application, wikiroot: WikiDocument
+    tabs_controller: TabsController,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
 ) -> None:
     """The tabs state of the read only wiki is not changed."""
-    wikiReadOnly = loadNotesTree(wikiroot.path, readonly=True)
+    wikiReadOnly = loadNotesTree(wikiroot_with_pages.path, readonly=True)
     application.wikiroot = wikiReadOnly
 
     application.selectedPage = wikiReadOnly["Страница 1"]
@@ -565,7 +573,7 @@ def test_readonly(
     assert tabs_controller.getTabsCount() == 3
 
     # Load the wiki once more to check that the tabs state has not been changed
-    otherwiki = loadNotesTree(wikiroot.path, readonly=True)
+    otherwiki = loadNotesTree(wikiroot_with_pages.path, readonly=True)
     application.wikiroot = otherwiki
 
     assert tabs_controller.getTabsCount() == 1
@@ -573,10 +581,12 @@ def test_readonly(
 
 
 def test_close_last_tab(
-    tabs_controller: TabsController, application: Application, wikiroot: WikiDocument
+    tabs_controller: TabsController,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
 ) -> None:
     """The only tab can be closed."""
-    application.wikiroot = wikiroot
+    application.wikiroot = wikiroot_with_pages
     assert tabs_controller.getTabsCount() == 1
 
     tabs_controller.closeTab(0)
@@ -630,16 +640,18 @@ def test_close_tab_02(
 
 
 def test_close_last_tab_and_select_page(
-    tabs_controller: TabsController, application: Application, wikiroot: WikiDocument
+    tabs_controller: TabsController,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
 ) -> None:
     """A new tab is created when a page is selected after closing all the tabs."""
-    application.wikiroot = wikiroot
+    application.wikiroot = wikiroot_with_pages
     assert tabs_controller.getTabsCount() == 1
 
     tabs_controller.closeTab(0)
     assert tabs_controller.getTabsCount() == 0
 
-    application.selectedPage = wikiroot["Страница 1"]
+    application.selectedPage = wikiroot_with_pages["Страница 1"]
     assert tabs_controller.getTabsCount() == 1
 
 
