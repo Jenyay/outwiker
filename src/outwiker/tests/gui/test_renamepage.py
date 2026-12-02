@@ -1,221 +1,253 @@
-# -*- coding: utf-8 -*-
+"""Tests for renaming pages through the application interface."""
 
+from collections.abc import Iterator
 from os.path import basename
-import unittest
+from pathlib import Path
+
+import pytest
 
 from outwiker.api.app.tree import renamePage
-from outwiker.pages.text.textpage import TextPageFactory
+from outwiker.api.core.tree import WikiDocument, createNotesTree
+from outwiker.app.gui.mainwindow import MainWindow
 from outwiker.gui.tester import Tester
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.text.textpage import TextPageFactory
 
 
-class RenamePageGuiTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture
+def wikiroot(tmp_path: Path) -> WikiDocument:
+    """Wiki with the pages used in the renaming tests."""
+    wikiroot = createNotesTree(tmp_path)
+
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot, "Страница 4", [])
+
+    return wikiroot
+
+
+@pytest.fixture(autouse=True)
+def _clean_gui_state(main_window: MainWindow) -> Iterator[None]:
     """
-    Тесты переименования страниц
+    Reset the queued dialogs and the toaster before each test.
+
+    The main window is shared between the tests of the module, so the state
+    left by a test must not leak into the next one.
     """
+    Tester.dialogTester.clear()
+    main_window.toaster.counter.clear()
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+    yield
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
-        factory.create(self.wikiroot, "Страница 4", [])
+    Tester.dialogTester.clear()
 
-        Tester.dialogTester.clear()
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-        Tester.dialogTester.clear()
+def test_rename_simple(wikiroot: WikiDocument):
+    page = wikiroot["Страница 1"]
+    renamePage(page, "Новое имя")
 
-    def test_rename_simple(self):
-        page = self.wikiroot["Страница 1"]
-        renamePage(page, "Новое имя")
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["Новое имя"] is not None
+    assert page.display_title == "Новое имя"
+    assert page.alias is None
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["Новое имя"])
-        self.assertEqual(page.display_title, "Новое имя")
-        self.assertIsNone(page.alias)
 
-    def test_rename_simple_spaces(self):
-        page = self.wikiroot["Страница 1"]
-        renamePage(page, "   Новое имя   ")
+def test_rename_simple_spaces(wikiroot: WikiDocument):
+    page = wikiroot["Страница 1"]
+    renamePage(page, "   Новое имя   ")
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["Новое имя"])
-        self.assertEqual(page.display_title, "Новое имя")
-        self.assertIsNone(page.alias)
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["Новое имя"] is not None
+    assert page.display_title == "Новое имя"
+    assert page.alias is None
 
-    def test_rename_special_chars(self):
-        page = self.wikiroot["Страница 1"]
-        renamePage(page, 'Тест ><|?*:"\\/#% проверка')
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["Тест ___________ проверка"])
-        self.assertEqual(page.display_title, 'Тест ><|?*:"\\/#% проверка')
-        self.assertEqual(page.alias, 'Тест ><|?*:"\\/#% проверка')
+def test_rename_special_chars(wikiroot: WikiDocument):
+    page = wikiroot["Страница 1"]
+    renamePage(page, 'Тест ><|?*:"\\/#% проверка')
 
-    def test_rename_duplicate_01(self):
-        renamePage(self.wikiroot["Страница 2"], "Страница 1")
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["Тест ___________ проверка"] is not None
+    assert page.display_title == 'Тест ><|?*:"\\/#% проверка'
+    assert page.alias == 'Тест ><|?*:"\\/#% проверка'
 
-        self.assertIsNone(self.wikiroot["Страница 2"])
-        self.assertIsNotNone(self.wikiroot["Страница 1 (1)"])
-        self.assertEqual(self.wikiroot["Страница 1 (1)"].alias, "Страница 1")
-        self.assertEqual(self.wikiroot["Страница 1 (1)"].display_title, "Страница 1")
 
-    def test_rename_duplicate_02(self):
-        renamePage(self.wikiroot["Страница 2"], "Страница 1")
-        renamePage(self.wikiroot["Страница 4"], "Страница 1")
+def test_rename_duplicate_01(wikiroot: WikiDocument):
+    renamePage(wikiroot["Страница 2"], "Страница 1")
 
-        self.assertIsNone(self.wikiroot["Страница 2"])
-        self.assertIsNotNone(self.wikiroot["Страница 1 (1)"])
-        self.assertEqual(self.wikiroot["Страница 1 (1)"].alias, "Страница 1")
-        self.assertEqual(self.wikiroot["Страница 1 (1)"].display_title, "Страница 1")
+    assert wikiroot["Страница 2"] is None
+    assert wikiroot["Страница 1 (1)"] is not None
+    assert wikiroot["Страница 1 (1)"].alias == "Страница 1"
+    assert wikiroot["Страница 1 (1)"].display_title == "Страница 1"
 
-        self.assertIsNone(self.wikiroot["Страница 4"])
-        self.assertIsNotNone(self.wikiroot["Страница 1 (2)"])
-        self.assertEqual(self.wikiroot["Страница 1 (2)"].alias, "Страница 1")
-        self.assertEqual(self.wikiroot["Страница 1 (2)"].display_title, "Страница 1")
 
-    def test_alias(self):
-        self.wikiroot["Страница 1"].alias = "Бла-бла-бла"
-        renamePage(self.wikiroot["Страница 1"], "Викистраница")
+def test_rename_duplicate_02(wikiroot: WikiDocument):
+    renamePage(wikiroot["Страница 2"], "Страница 1")
+    renamePage(wikiroot["Страница 4"], "Страница 1")
 
-        self.assertIsNotNone(self.wikiroot["Викистраница"])
-        self.assertIsNone(self.wikiroot["Викистраница"].alias)
-        self.assertEqual(self.wikiroot["Викистраница"].title, "Викистраница")
-        self.assertEqual(self.wikiroot["Викистраница"].display_title, "Викистраница")
+    assert wikiroot["Страница 2"] is None
+    assert wikiroot["Страница 1 (1)"] is not None
+    assert wikiroot["Страница 1 (1)"].alias == "Страница 1"
+    assert wikiroot["Страница 1 (1)"].display_title == "Страница 1"
 
-    def test_some_name(self):
-        page = self.wikiroot["Страница 1"]
-        renamePage(page, "Страница 1")
+    assert wikiroot["Страница 4"] is None
+    assert wikiroot["Страница 1 (2)"] is not None
+    assert wikiroot["Страница 1 (2)"].alias == "Страница 1"
+    assert wikiroot["Страница 1 (2)"].display_title == "Страница 1"
 
-        self.assertIsNotNone(self.wikiroot["Страница 1"])
-        self.assertEqual(page.display_title, "Страница 1")
-        self.assertIsNone(page.alias)
 
-    def test_some_name_spaces(self):
-        page = self.wikiroot["Страница 1"]
-        renamePage(page, "    Страница 1    ")
+def test_alias(wikiroot: WikiDocument):
+    wikiroot["Страница 1"].alias = "Бла-бла-бла"
+    renamePage(wikiroot["Страница 1"], "Викистраница")
 
-        self.assertIsNotNone(self.wikiroot["Страница 1"])
-        self.assertEqual(page.display_title, "Страница 1")
-        self.assertIsNone(page.alias)
+    assert wikiroot["Викистраница"] is not None
+    assert wikiroot["Викистраница"].alias is None
+    assert wikiroot["Викистраница"].title == "Викистраница"
+    assert wikiroot["Викистраница"].display_title == "Викистраница"
 
-    def testCommand_02(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "Страница 2")
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["Страница 2"])
-        self.assertIsNotNone(self.wikiroot["Страница 2 (1)"])
+def test_some_name(wikiroot: WikiDocument):
+    page = wikiroot["Страница 1"]
+    renamePage(page, "Страница 1")
 
-    def testCommand_03(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "safsd/Абырвалг")
+    assert wikiroot["Страница 1"] is not None
+    assert page.display_title == "Страница 1"
+    assert page.alias is None
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["safsd_Абырвалг"])
 
-    def testCommand_04(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "")
+def test_some_name_spaces(wikiroot: WikiDocument):
+    page = wikiroot["Страница 1"]
+    renamePage(page, "    Страница 1    ")
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["(1)"])
+    assert wikiroot["Страница 1"] is not None
+    assert page.display_title == "Страница 1"
+    assert page.alias is None
 
-    def testCommand_05(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "    \t\n")
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["(1)"])
+def test_command_02(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "Страница 2")
 
-    def testCommand_begins_underlines_01(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "__asdasdf")
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["Страница 2"] is not None
+    assert wikiroot["Страница 2 (1)"] is not None
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["--asdasdf"])
-        self.assertEqual(self.wikiroot["--asdasdf"].alias, "__asdasdf")
 
-    def testCommand_begins_underlines_02(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "##asdasdf")
+def test_command_03(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "safsd/Абырвалг")
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["--asdasdf"])
-        self.assertEqual(self.wikiroot["--asdasdf"].alias, "##asdasdf")
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["safsd_Абырвалг"] is not None
 
-    def testCommand_07_readonly(self):
-        self.application.mainWindow.toaster.counter.clear()
-        self.wikiroot["Страница 1"].readonly = True
 
-        renamePage(self.wikiroot["Страница 1"], "Абырвалг")
+def test_command_04(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "")
 
-        self.assertIsNotNone(self.wikiroot["Страница 1"])
-        self.assertIsNone(self.wikiroot["Абырвалг"])
-        self.assertEqual(self.application.mainWindow.toaster.counter.showErrorCount, 1)
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["(1)"] is not None
 
-    def testCommand_double_dots(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "..")
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["(1)"])
-        self.assertEqual(self.wikiroot["(1)"].alias, "..")
+def test_command_05(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "    \t\n")
 
-    def testCommand_dots(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "...")
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["(1)"] is not None
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot["..."])
-        self.assertIsNotNone(self.wikiroot["(1)"])
-        self.assertEqual(self.wikiroot["(1)"].alias, "...")
 
-    def testCommand_09(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "..\\")
+def test_command_begins_underlines_01(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "__asdasdf")
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot[".._"])
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["--asdasdf"] is not None
+    assert wikiroot["--asdasdf"].alias == "__asdasdf"
 
-    def testCommand_10(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "../sadfasdf")
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot[".._sadfasdf"])
+def test_command_begins_underlines_02(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "##asdasdf")
 
-    def testCommand_11(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 1"], "..\\Абырвалг")
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["--asdasdf"] is not None
+    assert wikiroot["--asdasdf"].alias == "##asdasdf"
 
-        self.assertIsNone(self.wikiroot["Страница 1"])
-        self.assertIsNotNone(self.wikiroot[".._Абырвалг"])
 
-    def testCommand_12(self):
-        renamePage(self.wikiroot["Страница 2/Страница 3"], "Абырвалг")
+def test_command_07_readonly(wikiroot: WikiDocument, main_window: MainWindow):
+    wikiroot["Страница 1"].readonly = True
 
-        self.assertIsNone(self.wikiroot["Страница 2/Страница 3"])
-        self.assertIsNotNone(self.wikiroot["Страница 2"])
-        self.assertIsNotNone(self.wikiroot["Страница 2/Абырвалг"])
+    renamePage(wikiroot["Страница 1"], "Абырвалг")
 
-    def testCommand_13(self):
-        Tester.dialogTester.appendError()
-        renamePage(self.wikiroot["Страница 2/Страница 3"], "..")
+    assert wikiroot["Страница 1"] is not None
+    assert wikiroot["Абырвалг"] is None
+    assert main_window.toaster.counter.showErrorCount == 1
 
-        self.assertIsNone(self.wikiroot["Страница 2/Страница 3"])
-        self.assertIsNone(self.wikiroot[".."])
 
-    def testCommand_14_root(self):
-        self.application.mainWindow.toaster.counter.clear()
-        renamePage(self.wikiroot, "Абырвалг")
+def test_command_double_dots(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "..")
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self.wikiroot.title, basename(self.wikiroot.path))
-        self.assertEqual(self.application.mainWindow.toaster.counter.showErrorCount, 1)
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["(1)"] is not None
+    assert wikiroot["(1)"].alias == ".."
+
+
+def test_command_dots(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "...")
+
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot["..."] is not None
+    assert wikiroot["(1)"] is not None
+    assert wikiroot["(1)"].alias == "..."
+
+
+def test_command_09(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "..\\")
+
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot[".._"] is not None
+
+
+def test_command_10(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "../sadfasdf")
+
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot[".._sadfasdf"] is not None
+
+
+def test_command_11(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 1"], "..\\Абырвалг")
+
+    assert wikiroot["Страница 1"] is None
+    assert wikiroot[".._Абырвалг"] is not None
+
+
+def test_command_12(wikiroot: WikiDocument):
+    renamePage(wikiroot["Страница 2/Страница 3"], "Абырвалг")
+
+    assert wikiroot["Страница 2/Страница 3"] is None
+    assert wikiroot["Страница 2"] is not None
+    assert wikiroot["Страница 2/Абырвалг"] is not None
+
+
+def test_command_13(wikiroot: WikiDocument):
+    Tester.dialogTester.appendError()
+    renamePage(wikiroot["Страница 2/Страница 3"], "..")
+
+    assert wikiroot["Страница 2/Страница 3"] is None
+    assert wikiroot[".."] is None
+
+
+def test_command_14_root(wikiroot: WikiDocument, main_window: MainWindow):
+    renamePage(wikiroot, "Абырвалг")
+
+    assert Tester.dialogTester.count == 0
+    assert wikiroot.title == basename(wikiroot.path)
+    assert main_window.toaster.counter.showErrorCount == 1
