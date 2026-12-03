@@ -1,297 +1,419 @@
-# -*- coding: utf-8 -*-
+"""Tests for the attachments panel."""
 
-import os.path
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Iterator
+from pathlib import Path
 
-from outwiker.api.core.tree import createNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, WikiPage, createNotesTree
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.pages.text.textpage import TextPageFactory
 from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class AttachPanelTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture(scope="module")
+def ow_application(ow_application_factory) -> OutWikerApplication:
+    """Main window with the attachments panel."""
+    return ow_application_factory(createAttachPanel=True)
+
+
+@pytest.fixture
+def wikiroot_with_pages(
+    wikiroot: WikiDocument,
+) -> WikiDocument:
     """
-    Тесты окна со списком прикрепленных файлов
+    Wiki with two pages.
+
+    It is not connected to the application on purpose; the tests connect it
+    themselves.
     """
-
-    def setUp(self):
-        self.initApplication(createAttachPanel=True)
-        self.wikiroot = self.createWiki()
-
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        self.page = factory.create(self.wikiroot, "Страница 2", [])
-
-        self.filesPath = "testdata/samplefiles/"
-        self.files = [
-            "accept.png",
-            "add.png",
-            "anchor.png",
-            "файл с пробелами.tmp",
-            "dir",
-        ]
-        self.fullFilesPath = [
-            os.path.join(self.filesPath, fname) for fname in self.files
-        ]
-
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-
-    def testEmpty(self):
-        self.assertNotEqual(None, self.mainWindow.attachPanel.panel)
-        self.assertNotEqual(None, self.mainWindow.attachPanel.panel.attachList)
-        self.assertNotEqual(None, self.mainWindow.attachPanel.panel.toolBar)
-        self.assertEqual(0, self.mainWindow.attachPanel.panel.attachList.GetItemCount())
-
-    def testAttach1(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(self.fullFilesPath),
-        )
-
-        attach.removeAttach([self.files[0]])
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(self.fullFilesPath) - 1,
-        )
-
-    def testAttach2(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(self.fullFilesPath),
-        )
-
-    def testAttach3(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath[:1])
-
-        self.assertEqual(self.mainWindow.attachPanel.panel.attachList.GetItemCount(), 1)
-        attach.attach(self.fullFilesPath[1:])
-
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(self.fullFilesPath),
-        )
-
-    def testAttach4(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(self.fullFilesPath),
-        )
-
-        self.application.wikiroot.selectedPage = self.wikiroot["Страница 1"]
-        self.assertEqual(self.mainWindow.attachPanel.panel.attachList.GetItemCount(), 0)
-
-    def testAttach5(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(self.fullFilesPath),
-        )
-
-        self.application.wikiroot = None
-        self.assertEqual(self.mainWindow.attachPanel.panel.attachList.GetItemCount(), 0)
-
-    def testAttach6(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(self.fullFilesPath),
-        )
-
-        self.application.wikiroot.selectedPage = None
-        self.assertEqual(self.mainWindow.attachPanel.panel.attachList.GetItemCount(), 0)
-
-    def testAttach7(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.wikiroot.selectedPage = self.page
-        self.application.wikiroot = self.wikiroot
-
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(self.fullFilesPath),
-        )
-
-        self.application.wikiroot.selectedPage = None
-        self.assertEqual(self.mainWindow.attachPanel.panel.attachList.GetItemCount(), 0)
-
-    def testAttach8(self):
-        # Не подключаем к self.application созданную вики. Панель не должна реагировать на прикрепленные файлы
-        self.wikiroot.selectedPage = self.page
-
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.assertEqual(self.mainWindow.attachPanel.panel.attachList.GetItemCount(), 0)
-
-    def testReloading(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.wikiroot.selectedPage = self.page
-        self.application.wikiroot = self.wikiroot
-
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(self.fullFilesPath),
-        )
-
-        # Создадим другую независимую вики
-        newpath = mkdtemp(prefix="Абыр Абырвалг")
-        newwikiroot = createNotesTree(newpath)
-
-        TextPageFactory().create(newwikiroot, "Новая страница 1", [])
-        TextPageFactory().create(newwikiroot, "Новая страница 2", [])
-
-        newfiles = ["accept.png", "add.png", "anchor.png"]
-        newfullFilesPath = [os.path.join(self.filesPath, fname) for fname in newfiles]
-
-        newattach = Attachment(newwikiroot["Новая страница 1"])
-        newattach.attach(newfullFilesPath)
-        newwikiroot.selectedPage = newwikiroot["Новая страница 1"]
-
-        self.application.wikiroot = newwikiroot
-        self.assertEqual(
-            self.mainWindow.attachPanel.panel.attachList.GetItemCount(),
-            len(newfullFilesPath),
-        )
-
-        self.application.wikiroot.selectedPage = None
-        self.application.wikiroot = None
-        removeDir(newpath)
-
-    def testSubdir1(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-        attach_panel = self.mainWindow.attachPanel.panel
-        self.page.currentAttachSubdir = "dir"
-
-        self.assertEqual(attach_panel.attachList.GetItemCount(), 4)
-
-    def testSubdir2(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-        attach_panel = self.mainWindow.attachPanel.panel
-        self.page.currentAttachSubdir = "dir/subdir/subdir2/"
-
-        self.assertEqual(attach_panel.attachList.GetItemCount(), 5)
-
-    def testSubdirParent(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-        attach_panel = self.mainWindow.attachPanel.panel
-        self.page.currentAttachSubdir = None
-
-        self.assertEqual(
-            attach_panel.attachList.GetItemCount(), len(self.fullFilesPath)
-        )
-
-    def testSubdirAndReturn(self):
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-        attach_panel = self.mainWindow.attachPanel.panel
-
-        self.page.currentAttachSubdir = "dir/subdir/subdir2/"
-        self.assertEqual(attach_panel.attachList.GetItemCount(), 5)
-
-        self.page.currentAttachSubdir = None
-        self.assertEqual(
-            attach_panel.attachList.GetItemCount(), len(self.fullFilesPath)
-        )
-
-    def testSubdirNewAttaches(self):
-        subdir = "dir/subdir/subdir2/"
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-        attach_panel = self.mainWindow.attachPanel.panel
-        self.page.currentAttachSubdir = subdir
-
-        self.assertEqual(attach_panel.attachList.GetItemCount(), 5)
-
-        new_file = os.path.join(self.filesPath, "dir.png")
-        attach.attach([new_file], subdir)
-
-        self.assertEqual(attach_panel.attachList.GetItemCount(), 6)
-
-    def testCreateSubdir(self):
-        subdir = "subdir"
-        attach = Attachment(self.page)
-        attach_panel = self.mainWindow.attachPanel.panel
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-
-        attach.createSubdir(subdir)
-        self.page.currentAttachSubdir = subdir
-
-        self.assertEqual(attach_panel.attachList.GetItemCount(), 1)
-
-    def testHiddenDir(self):
-        subdir = "__subdir"
-        attach = Attachment(self.page)
-        attach_panel = self.mainWindow.attachPanel.panel
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-
-        attach.createSubdir(subdir)
-        self.assertEqual(attach_panel.attachList.GetItemCount(), 0)
-
-    def testSubdirWith__(self):
-        subdir = "subdir/__subdir"
-        attach = Attachment(self.page)
-        attach_panel = self.mainWindow.attachPanel.panel
-
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
-
-        attach.createSubdir(subdir)
-        self.page.currentAttachSubdir = "subdir"
-        self.assertEqual(attach_panel.attachList.GetItemCount(), 2)
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+
+    return wikiroot
+
+
+@pytest.fixture
+def page(wikiroot_with_pages: WikiDocument) -> WikiPage:
+    """The second page of the wiki."""
+    return wikiroot_with_pages["Страница 2"]
+
+
+@pytest.fixture
+def files(samplefiles_path: Path) -> list[Path]:
+    """Sample files used to test the attachments."""
+    return [
+        samplefiles_path / "accept.png",
+        samplefiles_path / "add.png",
+        samplefiles_path / "anchor.png",
+        samplefiles_path / "файл с пробелами.tmp",
+        samplefiles_path / "dir",
+    ]
+
+
+def test_empty(main_window: MainWindow) -> None:
+    """The attachments panel is empty when no page is selected."""
+    assert main_window.attachPanel.panel is not None
+    assert main_window.attachPanel.panel.attachList is not None
+    assert main_window.attachPanel.panel.toolBar is not None
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == 0
+
+
+def test_attach_1(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel is updated when an attached file is removed."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(files)
+
+    attach.removeAttach([files[0].name])
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(files) - 1
+
+
+def test_attach_2(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel lists the attached files."""
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+
+    attach = Attachment(page)
+    attach.attach(files)
+
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(files)
+
+
+def test_attach_3(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel is updated when more files are attached."""
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+
+    attach = Attachment(page)
+    attach.attach(files[:1])
+
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == 1
+    attach.attach(files[1:])
+
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(files)
+
+
+def test_attach_4(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel shows the attachments of the selected page only."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(files)
+
+    application.wikiroot.selectedPage = wikiroot_with_pages["Страница 1"]
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == 0
+
+
+def test_attach_5(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel is empty when the wiki is closed."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(files)
+
+    application.wikiroot = None
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == 0
+
+
+def test_attach_6(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel is empty when the page is deselected."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(files)
+
+    application.wikiroot.selectedPage = None
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == 0
+
+
+def test_attach_7(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel is empty when the wiki's selected page is deselected."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    wikiroot_with_pages.selectedPage = page
+    application.wikiroot = wikiroot_with_pages
+
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(files)
+
+    application.wikiroot.selectedPage = None
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == 0
+
+
+def test_attach_8(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel does not react to attachments when the wiki is not opened."""
+    # The wiki is not connected to the application. The panel must not react
+    # to the attached files.
+    wikiroot_with_pages.selectedPage = page
+
+    attach = Attachment(page)
+    attach.attach(files)
+
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == 0
+
+
+def test_reloading(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+    samplefiles_path: Path,
+    tmp_path: Path,
+) -> None:
+    """The panel shows the attachments of the newly opened wiki."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    wikiroot_with_pages.selectedPage = page
+    application.wikiroot = wikiroot_with_pages
+
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(files)
+
+    # Create a different independent wiki
+    new_path = tmp_path / "new_wiki"
+    new_path.mkdir()
+    new_wikiroot = createNotesTree(new_path)
+
+    TextPageFactory().create(new_wikiroot, "Новая страница 1", [])
+    TextPageFactory().create(new_wikiroot, "Новая страница 2", [])
+
+    new_files = ["accept.png", "add.png", "anchor.png"]
+    new_full_files_path = [samplefiles_path / fname for fname in new_files]
+
+    new_attach = Attachment(new_wikiroot["Новая страница 1"])
+    new_attach.attach(new_full_files_path)
+    new_wikiroot.selectedPage = new_wikiroot["Новая страница 1"]
+
+    application.wikiroot = new_wikiroot
+    assert main_window.attachPanel.panel.attachList.GetItemCount() == len(
+        new_full_files_path
+    )
+
+    application.wikiroot.selectedPage = None
+    application.wikiroot = None
+    removeDir(new_path)
+
+
+def test_subdir_1(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel lists the contents of the subdirectory."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+    attach_panel = main_window.attachPanel.panel
+    page.currentAttachSubdir = "dir"
+
+    assert attach_panel.attachList.GetItemCount() == 4
+
+
+def test_subdir_2(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel lists a nested subdirectory."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+    attach_panel = main_window.attachPanel.panel
+    page.currentAttachSubdir = "dir/subdir/subdir2/"
+
+    assert attach_panel.attachList.GetItemCount() == 5
+
+
+def test_subdir_parent(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel lists the root files when the subdirectory is reset."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+    attach_panel = main_window.attachPanel.panel
+    page.currentAttachSubdir = None
+
+    assert attach_panel.attachList.GetItemCount() == len(files)
+
+
+def test_subdir_and_return(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+) -> None:
+    """The panel returns to the root files when the subdirectory is reset."""
+    attach = Attachment(page)
+    attach.attach(files)
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+    attach_panel = main_window.attachPanel.panel
+
+    page.currentAttachSubdir = "dir/subdir/subdir2/"
+    assert attach_panel.attachList.GetItemCount() == 5
+
+    page.currentAttachSubdir = None
+    assert attach_panel.attachList.GetItemCount() == len(files)
+
+
+def test_subdir_new_attaches(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+    files: list[Path],
+    samplefiles_path: Path,
+) -> None:
+    """The panel lists a newly attached file in a subdirectory."""
+    subdir = "dir/subdir/subdir2/"
+    attach = Attachment(page)
+    attach.attach(files)
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+    attach_panel = main_window.attachPanel.panel
+    page.currentAttachSubdir = subdir
+
+    assert attach_panel.attachList.GetItemCount() == 5
+
+    new_file = samplefiles_path / "dir.png"
+    attach.attach([new_file], subdir)
+
+    assert attach_panel.attachList.GetItemCount() == 6
+
+
+def test_create_subdir(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+) -> None:
+    """The panel lists a newly created subdirectory."""
+    subdir = "subdir"
+    attach = Attachment(page)
+    attach_panel = main_window.attachPanel.panel
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+
+    attach.createSubdir(subdir)
+    page.currentAttachSubdir = subdir
+
+    assert attach_panel.attachList.GetItemCount() == 1
+
+
+def test_hidden_dir(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+) -> None:
+    """The panel does not list hidden subdirectories at the root."""
+    subdir = "__subdir"
+    attach = Attachment(page)
+    attach_panel = main_window.attachPanel.panel
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+
+    attach.createSubdir(subdir)
+    assert attach_panel.attachList.GetItemCount() == 0
+
+
+def test_subdir_with_double_underscore(
+    main_window: MainWindow,
+    application: Application,
+    wikiroot_with_pages: WikiDocument,
+    page: WikiPage,
+) -> None:
+    """The panel lists hidden subdirectories in a non-root subdirectory."""
+    subdir = "subdir/__subdir"
+    attach = Attachment(page)
+    attach_panel = main_window.attachPanel.panel
+
+    application.wikiroot = wikiroot_with_pages
+    application.wikiroot.selectedPage = page
+
+    attach.createSubdir(subdir)
+    page.currentAttachSubdir = "subdir"
+    assert attach_panel.attachList.GetItemCount() == 2

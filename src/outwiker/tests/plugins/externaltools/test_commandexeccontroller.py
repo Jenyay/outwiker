@@ -1,226 +1,250 @@
-# -*- coding: utf-8 -*-
+"""Tests for the CommandController of the ExternalTools plugin."""
 
-import unittest
+from collections.abc import Iterator
 
-from outwiker.core.pluginsloader import PluginsLoader
+import pytest
+
+from outwiker.core.application import Application
 from outwiker.core.events import LinkClickParams
+from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.tester import Tester
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class CommandExecControllerTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        dirlist = ["plugins/externaltools"]
+@pytest.fixture
+def controller(plugin_loader: PluginsLoader, application: Application) -> Iterator:
+    """CommandController of the plugin, bound to the current application."""
+    from externaltools.commandexec.commandcontroller import CommandController
+    from externaltools.config import ExternalToolsConfig
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
+    controller = CommandController(application)
+    controller.initialize()
+    ExternalToolsConfig(application.config).clearAll()
+    Tester.dialogTester.clear()
 
-        from externaltools.commandexec.commandcontroller import CommandController
+    yield controller
 
-        self._controller = CommandController(self.application)
-        self._controller.initialize()
+    ExternalToolsConfig(application.config).clearAll()
+    controller.destroy()
+    Tester.dialogTester.clear()
 
-        from externaltools.config import ExternalToolsConfig
 
-        ExternalToolsConfig(self.application.config).clearAll()
+def test_status_01(controller) -> None:
+    """The status title shows the command only."""
+    from externaltools.commandexec.execinfo import ExecInfo
 
-        Tester.dialogTester.clear()
+    commands = [ExecInfo("gvim", [])]
+    title = controller.getStatusTitle(commands)
 
-    def tearDown(self):
-        from externaltools.config import ExternalToolsConfig
+    assert title == ">>> gvim"
 
-        ExternalToolsConfig(self.application.config).clearAll()
 
-        self._controller.destroy()
-        self.loader.clear()
-        Tester.dialogTester.clear()
-        self.destroyApplication()
+def test_status_02(controller) -> None:
+    """The status title ends with '...' for several commands."""
+    from externaltools.commandexec.execinfo import ExecInfo
 
-    def testStatus_01(self):
-        from externaltools.commandexec.execinfo import ExecInfo
+    commands = [
+        ExecInfo("gvim", []),
+        ExecInfo("krusader", []),
+    ]
 
-        commands = [ExecInfo("gvim", [])]
-        title = self._controller.getStatusTitle(commands)
-        rightTitle = ">>> gvim"
+    title = controller.getStatusTitle(commands)
 
-        self.assertEqual(title, rightTitle)
+    assert title == ">>> gvim ..."
 
-    def testStatus_02(self):
-        from externaltools.commandexec.execinfo import ExecInfo
 
-        commands = [
-            ExecInfo("gvim", []),
-            ExecInfo("krusader", []),
-        ]
+def test_status_03(controller) -> None:
+    """The status title shows the command params."""
+    from externaltools.commandexec.execinfo import ExecInfo
 
-        title = self._controller.getStatusTitle(commands)
-        rightTitle = ">>> gvim ..."
+    commands = [ExecInfo("gvim", ["abyrvalg"])]
+    title = controller.getStatusTitle(commands)
 
-        self.assertEqual(title, rightTitle)
+    assert title == ">>> gvim abyrvalg"
 
-    def testStatus_03(self):
-        from externaltools.commandexec.execinfo import ExecInfo
 
-        commands = [ExecInfo("gvim", ["abyrvalg"])]
-        title = self._controller.getStatusTitle(commands)
-        rightTitle = ">>> gvim abyrvalg"
+def test_status_04(controller) -> None:
+    """The status title shows all the command params."""
+    from externaltools.commandexec.execinfo import ExecInfo
 
-        self.assertEqual(title, rightTitle)
+    commands = [ExecInfo("gvim", ["abyrvalg", "glavryba"])]
+    title = controller.getStatusTitle(commands)
 
-    def testStatus_04(self):
-        from externaltools.commandexec.execinfo import ExecInfo
+    assert title == ">>> gvim abyrvalg glavryba"
 
-        commands = [ExecInfo("gvim", ["abyrvalg", "glavryba"])]
-        title = self._controller.getStatusTitle(commands)
-        rightTitle = ">>> gvim abyrvalg glavryba"
 
-        self.assertEqual(title, rightTitle)
+def test_status_05(controller) -> None:
+    """The status title quotes a param containing a space."""
+    from externaltools.commandexec.execinfo import ExecInfo
 
-    def testStatus_05(self):
-        from externaltools.commandexec.execinfo import ExecInfo
+    commands = [ExecInfo("gvim", ["abyrvalg glavryba"])]
+    title = controller.getStatusTitle(commands)
 
-        commands = [ExecInfo("gvim", ["abyrvalg glavryba"])]
-        title = self._controller.getStatusTitle(commands)
-        rightTitle = '>>> gvim "abyrvalg glavryba"'
+    assert title == '>>> gvim "abyrvalg glavryba"'
 
-        self.assertEqual(title, rightTitle)
 
-    def testStatus_06(self):
-        from externaltools.commandexec.execinfo import ExecInfo
+def test_status_06(controller) -> None:
+    """The status title quotes the param and ends with '...' for several commands."""
+    from externaltools.commandexec.execinfo import ExecInfo
 
-        commands = [
-            ExecInfo("gvim", ["abyrvalg glavryba"]),
-            ExecInfo("gvim", ["abyrvalg glavryba"]),
-        ]
-        title = self._controller.getStatusTitle(commands)
-        rightTitle = '>>> gvim "abyrvalg glavryba" ...'
+    commands = [
+        ExecInfo("gvim", ["abyrvalg glavryba"]),
+        ExecInfo("gvim", ["abyrvalg glavryba"]),
+    ]
+    title = controller.getStatusTitle(commands)
 
-        self.assertEqual(title, rightTitle)
+    assert title == '>>> gvim "abyrvalg glavryba" ...'
 
-    def testCommandsList_01(self):
-        urlparams = {}
-        commands = self._controller.getCommandsList(urlparams)
 
-        self.assertEqual(len(commands), 0)
+def test_commands_list_01(controller) -> None:
+    """No commands are returned for an empty url."""
+    commands = controller.getCommandsList({})
 
-    def testCommandsList_02(self):
-        urlparams = {"com1": ["gvim"]}
-        commands = self._controller.getCommandsList(urlparams)
+    assert len(commands) == 0
 
-        self.assertEqual(len(commands), 1)
-        self.assertEqual(commands[0].command, "gvim")
-        self.assertEqual(commands[0].params, [])
 
-    def testCommandsList_03(self):
-        urlparams = {"com1": ["gvim", "abyrvalg"]}
-        commands = self._controller.getCommandsList(urlparams)
+def test_commands_list_02(controller) -> None:
+    """The command without params is returned."""
+    commands = controller.getCommandsList({"com1": ["gvim"]})
 
-        self.assertEqual(len(commands), 1)
-        self.assertEqual(commands[0].command, "gvim")
-        self.assertEqual(commands[0].params, ["abyrvalg"])
+    assert len(commands) == 1
+    assert commands[0].command == "gvim"
+    assert commands[0].params == []
 
-    def testCommandsList_04(self):
-        urlparams = {
-            "com1": ["gvim", "abyrvalg"],
-            "com3": ["gvim", "abyrvalg"],
-        }
-        commands = self._controller.getCommandsList(urlparams)
 
-        self.assertEqual(len(commands), 1)
-        self.assertEqual(commands[0].command, "gvim")
-        self.assertEqual(commands[0].params, ["abyrvalg"])
+def test_commands_list_03(controller) -> None:
+    """The command with params is returned."""
+    commands = controller.getCommandsList({"com1": ["gvim", "abyrvalg"]})
 
-    def testCommandsList_05(self):
-        urlparams = {
-            "com1": ["gvim", "abyrvalg"],
-            "com2": ["krusader", "glavryba"],
-        }
-        commands = self._controller.getCommandsList(urlparams)
+    assert len(commands) == 1
+    assert commands[0].command == "gvim"
+    assert commands[0].params == ["abyrvalg"]
 
-        self.assertEqual(len(commands), 2)
-        self.assertEqual(commands[0].command, "gvim")
-        self.assertEqual(commands[0].params, ["abyrvalg"])
 
-        self.assertEqual(commands[1].command, "krusader")
-        self.assertEqual(commands[1].params, ["glavryba"])
+def test_commands_list_04(controller) -> None:
+    """Only the com1 command is returned when the next command is missing."""
+    urlparams = {
+        "com1": ["gvim", "abyrvalg"],
+        "com3": ["gvim", "abyrvalg"],
+    }
+    commands = controller.getCommandsList(urlparams)
 
-    def testOnLinkClick_01(self):
-        params = LinkClickParams("exec://exec/?com1=sometools")
+    assert len(commands) == 1
+    assert commands[0].command == "gvim"
+    assert commands[0].params == ["abyrvalg"]
 
-        Tester.dialogTester.appendOk()
-        self.assertEqual(Tester.dialogTester.count, 1)
 
-        self._controller.onLinkClick(None, params)
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertTrue(params.process)
+def test_commands_list_05(controller) -> None:
+    """Several commands are returned."""
+    urlparams = {
+        "com1": ["gvim", "abyrvalg"],
+        "com2": ["krusader", "glavryba"],
+    }
+    commands = controller.getCommandsList(urlparams)
 
-    def testOnLinkClick_02(self):
-        params = LinkClickParams("other://exec/?com1=sometools")
+    assert len(commands) == 2
+    assert commands[0].command == "gvim"
+    assert commands[0].params == ["abyrvalg"]
 
-        Tester.dialogTester.appendOk()
-        self.assertEqual(Tester.dialogTester.count, 1)
+    assert commands[1].command == "krusader"
+    assert commands[1].params == ["glavryba"]
 
-        self._controller.onLinkClick(None, params)
-        self.assertEqual(Tester.dialogTester.count, 1)
-        self.assertFalse(params.process)
 
-    def testOnLinkClick_03(self):
-        params = LinkClickParams("exec://other/?com1=sometools")
+def test_on_link_click_01(controller) -> None:
+    """The link with a command is processed after the warning dialog."""
+    params = LinkClickParams("exec://exec/?com1=sometools")
 
-        Tester.dialogTester.appendOk()
-        self.assertEqual(Tester.dialogTester.count, 1)
+    Tester.dialogTester.appendOk()
+    assert Tester.dialogTester.count == 1
 
-        self._controller.onLinkClick(None, params)
-        self.assertEqual(Tester.dialogTester.count, 1)
-        self.assertFalse(params.process)
+    controller.onLinkClick(None, params)
 
-    def testOnLinkClick_04(self):
-        params = LinkClickParams("exec://exec/")
+    assert Tester.dialogTester.count == 0
+    assert params.process
 
-        Tester.dialogTester.appendOk()
-        self.assertEqual(Tester.dialogTester.count, 1)
 
-        self._controller.onLinkClick(None, params)
-        self.assertEqual(Tester.dialogTester.count, 1)
-        self.assertFalse(params.process)
+def test_on_link_click_02(controller) -> None:
+    """The link with another protocol is not processed."""
+    params = LinkClickParams("other://exec/?com1=sometools")
 
-    def testOnLinkClick_05(self):
-        params = LinkClickParams("exec://exec/?title=qqq")
+    Tester.dialogTester.appendOk()
+    assert Tester.dialogTester.count == 1
 
-        Tester.dialogTester.appendOk()
-        self.assertEqual(Tester.dialogTester.count, 1)
+    controller.onLinkClick(None, params)
 
-        self._controller.onLinkClick(None, params)
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertTrue(params.process)
+    assert Tester.dialogTester.count == 1
+    assert not params.process
 
-    def testWarning_01(self):
-        from externaltools.config import ExternalToolsConfig
 
-        config = ExternalToolsConfig(self.application.config)
-        config.execWarning = True
+def test_on_link_click_03(controller) -> None:
+    """The link with another command is not processed."""
+    params = LinkClickParams("exec://other/?com1=sometools")
 
-        params = LinkClickParams("exec://exec/?com1=sometools")
+    Tester.dialogTester.appendOk()
+    assert Tester.dialogTester.count == 1
 
-        Tester.dialogTester.appendOk()
-        self.assertEqual(Tester.dialogTester.count, 1)
+    controller.onLinkClick(None, params)
 
-        self._controller.onLinkClick(None, params)
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertTrue(params.process)
+    assert Tester.dialogTester.count == 1
+    assert not params.process
 
-    def testWarning_02(self):
-        from externaltools.config import ExternalToolsConfig
 
-        config = ExternalToolsConfig(self.application.config)
-        config.execWarning = False
+def test_on_link_click_04(controller) -> None:
+    """The link without params is not processed."""
+    params = LinkClickParams("exec://exec/")
 
-        params = LinkClickParams("exec://exec/?com1=sometools")
+    Tester.dialogTester.appendOk()
+    assert Tester.dialogTester.count == 1
 
-        Tester.dialogTester.appendOk()
-        self.assertEqual(Tester.dialogTester.count, 1)
+    controller.onLinkClick(None, params)
 
-        self._controller.onLinkClick(None, params)
-        self.assertEqual(Tester.dialogTester.count, 1)
-        self.assertTrue(params.process)
+    assert Tester.dialogTester.count == 1
+    assert not params.process
+
+
+def test_on_link_click_05(controller) -> None:
+    """The link with the title param is processed after the warning dialog."""
+    params = LinkClickParams("exec://exec/?title=qqq")
+
+    Tester.dialogTester.appendOk()
+    assert Tester.dialogTester.count == 1
+
+    controller.onLinkClick(None, params)
+
+    assert Tester.dialogTester.count == 0
+    assert params.process
+
+
+def test_warning_01(controller, application: Application) -> None:
+    """The warning is shown before running the commands."""
+    from externaltools.config import ExternalToolsConfig
+
+    config = ExternalToolsConfig(application.config)
+    config.execWarning = True
+
+    params = LinkClickParams("exec://exec/?com1=sometools")
+
+    Tester.dialogTester.appendOk()
+    assert Tester.dialogTester.count == 1
+
+    controller.onLinkClick(None, params)
+
+    assert Tester.dialogTester.count == 0
+    assert params.process
+
+
+def test_warning_02(controller, application: Application) -> None:
+    """The warning is not shown when disabled in the settings."""
+    from externaltools.config import ExternalToolsConfig
+
+    config = ExternalToolsConfig(application.config)
+    config.execWarning = False
+
+    params = LinkClickParams("exec://exec/?com1=sometools")
+
+    Tester.dialogTester.appendOk()
+    assert Tester.dialogTester.count == 1
+
+    controller.onLinkClick(None, params)
+
+    assert Tester.dialogTester.count == 1
+    assert params.process

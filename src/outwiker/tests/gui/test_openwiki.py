@@ -1,191 +1,232 @@
-# -*- coding: utf-8 -*-
+"""Tests for opening a wiki through the application interface."""
 
 import os.path
-from tempfile import mkdtemp
-import unittest
+from collections.abc import Iterator
+from pathlib import Path
 
+import pytest
 import wx
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.api.app.tree import openWikiWithDialog, openWiki
-from outwiker.api.core.tree import findPage
+from outwiker.api.app.tree import openWiki, openWikiWithDialog
+from outwiker.api.core.tree import WikiDocument, createNotesTree, findPage
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.gui.tester import Tester
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class OpenWikiGuiTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture
+def wiki(
+    ow_application: OutWikerApplication,
+    application: Application,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
     """
-    Тесты открытия вики через интерфейс
+    Wiki with the pages used in the tests.
+
+    The wiki is not opened in the application — the tests open it themselves.
+    The application state is reset on teardown.
     """
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+    Tester.dialogTester.clear()
 
-        self.path2 = mkdtemp(prefix="Абырвалг абырвалг")
+    yield wikiroot
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
+    application.selectedPage = None
+    application.wikiroot = None
+    Tester.dialogTester.clear()
 
-        Tester.dialogTester.clear()
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-        removeDir(self.path2)
+def _select_file(wikiroot: WikiDocument):
+    """Dialog function selecting the wiki settings file."""
 
-    def _selectFile(self, dialog):
-        fname = os.path.join(self.wikiroot.path, "__page.opt")
-        dialog.SetDataForTest(fname)
+    def _dialog(dialog):
+        dialog.SetDataForTest(os.path.join(wikiroot.path, "__page.opt"))
         return wx.ID_OK
 
-    def _selectInvalidFile(self, dialog):
-        fname = os.path.join(self.wikiroot.path, "adsfadsas", "__page.opt")
-        dialog.SetDataForTest(fname)
+    return _dialog
+
+
+def _select_invalid_file(wikiroot: WikiDocument):
+    """Dialog function selecting a nonexistent settings file."""
+
+    def _dialog(dialog):
+        dialog.SetDataForTest(os.path.join(wikiroot.path, "adsfadsas", "__page.opt"))
         return wx.ID_OK
 
-    def test_Open_01(self):
-        self.application.wikiroot = None
+    return _dialog
 
-        Tester.dialogTester.append(self._selectFile)
-        openWikiWithDialog(self.application.mainWindow, self.application, False)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertIsNotNone(self.application.wikiroot)
-        self.assertIsNotNone(self.application.wikiroot["Страница 1"])
-        self.assertFalse(self.application.wikiroot.readonly)
-        self.assertFalse(self.application.wikiroot["Страница 1"].readonly)
+def test_open_01(application: Application, wiki: WikiDocument):
+    """Open a wiki through the dialog."""
+    application.wikiroot = None
 
-    def test_Open_02(self):
-        wikiroot2 = createNotesTree(self.path2)
-        factory = TextPageFactory()
-        factory.create(wikiroot2, "Страница 1_2", [])
-        factory.create(wikiroot2, "Страница 2_2", [])
+    Tester.dialogTester.append(_select_file(wiki))
+    openWikiWithDialog(application.mainWindow, application, False)
 
-        self.application.wikiroot = wikiroot2
+    assert Tester.dialogTester.count == 0
+    assert application.wikiroot is not None
+    assert application.wikiroot["Страница 1"] is not None
+    assert not application.wikiroot.readonly
+    assert not application.wikiroot["Страница 1"].readonly
 
-        Tester.dialogTester.append(self._selectFile)
-        openWikiWithDialog(self.application.mainWindow, self.application, False)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertIsNotNone(self.application.wikiroot)
-        self.assertIsNotNone(self.application.wikiroot["Страница 1"])
+def test_open_02(application: Application, wiki: WikiDocument, tmp_path: Path):
+    """Opening a wiki replaces the currently opened one."""
+    wikiroot2 = createNotesTree(tmp_path / "wiki2")
+    factory = TextPageFactory()
+    factory.create(wikiroot2, "Страница 1_2", [])
+    factory.create(wikiroot2, "Страница 2_2", [])
 
-    def test_Open_03(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 2/Страница 3"]
+    application.wikiroot = wikiroot2
 
-        Tester.dialogTester.append(self._selectFile)
-        openWikiWithDialog(self.application.mainWindow, self.application, False)
+    Tester.dialogTester.append(_select_file(wiki))
+    openWikiWithDialog(application.mainWindow, application, False)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertIsNotNone(self.application.wikiroot)
-        self.assertIsNotNone(self.application.selectedPage)
-        self.assertEqual(self.application.selectedPage.title, "Страница 3")
+    assert Tester.dialogTester.count == 0
+    assert application.wikiroot is not None
+    assert application.wikiroot["Страница 1"] is not None
 
-    def test_Open_04(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 2/Страница 3"]
 
-        self.application.wikiroot = None
-        self.application.selectedPage = None
+def test_open_03(application: Application, wiki: WikiDocument):
+    """Opening a wiki keeps the selected page."""
+    application.wikiroot = wiki
+    application.selectedPage = wiki["Страница 2/Страница 3"]
 
-        Tester.dialogTester.append(self._selectFile)
-        openWikiWithDialog(self.application.mainWindow, self.application, False)
+    Tester.dialogTester.append(_select_file(wiki))
+    openWikiWithDialog(application.mainWindow, application, False)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertIsNotNone(self.application.wikiroot)
-        self.assertIsNotNone(self.application.selectedPage)
-        self.assertEqual(self.application.selectedPage.title, "Страница 3")
+    assert Tester.dialogTester.count == 0
+    assert application.wikiroot is not None
+    assert application.selectedPage is not None
+    assert application.selectedPage.title == "Страница 3"
 
-    def test_Open_05(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 2/Страница 3"]
 
-        Tester.dialogTester.append(self._selectInvalidFile)
-        openWikiWithDialog(self.application.mainWindow, self.application, False)
+def test_open_04(application: Application, wiki: WikiDocument):
+    """Opening a wiki restores the selected page."""
+    application.wikiroot = wiki
+    application.selectedPage = wiki["Страница 2/Страница 3"]
 
-        self.assertIsNotNone(self.application.wikiroot)
-        self.assertIsNotNone(self.application.selectedPage)
-        self.assertEqual(self.application.selectedPage.title, "Страница 3")
+    application.wikiroot = None
+    application.selectedPage = None
 
-    def test_Open_06(self):
-        self.application.wikiroot = None
+    Tester.dialogTester.append(_select_file(wiki))
+    openWikiWithDialog(application.mainWindow, application, False)
 
-        Tester.dialogTester.append(self._selectFile)
-        # from pudb import set_trace; set_trace()
-        openWikiWithDialog(self.application.mainWindow, self.application, True)
+    assert Tester.dialogTester.count == 0
+    assert application.wikiroot is not None
+    assert application.selectedPage is not None
+    assert application.selectedPage.title == "Страница 3"
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertIsNotNone(self.application.wikiroot)
-        self.assertIsNotNone(self.application.wikiroot["Страница 1"])
-        self.assertTrue(self.application.wikiroot.readonly)
-        self.assertTrue(self.application.wikiroot["Страница 1"].readonly)
 
-    def test_openwiki_01(self):
-        self.application.wikiroot = None
-        openWiki(self.wikiroot.path, self.application)
+def test_open_05(application: Application, wiki: WikiDocument):
+    """Opening an invalid wiki leaves the current state intact."""
+    application.wikiroot = wiki
+    application.selectedPage = wiki["Страница 2/Страница 3"]
 
-        self.assertIsNotNone(self.application.wikiroot)
-        self.assertIsNone(self.application.selectedPage)
+    Tester.dialogTester.append(_select_invalid_file(wiki))
+    openWikiWithDialog(application.mainWindow, application, False)
 
-    def test_openwiki_02(self):
-        self.application.wikiroot = None
-        openWiki(os.path.join(self.wikiroot.path, "__page.opt"), self.application)
+    assert application.wikiroot is not None
+    assert application.selectedPage is not None
+    assert application.selectedPage.title == "Страница 3"
 
-        self.assertIsNotNone(self.application.wikiroot)
-        self.assertIsNone(self.application.selectedPage)
 
-    def test_findPage_01(self):
-        self.application.wikiroot = None
-        page = findPage(self.application, None)
+def test_open_06(application: Application, wiki: WikiDocument):
+    """Open a wiki as read-only through the dialog."""
+    application.wikiroot = None
 
-        self.assertIsNone(page)
+    Tester.dialogTester.append(_select_file(wiki))
+    openWikiWithDialog(application.mainWindow, application, True)
 
-    def test_findPage_02(self):
-        self.application.wikiroot = self.wikiroot
-        page = findPage(self.application, None)
+    assert Tester.dialogTester.count == 0
+    assert application.wikiroot is not None
+    assert application.wikiroot["Страница 1"] is not None
+    assert application.wikiroot.readonly
+    assert application.wikiroot["Страница 1"].readonly
 
-        self.assertIsNone(page)
 
-    def test_findPage_03(self):
-        self.application.wikiroot = self.wikiroot
-        page = findPage(self.application, "Страница 1")
+def test_openwiki_01(application: Application, wiki: WikiDocument):
+    """Open a wiki by its path."""
+    application.wikiroot = None
+    openWiki(wiki.path, application)
 
-        self.assertIsNotNone(page)
-        self.assertEqual(page.title, "Страница 1")
+    assert application.wikiroot is not None
+    assert application.selectedPage is None
 
-    def test_findPage_04(self):
-        self.application.wikiroot = self.wikiroot
-        page = findPage(self.application, "Страница 2/Страница 3")
 
-        self.assertIsNotNone(page)
-        self.assertEqual(page.title, "Страница 3")
+def test_openwiki_02(application: Application, wiki: WikiDocument):
+    """Open a wiki by the path to its settings file."""
+    application.wikiroot = None
+    openWiki(os.path.join(wiki.path, "__page.opt"), application)
 
-    def test_findPage_05(self):
-        self.application.wikiroot = self.wikiroot
-        page = findPage(self.application, "/Страница 2/Страница 3")
+    assert application.wikiroot is not None
+    assert application.selectedPage is None
 
-        self.assertIsNotNone(page)
-        self.assertEqual(page.title, "Страница 3")
 
-    def test_findPage_06(self):
-        self.application.wikiroot = self.wikiroot
-        uid = self.wikiroot["/Страница 2/Страница 3"].getUid()
+def test_find_page_01(application: Application):
+    """Finding a page without a wiki returns None."""
+    application.wikiroot = None
+    page = findPage(application, None)
 
-        page = findPage(self.application, uid)
-        self.assertIsNotNone(page)
-        self.assertEqual(page.title, "Страница 3")
+    assert page is None
 
-    def test_findPage_07(self):
-        self.application.wikiroot = self.wikiroot
-        uid = self.wikiroot["/Страница 2/Страница 3"].getUid()
-        uid = "page://" + uid
 
-        page = findPage(self.application, uid)
-        self.assertIsNotNone(page)
-        self.assertEqual(page.title, "Страница 3")
+def test_find_page_02(application: Application, wiki: WikiDocument):
+    """Finding a page without a page id returns None."""
+    application.wikiroot = wiki
+    page = findPage(application, None)
+
+    assert page is None
+
+
+def test_find_page_03(application: Application, wiki: WikiDocument):
+    """Find a page by its title."""
+    application.wikiroot = wiki
+    page = findPage(application, "Страница 1")
+
+    assert page is not None
+    assert page.title == "Страница 1"
+
+
+def test_find_page_04(application: Application, wiki: WikiDocument):
+    """Find a page by a relative subpath."""
+    application.wikiroot = wiki
+    page = findPage(application, "Страница 2/Страница 3")
+
+    assert page is not None
+    assert page.title == "Страница 3"
+
+
+def test_find_page_05(application: Application, wiki: WikiDocument):
+    """Find a page by an absolute subpath."""
+    application.wikiroot = wiki
+    page = findPage(application, "/Страница 2/Страница 3")
+
+    assert page is not None
+    assert page.title == "Страница 3"
+
+
+def test_find_page_06(application: Application, wiki: WikiDocument):
+    """Find a page by its UID."""
+    application.wikiroot = wiki
+    uid = wiki["/Страница 2/Страница 3"].getUid()
+
+    page = findPage(application, uid)
+    assert page is not None
+    assert page.title == "Страница 3"
+
+
+def test_find_page_07(application: Application, wiki: WikiDocument):
+    """Find a page by a page:// UID."""
+    application.wikiroot = wiki
+    uid = wiki["/Страница 2/Страница 3"].getUid()
+    uid = "page://" + uid
+
+    page = findPage(application, uid)
+    assert page is not None
+    assert page.title == "Страница 3"
