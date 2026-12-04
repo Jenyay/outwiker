@@ -1,398 +1,286 @@
-# -*- coding: utf-8 -*-
+"""Tests for the highlighting styles of the (:source:) command."""
 
-import os.path
-import unittest
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
 
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.core.application import Application
+from outwiker.core.attachment import Attachment
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.core.style import Style
-from outwiker.core.attachment import Attachment
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.parserfactory import ParserFactory
 from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class SourceStyleTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.__pluginname = "Source"
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.testPage = WikiPageFactory().create(self.wikiroot, "Страница 1", [])
+@pytest.fixture
+def config(plugin_loader: PluginsLoader, application: Application) -> Iterator[Any]:
+    """Source plugin configuration with an empty config section."""
+    plugin_config = plugin_loader["Source"].config
 
-        dirlist = ["plugins/source"]
+    application.config.remove_section(plugin_config.section)
 
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
+    yield plugin_config
 
-        # Пример программы
-        self.pythonSource = '''import os
+    application.config.remove_section(plugin_config.section)
+
+
+@pytest.fixture
+def make_html(
+    application: Application,
+    plugin_loader: PluginsLoader,
+    single_wiki_page: WikiPage,
+) -> Callable[[str], str]:
+    """Function generating the page HTML for the given wiki notation."""
+
+    def _make_html(text: str) -> str:
+        single_wiki_page.content = text
+        generator = HtmlGenerator(single_wiki_page, application)
+        return generator.makeHtml(Style().getPageStyle(single_wiki_page))
+
+    return _make_html
+
+
+@pytest.fixture
+def python_source() -> str:
+    """Example of the Python source code inserted into the page."""
+    return '''import os
 
 # Комментарий
 def hello (count):
-	"""
-	Hello world
-	"""
-	for i in range (10):
-		print "Hello world!!!"
+\t"""
+\tHello world
+\t"""
+\tfor i in range (10):
+\t\tprint "Hello world!!!"
 '''
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
-
-        self.config = self.loader[self.__pluginname].config
-        self.config.tabWidth.value = 4
-        self.config.defaultLanguage.remove_option()
-        self.application.config.remove_section(self.config.section)
-
-        self.factory = ParserFactory()
-        self.parser = self.factory.make(self.testPage, self.application)
-
-    def tearDown(self):
-        self.config.tabWidth.value = 4
-        self.application.config.remove_section(self.config.section)
-        self.loader.clear()
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-
-    def testDefaultStyle(self):
-        text = '(:source lang="python" tabwidth=4:){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-default .c"
-        innerString2 = (
-            ".highlight-default .c { color: #3D7B7B; font-style: italic } /* Comment */"
-        )
-        innerString3 = '        <span class="nb">print</span> <span class="s2">"Hello world!!!"</span>'
-        innerString4 = '<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 in result)
-
-    def testDefaultInvalidStyle(self):
-        text = '(:source lang="python" tabwidth=4:){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        self.config.defaultStyle.value = "invalid_blablabla"
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-default .c"
-        innerString2 = (
-            ".highlight-default .c { color: #3D7B7B; font-style: italic } /* Comment */"
-        )
-        innerString3 = '        <span class="nb">print</span> <span class="s2">"Hello world!!!"</span>'
-        innerString4 = '<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 in result)
 
-    def testDefaultEmptyStyle(self):
-        text = '(:source lang="python" tabwidth=4:){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        self.config.defaultStyle.value = ""
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-default .c"
-        innerString2 = (
-            ".highlight-default .c { color: #3D7B7B; font-style: italic } /* Comment */"
-        )
-        innerString3 = '        <span class="nb">print</span> <span class="s2">"Hello world!!!"</span>'
-        innerString4 = '<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 in result)
-
-    def testDefaultStyleVim(self):
-        text = '(:source lang="python" tabwidth=4:){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        self.config.defaultStyle.value = "vim"
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-vim .c"
-        innerString2 = ".highlight-vim .c { color: #000080 } /* Comment */"
-        innerString3 = '        <span class="nb">print</span> <span class="s2">"Hello world!!!"</span>'
-        innerString4 = '<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 in result)
-
-    def testInvalidStyle(self):
-        text = '(:source lang="python" tabwidth=4 style="invalid_bla-bla-bla":){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-default .c"
-        innerString2 = (
-            ".highlight-default .c { color: #3D7B7B; font-style: italic } /* Comment */"
-        )
-        innerString3 = '        <span class="nb">print</span> <span class="s2">"Hello world!!!"</span>'
-        innerString4 = '<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 in result)
-
-    def testStyleVim(self):
-        text = '(:source lang="python" tabwidth=4 style="vim":){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-vim .c"
-        innerString2 = ".highlight-vim .c { color: #000080 } /* Comment */"
-        innerString3 = '        <span class="nb">print</span> <span class="s2">"Hello world!!!"</span>'
-        innerString4 = '<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 in result)
-
-    def testSeveralStyles(self):
-        text = """(:source lang="python" tabwidth=4 style="vim":){0}(:sourceend:)
-
-(:source lang="python" tabwidth=4:){0}(:sourceend:)""".format(self.pythonSource)
-
-        self.testPage.content = text
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-vim .c"
-        innerString2 = ".highlight-vim .c { color: #000080 } /* Comment */"
-        innerString3 = '        <span class="nb">print</span> <span class="s2">"Hello world!!!"</span>'
-        innerString4 = '<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>'
-        innerString5 = ".highlight-default .c"
-        innerString6 = (
-            ".highlight-default .c { color: #3D7B7B; font-style: italic } /* Comment */"
-        )
-        innerString7 = '<div class="highlight-default">'
-        innerString8 = '<div class="highlight-vim">'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 in result)
-        self.assertTrue(innerString5 in result)
-        self.assertTrue(innerString6 in result)
-        self.assertTrue(innerString7 in result)
-        self.assertTrue(innerString8 in result)
-
-    def testDefaultStyleFile(self):
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        text = '(:source lang="python" tabwidth=4 file="source_utf8.py":){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-default .c"
-        innerString2 = (
-            ".highlight-default .c { color: #3D7B7B; font-style: italic } /* Comment */"
-        )
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-
-    def testDefaultInvalidStyleFile(self):
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        text = '(:source lang="python" tabwidth=4 file="source_utf8.py":){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        self.config.defaultStyle.value = "invalid_blablabla"
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-default .c"
-        innerString2 = (
-            ".highlight-default .c { color: #3D7B7B; font-style: italic } /* Comment */"
-        )
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-
-    def testDefaultEmptyStyleFile(self):
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        text = '(:source lang="python" tabwidth=4 file="source_utf8.py":){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        self.config.defaultStyle.value = ""
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-default .c"
-        innerString2 = (
-            ".highlight-default .c { color: #3D7B7B; font-style: italic } /* Comment */"
-        )
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-
-    def testDefaultStyleVimFile(self):
-        text = '(:source lang="python" tabwidth=4:){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-
-        self.config.defaultStyle.value = "vim"
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-vim .c"
-        innerString2 = ".highlight-vim .c { color: #000080 } /* Comment */"
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-
-    def testParentBg1(self):
-        text = '(:source lang="python" tabwidth=4:){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-        self.config.defaultStyle.value = "vim"
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-vim pre {padding: 0px; border: none; color: inherit; background-color: inherit; margin:0px; }"
-        innerString2 = ".highlight-vim {color: inherit; background-color: inherit }"
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 not in result)
-
-    def testParentBg2(self):
-        text = '(:source lang="python" tabwidth=4 parentbg:){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-        self.config.defaultStyle.value = "vim"
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-vim-parentbg pre {padding: 0px; border: none; color: inherit; background-color: inherit; margin:0px; }"
-        innerString2 = (
-            ".highlight-vim-parentbg {color: inherit; background-color: inherit }"
-        )
-        innerString3 = '<div class="highlight-vim-parentbg">'
-        innerString4 = ".highlight-vim {color: inherit; background-color: inherit }"
-        innerString5 = '<div class="highlight-vim">'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 not in result)
-        self.assertTrue(innerString5 not in result)
-
-    def testParentBg3(self):
-        text = '(:source lang="python" parentbg tabwidth=4:){0}(:sourceend:)'.format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-        self.config.defaultStyle.value = "vim"
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-vim-parentbg pre {padding: 0px; border: none; color: inherit; background-color: inherit; margin:0px; }"
-        innerString2 = (
-            ".highlight-vim-parentbg {color: inherit; background-color: inherit }"
-        )
-        innerString3 = '<div class="highlight-vim-parentbg">'
-        innerString4 = ".highlight-vim {color: inherit; background-color: inherit }"
-        innerString5 = '<div class="highlight-vim">'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 not in result)
-        self.assertTrue(innerString5 not in result)
-
-    def testParentBg4(self):
-        text = """(:source lang="python" tabwidth=4:){0}(:sourceend:)
-
-        (:source lang="python" tabwidth=4 parentbg:){0}(:sourceend:)""".format(
-            self.pythonSource
-        )
-
-        self.testPage.content = text
-        self.config.defaultStyle.value = "vim"
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        innerString1 = ".highlight-vim-parentbg pre {padding: 0px; border: none; color: inherit; background-color: inherit; margin:0px; }"
-        innerString2 = (
-            ".highlight-vim-parentbg {color: inherit; background-color: inherit }"
-        )
-        innerString3 = '<div class="highlight-vim-parentbg">'
-        innerString4 = ".highlight-vim {color: inherit; background-color: inherit }"
-        innerString5 = '<div class="highlight-vim">'
-
-        self.assertTrue(innerString1 in result)
-        self.assertTrue(innerString2 in result)
-        self.assertTrue(innerString3 in result)
-        self.assertTrue(innerString4 not in result)
-        self.assertTrue(innerString5 in result)
+@pytest.fixture
+def source_file(single_wiki_page: WikiPage, samplefiles_path: Path) -> str:
+    """Name of the attached file with the Python source code."""
+    path = samplefiles_path / "sources" / "source_utf8.py"
+    Attachment(single_wiki_page).attach([str(path)])
+    return path.name
+
+
+def _assert_highlighted_python(result: str) -> None:
+    """Markup of the highlighted source code common for all the styles."""
+    assert (
+        '        <span class="nb">print</span> <span class="s2">"Hello world!!!"</span>'
+        in result
+    )
+    assert (
+        '<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>'
+        in result
+    )
+
+
+def _assert_default_style(result: str) -> None:
+    """CSS rules of the default highlighting style."""
+    assert ".highlight-default .c" in result
+    assert (
+        ".highlight-default .c { color: #3D7B7B; font-style: italic } /* Comment */"
+        in result
+    )
+
+
+def _assert_vim_style(result: str) -> None:
+    """CSS rules of the vim highlighting style."""
+    assert ".highlight-vim .c" in result
+    assert ".highlight-vim .c { color: #000080 } /* Comment */" in result
+
+
+def _assert_parent_bg_style(result: str) -> None:
+    """CSS rules and markup of the style using the page background."""
+    assert (
+        ".highlight-vim-parentbg pre {padding: 0px; border: none; "
+        "color: inherit; background-color: inherit; margin:0px; }" in result
+    )
+    assert (
+        ".highlight-vim-parentbg {color: inherit; background-color: inherit }" in result
+    )
+    assert '<div class="highlight-vim-parentbg">' in result
+
+
+def test_default_style(make_html, python_source) -> None:
+    result = make_html(
+        f'(:source lang="python" tabwidth=4:){python_source}(:sourceend:)'
+    )
+
+    _assert_default_style(result)
+    _assert_highlighted_python(result)
+
+
+def test_default_invalid_style(config, make_html, python_source) -> None:
+    config.defaultStyle.value = "invalid_blablabla"
+
+    result = make_html(
+        f'(:source lang="python" tabwidth=4:){python_source}(:sourceend:)'
+    )
+
+    _assert_default_style(result)
+    _assert_highlighted_python(result)
+
+
+def test_default_empty_style(config, make_html, python_source) -> None:
+    config.defaultStyle.value = ""
+
+    result = make_html(
+        f'(:source lang="python" tabwidth=4:){python_source}(:sourceend:)'
+    )
+
+    _assert_default_style(result)
+    _assert_highlighted_python(result)
+
+
+def test_default_style_vim(config, make_html, python_source) -> None:
+    config.defaultStyle.value = "vim"
+
+    result = make_html(
+        f'(:source lang="python" tabwidth=4:){python_source}(:sourceend:)'
+    )
+
+    _assert_vim_style(result)
+    _assert_highlighted_python(result)
+
+
+def test_invalid_style(make_html, python_source) -> None:
+    text = (
+        f'(:source lang="python" tabwidth=4 style="invalid_bla-bla-bla":)'
+        f"{python_source}(:sourceend:)"
+    )
+
+    result = make_html(text)
+
+    _assert_default_style(result)
+    _assert_highlighted_python(result)
+
+
+def test_style_vim(make_html, python_source) -> None:
+    text = (
+        f'(:source lang="python" tabwidth=4 style="vim":){python_source}(:sourceend:)'
+    )
+
+    result = make_html(text)
+
+    _assert_vim_style(result)
+    _assert_highlighted_python(result)
+
+
+def test_several_styles(make_html, python_source) -> None:
+    text = f"""(:source lang="python" tabwidth=4 style="vim":){python_source}(:sourceend:)
+
+(:source lang="python" tabwidth=4:){python_source}(:sourceend:)"""
+
+    result = make_html(text)
+
+    _assert_vim_style(result)
+    _assert_default_style(result)
+    _assert_highlighted_python(result)
+    assert '<div class="highlight-default">' in result
+    assert '<div class="highlight-vim">' in result
+
+
+def test_default_style_file(make_html, python_source, source_file) -> None:
+    text = (
+        f'(:source lang="python" tabwidth=4 file="{source_file}":)'
+        f"{python_source}(:sourceend:)"
+    )
+
+    result = make_html(text)
+
+    _assert_default_style(result)
+
+
+def test_default_invalid_style_file(
+    config, make_html, python_source, source_file
+) -> None:
+    config.defaultStyle.value = "invalid_blablabla"
+
+    text = (
+        f'(:source lang="python" tabwidth=4 file="{source_file}":)'
+        f"{python_source}(:sourceend:)"
+    )
+
+    result = make_html(text)
+
+    _assert_default_style(result)
+
+
+def test_default_empty_style_file(
+    config, make_html, python_source, source_file
+) -> None:
+    config.defaultStyle.value = ""
+
+    text = (
+        f'(:source lang="python" tabwidth=4 file="{source_file}":)'
+        f"{python_source}(:sourceend:)"
+    )
+
+    result = make_html(text)
+
+    _assert_default_style(result)
+
+
+def test_default_style_vim_file(config, make_html, python_source) -> None:
+    config.defaultStyle.value = "vim"
+
+    result = make_html(
+        f'(:source lang="python" tabwidth=4:){python_source}(:sourceend:)'
+    )
+
+    _assert_vim_style(result)
+
+
+def test_parent_bg_1(config, make_html, python_source) -> None:
+    config.defaultStyle.value = "vim"
+
+    result = make_html(
+        f'(:source lang="python" tabwidth=4:){python_source}(:sourceend:)'
+    )
+
+    assert (
+        ".highlight-vim pre {padding: 0px; border: none; "
+        "color: inherit; background-color: inherit; margin:0px; }" in result
+    )
+    assert ".highlight-vim {color: inherit; background-color: inherit }" not in result
+
+
+def test_parent_bg_2(config, make_html, python_source) -> None:
+    config.defaultStyle.value = "vim"
+
+    result = make_html(
+        f'(:source lang="python" tabwidth=4 parentbg:){python_source}(:sourceend:)'
+    )
+
+    _assert_parent_bg_style(result)
+    assert ".highlight-vim {color: inherit; background-color: inherit }" not in result
+    assert '<div class="highlight-vim">' not in result
+
+
+def test_parent_bg_3(config, make_html, python_source) -> None:
+    config.defaultStyle.value = "vim"
+
+    result = make_html(
+        f'(:source lang="python" parentbg tabwidth=4:){python_source}(:sourceend:)'
+    )
+
+    _assert_parent_bg_style(result)
+    assert ".highlight-vim {color: inherit; background-color: inherit }" not in result
+    assert '<div class="highlight-vim">' not in result
+
+
+def test_parent_bg_4(config, make_html, python_source) -> None:
+    config.defaultStyle.value = "vim"
+
+    text = f"""(:source lang="python" tabwidth=4:){python_source}(:sourceend:)
+
+        (:source lang="python" tabwidth=4 parentbg:){python_source}(:sourceend:)"""
+
+    result = make_html(text)
+
+    _assert_parent_bg_style(result)
+    assert ".highlight-vim {color: inherit; background-color: inherit }" not in result
+    assert '<div class="highlight-vim">' in result

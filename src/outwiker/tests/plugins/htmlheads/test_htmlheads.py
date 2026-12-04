@@ -1,191 +1,121 @@
-# -*- coding: utf-8 -*-
+"""Tests for the HtmlHeads plugin."""
 
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Callable
 
-from outwiker.api.core.tree import createNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.core.style import Style
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.parserfactory import ParserFactory
 from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class HtmlHeadsTest(BaseOutWikerGUIMixin, unittest.TestCase):
-    def setUp(self):
-        self.initApplication()
-        self.maxDiff = None
+@pytest.fixture
+def make_html(
+    application: Application,
+    plugin_loader: PluginsLoader,
+    single_wiki_page: WikiPage,
+) -> Callable[[str], str]:
+    """Function generating the page HTML for the given wiki notation."""
 
-        self.filesPath = "testdata/samplefiles/"
-        self.__createWiki()
-        self.testPage = self.wikiroot["Страница 1"]
+    def _make_html(text: str) -> str:
+        single_wiki_page.content = text
+        generator = HtmlGenerator(single_wiki_page, application)
+        return generator.makeHtml(Style().getPageStyle(single_wiki_page))
 
-        dirlist = ["plugins/htmlheads"]
+    return _make_html
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
 
-        self.factory = ParserFactory()
-        self.parser = self.factory.make(self.testPage, self.application)
+def test_plugin_load(plugin_loader: PluginsLoader) -> None:
+    assert len(plugin_loader) == 1
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
 
-        self.wikiroot = createNotesTree(self.path)
+def test_title_01(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:title Бла-бла-бла:)")
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
+    assert "<title>Бла-бла-бла</title>" in result
 
-    def tearDown(self):
-        removeDir(self.path)
-        self.loader.clear()
-        self.destroyApplication()
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
+def test_title_02(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:title    Бла-бла-бла бла-бла   :)")
 
-    def testTitle_01(self):
-        text = "(:title Бла-бла-бла:)"
+    assert "<title>Бла-бла-бла бла-бла</title>" in result
 
-        self.testPage.content = text
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+def test_description_01(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:description Бла-бла-бла абырвалг:)")
 
-        self.assertIn("<title>Бла-бла-бла</title>", result)
+    assert '<meta name="description" content="Бла-бла-бла абырвалг"/>' in result
 
-    def testTitle_02(self):
-        text = "(:title    Бла-бла-бла бла-бла   :)"
 
-        self.testPage.content = text
+def test_description_02(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:description    Бла-бла-бла абырвалг   :)")
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert '<meta name="description" content="Бла-бла-бла абырвалг"/>' in result
 
-        self.assertIn("<title>Бла-бла-бла бла-бла</title>", result)
 
-    def testDescription_01(self):
-        text = "(:description Бла-бла-бла абырвалг:)"
+def test_description_03(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:description:)")
 
-        self.testPage.content = text
+    assert '<meta name="description" content=""/>' in result
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
 
-        self.assertIn(
-            '<meta name="description" content="Бла-бла-бла абырвалг"/>', result
-        )
+def test_keywords_01(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:keywords Бла-бла-бла, абырвалг:)")
 
-    def testDescription_02(self):
-        text = "(:description    Бла-бла-бла абырвалг   :)"
+    assert '<meta name="keywords" content="Бла-бла-бла, абырвалг"/>' in result
 
-        self.testPage.content = text
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+def test_keywords_02(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:keywords     Бла-бла-бла, абырвалг    :)")
 
-        self.assertIn(
-            '<meta name="description" content="Бла-бла-бла абырвалг"/>', result
-        )
+    assert '<meta name="keywords" content="Бла-бла-бла, абырвалг"/>' in result
 
-    def testDescription_03(self):
-        text = "(:description:)"
 
-        self.testPage.content = text
+def test_keywords_03(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:keywords:)")
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert '<meta name="keywords" content=""/>' in result
 
-        self.assertIn('<meta name="description" content=""/>', result)
 
-    def testKeywords_01(self):
-        text = "(:keywords Бла-бла-бла, абырвалг:)"
+def test_html_head_01(make_html: Callable[[str], str]) -> None:
+    text = """(:htmlhead:)<meta name="keywords" content="Бла-бла-бла, абырвалг"/>(:htmlheadend:)"""
 
-        self.testPage.content = text
+    result = make_html(text)
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert '<meta name="keywords" content="Бла-бла-бла, абырвалг"/>' in result
+    assert "(:htmlhead:)" not in result
 
-        self.assertIn('<meta name="keywords" content="Бла-бла-бла, абырвалг"/>', result)
 
-    def testKeywords_02(self):
-        text = "(:keywords     Бла-бла-бла, абырвалг    :)"
-
-        self.testPage.content = text
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        self.assertIn('<meta name="keywords" content="Бла-бла-бла, абырвалг"/>', result)
-
-    def testKeywords_03(self):
-        text = "(:keywords:)"
-
-        self.testPage.content = text
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        self.assertIn('<meta name="keywords" content=""/>', result)
-
-    def testHtmlHead_01(self):
-        text = """(:htmlhead:)<meta name="keywords" content="Бла-бла-бла, абырвалг"/>(:htmlheadend:)"""
-
-        self.testPage.content = text
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        self.assertIn('<meta name="keywords" content="Бла-бла-бла, абырвалг"/>', result)
-        self.assertNotIn("(:htmlhead:)", result)
-
-    def testHtmlHead_02(self):
-        text = """(:htmlhead:)
+def test_html_head_02(make_html: Callable[[str], str]) -> None:
+    text = """(:htmlhead:)
         <meta name="keywords" content="Бла-бла-бла, абырвалг"/>
         <meta name="description" content="Бла-бла-бла абырвалг"/>
 (:htmlheadend:)"""
 
-        self.testPage.content = text
+    result = make_html(text)
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert '<meta name="keywords" content="Бла-бла-бла, абырвалг"/>' in result
+    assert '<meta name="description" content="Бла-бла-бла абырвалг"/>' in result
+    assert "(:htmlhead:)" not in result
 
-        self.assertIn('<meta name="keywords" content="Бла-бла-бла, абырвалг"/>', result)
-        self.assertIn(
-            '<meta name="description" content="Бла-бла-бла абырвалг"/>', result
-        )
-        self.assertNotIn("(:htmlhead:)", result)
 
-    def testHtmlHead_03(self):
-        text = """(:htmlhead:)(:htmlheadend:)"""
+def test_html_head_03(make_html: Callable[[str], str]) -> None:
+    result = make_html("""(:htmlhead:)(:htmlheadend:)""")
 
-        self.testPage.content = text
+    assert "(:htmlhead:)" not in result
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
 
-        self.assertNotIn("(:htmlhead:)", result)
+def test_style_01(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:style:)body {color: blue};(:styleend:)")
 
-    def testStyle_01(self):
-        text = "(:style:)body {color: blue};(:styleend:)"
+    assert "<style>body {color: blue};</style>" in result
+    assert "(:style:)" not in result
 
-        self.testPage.content = text
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+def test_style_02(make_html: Callable[[str], str]) -> None:
+    result = make_html("(:style:)   body {color: blue};   (:styleend:)")
 
-        self.assertIn("""<style>body {color: blue};</style>""", result)
-        self.assertNotIn("(:style:)", result)
-
-    def testStyle_02(self):
-        text = "(:style:)   body {color: blue};   (:styleend:)"
-
-        self.testPage.content = text
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        self.assertIn("""<style>body {color: blue};</style>""", result)
-        self.assertNotIn("(:style:)", result)
+    assert "<style>body {color: blue};</style>" in result
+    assert "(:style:)" not in result
