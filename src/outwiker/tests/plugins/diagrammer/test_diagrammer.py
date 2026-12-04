@@ -4,42 +4,28 @@ from pathlib import Path
 
 import pytest
 
-from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.core.thumbnails import Thumbnails
 from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-
-
-@pytest.fixture
-def wikiroot_with_pages(wikiroot: WikiDocument) -> WikiDocument:
-    """Wiki with the page the diagrams are parsed for."""
-    WikiPageFactory().create(wikiroot, "Страница 1", [])
-    return wikiroot
-
-
-@pytest.fixture
-def test_page(wikiroot_with_pages: WikiDocument) -> WikiPage:
-    """Wiki page the diagrams are parsed for."""
-    return wikiroot_with_pages["Страница 1"]
 
 
 @pytest.fixture
 def parser(
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     application,
     plugin_loader: PluginsLoader,
 ) -> Parser:
     """Wiki parser with the commands added by the Diagrammer plugin."""
     factory = ParserFactory()
-    return factory.make(test_page, application)
+    return factory.make(single_wiki_page, application)
 
 
 @pytest.fixture
-def thumb_path(test_page: WikiPage) -> Path:
+def thumb_path(single_wiki_page: WikiPage) -> Path:
     """Directory for the rendered diagrams. It is not created in advance."""
-    return Path(Thumbnails(test_page).getThumbPath(create=False))
+    return Path(Thumbnails(single_wiki_page).getThumbPath(create=False))
 
 
 @pytest.fixture

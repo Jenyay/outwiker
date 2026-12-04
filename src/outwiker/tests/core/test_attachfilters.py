@@ -1,17 +1,15 @@
-# -*- coding=utf-8 -*-
-
 from pathlib import Path
 
 import pytest
 
 from outwiker.core.attachfilters import (
-    getImagesOnlyFilter,
+    andFilter,
     getDirOnlyFilter,
     getHiddenFilter,
-    andFilter,
-    orFilter,
-    notFilter,
     getImageRecursiveFilter,
+    getImagesOnlyFilter,
+    notFilter,
+    orFilter,
 )
 from outwiker.core.attachment import Attachment
 
@@ -28,8 +26,8 @@ from outwiker.core.attachment import Attachment
         ("file.txt", False),
     ],
 )
-def test_images_filter(wikipage, fname, expected):
-    attach = Attachment(wikipage)
+def test_images_filter(single_text_page, fname, expected):
+    attach = Attachment(single_text_page)
     attach_dir = attach.getAttachPath(create=True)
 
     with open(Path(attach_dir, fname), "w"):
@@ -39,8 +37,8 @@ def test_images_filter(wikipage, fname, expected):
     assert filter_func(Path(attach_dir, fname)) == expected
 
 
-def test_images_dir_filter(wikipage):
-    attach = Attachment(wikipage)
+def test_images_dir_filter(single_text_page):
+    attach = Attachment(single_text_page)
     attach_dir = attach.getAttachPath(create=True)
     dir_name = "image.png"
 
@@ -66,8 +64,8 @@ def test_images_dir_filter(wikipage):
         ("subdir_1/subdir_2/file.txt", False),
     ],
 )
-def test_images_recursive_filter(wikipage, fname, expected):
-    attach = Attachment(wikipage)
+def test_images_recursive_filter(single_text_page, fname, expected):
+    attach = Attachment(single_text_page)
     attach_dir = attach.getAttachPath(create=True)
 
     # Root attach dir
@@ -102,8 +100,8 @@ def test_images_recursive_filter(wikipage, fname, expected):
         Path("dir_1", "dir_2"),
     ],
 )
-def test_dir_only_filter_ok(wikipage, directory):
-    attach = Attachment(wikipage)
+def test_dir_only_filter_ok(single_text_page, directory):
+    attach = Attachment(single_text_page)
     attach_dir = attach.getAttachPath(create=True)
 
     attach.createSubdir(directory)
@@ -112,8 +110,8 @@ def test_dir_only_filter_ok(wikipage, directory):
     assert filter_func(Path(attach_dir, directory))
 
 
-def test_dir_only_filter_fail(wikipage):
-    attach = Attachment(wikipage)
+def test_dir_only_filter_fail(single_text_page):
+    attach = Attachment(single_text_page)
     attach_dir = attach.getAttachPath(create=True)
 
     fname = "file.txt"
@@ -124,48 +122,48 @@ def test_dir_only_filter_fail(wikipage):
     assert not filter_func(Path(attach_dir, fname))
 
 
-def test_dir_hidden_filter_file(wikipage):
-    attach = Attachment(wikipage)
+def test_dir_hidden_filter_file(single_text_page):
+    attach = Attachment(single_text_page)
     attach_dir = attach.getAttachPath(create=True)
 
     fname = "__file.txt"
     with open(Path(attach_dir, fname), "w"):
         pass
 
-    filter_func = getHiddenFilter(wikipage)
+    filter_func = getHiddenFilter(single_text_page)
     assert not filter_func(Path(attach_dir, fname))
 
 
-def test_dir_hidden_filter_dir(wikipage):
-    attach = Attachment(wikipage)
+def test_dir_hidden_filter_dir(single_text_page):
+    attach = Attachment(single_text_page)
     attach_dir = attach.getAttachPath(create=True)
 
     dirname = "__dir"
     attach.createSubdir(dirname)
 
-    filter_func = getHiddenFilter(wikipage)
+    filter_func = getHiddenFilter(single_text_page)
     assert filter_func(Path(attach_dir, dirname))
 
 
-def test_dir_hidden_filter_subdir(wikipage):
-    attach = Attachment(wikipage)
+def test_dir_hidden_filter_subdir(single_text_page):
+    attach = Attachment(single_text_page)
     attach_dir = attach.getAttachPath(create=True)
 
     dirname = Path("subdir", "__dir")
     attach.createSubdir(dirname)
 
-    filter_func = getHiddenFilter(wikipage)
+    filter_func = getHiddenFilter(single_text_page)
     assert not filter_func(Path(attach_dir, dirname))
 
 
-def test_dir_hidden_filter_dir_not_hidden(wikipage):
-    attach = Attachment(wikipage)
+def test_dir_hidden_filter_dir_not_hidden(single_text_page):
+    attach = Attachment(single_text_page)
     attach_dir = attach.getAttachPath(create=True)
 
     dirname = "dir"
     attach.createSubdir(dirname)
 
-    filter_func = getHiddenFilter(wikipage)
+    filter_func = getHiddenFilter(single_text_page)
     assert not filter_func(Path(attach_dir, dirname))
 
 

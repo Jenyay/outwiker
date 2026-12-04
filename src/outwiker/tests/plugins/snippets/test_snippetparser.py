@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.core.pluginsloader import PluginsLoader
@@ -21,15 +21,9 @@ def snippet_parser_class(plugin_loader_gui: PluginsLoader) -> Any:
     return SnippetParser
 
 
-@pytest.fixture
-def test_page(wikiroot: WikiDocument) -> WikiPage:
-    """Wiki page for which the snippets are processed."""
-    return WikiPageFactory().create(wikiroot, "Страница 1", [])
-
-
 def test_empty(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The empty template produces the empty result and no variables."""
@@ -38,7 +32,7 @@ def test_empty(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
     variables = parser.getVariables()
 
     assert result == ""
@@ -47,7 +41,7 @@ def test_empty(
 
 def test_simple(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The template without variables is returned unchanged."""
@@ -56,7 +50,7 @@ def test_simple(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
     variables = parser.getVariables()
 
     assert result == "Проверка 123"
@@ -65,7 +59,7 @@ def test_simple(
 
 def test_vars_01(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The variable in the template is replaced with the given value."""
@@ -74,7 +68,7 @@ def test_vars_01(
     vars = {"varname": "Проверка 123"}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
     variables = parser.getVariables()
 
     assert result == "Проверка 123"
@@ -83,7 +77,7 @@ def test_vars_01(
 
 def test_vars_02(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The unused variables are not added to the list of the used variables."""
@@ -95,7 +89,7 @@ def test_vars_02(
     }
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
     variables = parser.getVariables()
 
     assert result == "Проверка 123"
@@ -104,7 +98,7 @@ def test_vars_02(
 
 def test_vars_03(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The missing variable is replaced with the empty string."""
@@ -113,7 +107,7 @@ def test_vars_03(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
     variables = parser.getVariables()
 
     assert result == "Проверка: "
@@ -122,7 +116,7 @@ def test_vars_03(
 
 def test_include_01(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The included template is processed and its variables are reported."""
@@ -134,7 +128,7 @@ def test_include_01(
     }
 
     parser = snippet_parser_class(template, "testdata/snippets", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
     variables = parser.getVariables()
 
     assert result == "Проверка 123 Включенный шаблон Абырвалг"
@@ -143,7 +137,7 @@ def test_include_01(
 
 def test_global_var_title(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __title variable is replaced with the page title."""
@@ -152,14 +146,14 @@ def test_global_var_title(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
-    assert result == test_page.title
+    assert result == single_wiki_page.title
 
 
 def test_global_var_text(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __text variable is replaced with the selected text."""
@@ -168,14 +162,14 @@ def test_global_var_text(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == "Проверка"
 
 
 def test_global_var_subpath(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __subpath variable is replaced with the page path relative to the wiki."""
@@ -184,14 +178,14 @@ def test_global_var_subpath(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
-    assert result == test_page.subpath
+    assert result == single_wiki_page.subpath
 
 
 def test_global_var_attach(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __attach variable is replaced with the path to the attach directory."""
@@ -200,15 +194,15 @@ def test_global_var_attach(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
-    assert result == Attachment(test_page).getAttachPath(False)
+    assert result == Attachment(single_wiki_page).getAttachPath(False)
     assert os.path.exists(result)
 
 
 def test_global_var_folder(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __folder variable is replaced with the page directory."""
@@ -217,14 +211,14 @@ def test_global_var_folder(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
-    assert result == test_page.path
+    assert result == single_wiki_page.path
 
 
 def test_global_var_pageid(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __pageid variable is replaced with the page uid."""
@@ -233,133 +227,133 @@ def test_global_var_pageid(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
-    assert result == test_page.getUid(generate=True)
+    assert result == single_wiki_page.getUid(generate=True)
 
 
 def test_global_var_eddate(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __eddate variable is replaced with the date of the last edit."""
     date = datetime(2016, 12, 9, 14, 23)
-    test_page.getUid(generate=True)
-    test_page.datetime = date
+    single_wiki_page.getUid(generate=True)
+    single_wiki_page.datetime = date
 
     template = "{{__eddate}}"
     selectedText = ""
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == str(date)
 
 
 def test_global_var_crdate(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __crdate variable is replaced with the date of creation."""
     date = datetime(2016, 12, 9, 14, 0)
-    test_page.creationdatetime = date
+    single_wiki_page.creationdatetime = date
 
     template = "{{__crdate}}"
     selectedText = ""
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == str(date)
 
 
 def test_global_var_tags_01(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __tags variable is replaced with the sorted list of the tags."""
-    test_page.tags = ["проверка", "test", "тест"]
+    single_wiki_page.tags = ["проверка", "test", "тест"]
 
     template = "{{__tags}}"
     selectedText = ""
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == "test, проверка, тест"
 
 
 def test_global_var_tags_02(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __tags variable can be iterated over in a for loop."""
-    test_page.tags = ["проверка", "test", "тест"]
+    single_wiki_page.tags = ["проверка", "test", "тест"]
 
     template = "{% for tag in __tags %}{{tag}}---{% endfor %}"
     selectedText = ""
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == "test---проверка---тест---"
 
 
 def test_global_var_tags_03_empty(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __tags variable is replaced with the empty string without tags."""
-    test_page.tags = []
+    single_wiki_page.tags = []
 
     template = "{{__tags}}"
     selectedText = ""
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == ""
 
 
 def test_global_var_childlist_01(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __childlist variable is replaced with the list of the subpages."""
-    WikiPageFactory().create(test_page, "Страница 1", [])
-    WikiPageFactory().create(test_page, "Страница 2", [])
-    WikiPageFactory().create(test_page, "Страница 3", [])
+    WikiPageFactory().create(single_wiki_page, "Страница 1", [])
+    WikiPageFactory().create(single_wiki_page, "Страница 2", [])
+    WikiPageFactory().create(single_wiki_page, "Страница 3", [])
 
     template = "{{__childlist}}"
     selectedText = ""
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == "Страница 1, Страница 2, Страница 3"
 
 
 def test_global_var_childlist_02(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __childlist variable lists the subpages in the order."""
-    subpage1 = WikiPageFactory().create(test_page, "Страница 1", [])
-    subpage2 = WikiPageFactory().create(test_page, "Страница 2", [])
-    subpage3 = WikiPageFactory().create(test_page, "Страница 3", [])
+    subpage1 = WikiPageFactory().create(single_wiki_page, "Страница 1", [])
+    subpage2 = WikiPageFactory().create(single_wiki_page, "Страница 2", [])
+    subpage3 = WikiPageFactory().create(single_wiki_page, "Страница 3", [])
 
     subpage2.order = 1
     subpage3.order = 4
@@ -370,14 +364,14 @@ def test_global_var_childlist_02(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == "Страница 2, Страница 3, Страница 1"
 
 
 def test_global_var_type(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __type variable is replaced with the page type."""
@@ -386,20 +380,20 @@ def test_global_var_type(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == "wiki"
 
 
 def test_global_var_attachilist(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The __attachlist variable is replaced with the sorted list of the attachments."""
     fnames = ["ccc.png", "aaa.tmp", "zzz.doc"]
 
-    attachdir = Attachment(test_page).getAttachPath(True)
+    attachdir = Attachment(single_wiki_page).getAttachPath(True)
     for fname in fnames:
         fullpath = os.path.join(attachdir, fname)
         with open(fullpath, "w"):
@@ -410,14 +404,14 @@ def test_global_var_attachilist(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == "aaa.tmp, ccc.png, zzz.doc"
 
 
 def test_unicode_01(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The Unicode variable name is replaced with the given value."""
@@ -426,14 +420,14 @@ def test_unicode_01(
     vars = {"переменная": "Проверка 123"}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == "Переменная = Проверка 123"
 
 
 def test_unicode_02(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippet_parser_class: Any,
 ) -> None:
     """The missing Unicode variable is replaced with the empty string."""
@@ -442,6 +436,6 @@ def test_unicode_02(
     vars = {}
 
     parser = snippet_parser_class(template, ".", application)
-    result = parser.process(selectedText, test_page, **vars)
+    result = parser.process(selectedText, single_wiki_page, **vars)
 
     assert result == "Переменная = "

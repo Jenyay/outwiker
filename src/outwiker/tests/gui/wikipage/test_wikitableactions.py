@@ -9,17 +9,18 @@ from outwiker.actions.polyactionsid import (
     TABLE_ROW_STR_ID,
     TABLE_STR_ID,
 )
-from outwiker.api.core.tree import WikiDocument
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.app.owapplication import OutWikerApplication
 from outwiker.core.application import Application
 from outwiker.gui.guiconfig import GeneralGuiConfig
 from outwiker.gui.tester import Tester
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture
 def wiki(
-        application: Application, ow_application: OutWikerApplication, wikiroot: WikiDocument
+    application: Application,
+    ow_application: OutWikerApplication,
+    single_wiki_page: WikiPage,
 ) -> Iterator[WikiDocument]:
     """
     Wiki with a single page opened in the application.
@@ -30,15 +31,13 @@ def wiki(
     config = GeneralGuiConfig(application.config)
     config.tableColsCount.remove_option()
 
-    page = WikiPageFactory().create(wikiroot, "Страница 1", [])
-
-    application.wikiroot = wikiroot
-    application.selectedPage = page
+    application.wikiroot = single_wiki_page.root
+    application.selectedPage = single_wiki_page
 
     Tester.dialogTester.clear()
     Tester.dialogTester.appendOk()
 
-    yield wikiroot
+    yield single_wiki_page.root
 
     application.selectedPage = None
     application.wikiroot = None

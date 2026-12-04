@@ -6,11 +6,10 @@ from typing import Any
 
 import pytest
 
-from outwiker.api.core.tree import WikiPage, createNotesTree
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 from outwiker.utilites.textfile import writeTextFile
 
 
@@ -20,14 +19,6 @@ def snippets_dir(tmp_path: Path) -> Path:
     path = tmp_path / "snippets"
     path.mkdir()
     return path
-
-
-@pytest.fixture
-def test_page(tmp_path: Path) -> WikiPage:
-    """Wiki page for which the snippets are processed."""
-    wikipath = tmp_path / "wiki"
-    wikipath.mkdir()
-    return WikiPageFactory().create(createNotesTree(wikipath), "Страница 1", [])
 
 
 @pytest.fixture
@@ -46,7 +37,7 @@ def create_snippet(snippets_dir: Path) -> Callable[[str, str], Path]:
 def parser(
     application: Application,
     plugin_loader_gui: PluginsLoader,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     snippets_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Any:
@@ -65,7 +56,7 @@ def parser(
         snippets.controller, "getSnippetsDir", lambda: str(snippets_dir)
     )
 
-    return ParserFactory().make(test_page, application)
+    return ParserFactory().make(single_wiki_page, application)
 
 
 def test_empty(parser: Any) -> None:
@@ -164,9 +155,7 @@ def test_content_invalid_03(parser: Any) -> None:
     assert "<div class='__error'>" in result
 
 
-def test_file_empty_01(
-    parser: Any, create_snippet: Callable[[str, str], Path]
-) -> None:
+def test_file_empty_01(parser: Any, create_snippet: Callable[[str, str], Path]) -> None:
     """The empty snippet file produces the empty result."""
     text = '(:snip file="testsnip":)(:snipend:)'
     create_snippet("testsnip", "")
@@ -176,9 +165,7 @@ def test_file_empty_01(
     assert result == ""
 
 
-def test_file_empty_02(
-    parser: Any, create_snippet: Callable[[str, str], Path]
-) -> None:
+def test_file_empty_02(parser: Any, create_snippet: Callable[[str, str], Path]) -> None:
     """The empty snippet file produces the empty result."""
     text = '(:snip file="testsnip":)(:snipend:)'
     create_snippet("testsnip", "")
@@ -188,9 +175,7 @@ def test_file_empty_02(
     assert result == ""
 
 
-def test_file_simple(
-    parser: Any, create_snippet: Callable[[str, str], Path]
-) -> None:
+def test_file_simple(parser: Any, create_snippet: Callable[[str, str], Path]) -> None:
     """The snippet from the file is returned as is."""
     text = '(:snip file="testsnip":)(:snipend:)'
     create_snippet("testsnip", "Текст шаблона")
@@ -225,10 +210,10 @@ def test_file_global_var_title_02(
 
 
 def test_file_global_var_title_alias(
-    parser: Any, test_page: WikiPage, create_snippet: Callable[[str, str], Path]
+    parser: Any, single_wiki_page: WikiPage, create_snippet: Callable[[str, str], Path]
 ) -> None:
     """The __title variable takes the page alias into account."""
-    test_page.alias = "Псевдоним"
+    single_wiki_page.alias = "Псевдоним"
     text = '(:snip file="testsnip":)(:snipend:)'
     create_snippet("testsnip", "{{__title}}")
 
@@ -237,9 +222,7 @@ def test_file_global_var_title_alias(
     assert result == "Псевдоним"
 
 
-def test_file_var_01(
-    parser: Any, create_snippet: Callable[[str, str], Path]
-) -> None:
+def test_file_var_01(parser: Any, create_snippet: Callable[[str, str], Path]) -> None:
     """The variable from the command parameters is substituted into the file snippet."""
     text = '(:snip file="testsnip" varname="Переменная":)(:snipend:)'
     create_snippet("testsnip", "{{varname}}")
@@ -249,9 +232,7 @@ def test_file_var_01(
     assert result == "Переменная"
 
 
-def test_file_var_02(
-    parser: Any, create_snippet: Callable[[str, str], Path]
-) -> None:
+def test_file_var_02(parser: Any, create_snippet: Callable[[str, str], Path]) -> None:
     """The missing variable in the file snippet is replaced with the empty string."""
     text = '(:snip file="testsnip":)(:snipend:)'
     create_snippet("testsnip", "{{varname}}")
@@ -261,9 +242,7 @@ def test_file_var_02(
     assert result == ""
 
 
-def test_file_var_03(
-    parser: Any, create_snippet: Callable[[str, str], Path]
-) -> None:
+def test_file_var_03(parser: Any, create_snippet: Callable[[str, str], Path]) -> None:
     """The __text variable is replaced with the command content."""
     text = '(:snip file="testsnip":)Текст(:snipend:)'
     create_snippet("testsnip", "{{__text}}")

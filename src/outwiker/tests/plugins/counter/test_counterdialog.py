@@ -6,11 +6,10 @@ from typing import Any
 import pytest
 import wx
 
-from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.tester import Tester
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture(scope="module")
@@ -30,12 +29,6 @@ def controller_class(plugin_loader: PluginsLoader) -> Any:
 
 
 @pytest.fixture
-def test_page(wikiroot: WikiDocument) -> WikiPage:
-    """Wiki page whose content is scanned for the already used counters."""
-    return WikiPageFactory().create(wikiroot, "Страница 1", [])
-
-
-@pytest.fixture
 def dialog(dialog_class: Any, empty_window: wx.Frame) -> Iterator[Any]:
     """Dialog of the plugin, the OK button is pressed when it is shown."""
     dlg = dialog_class(empty_window)
@@ -51,10 +44,13 @@ def dialog(dialog_class: Any, empty_window: wx.Frame) -> Iterator[Any]:
 
 @pytest.fixture
 def controller(
-    controller_class: Any, dialog: Any, application: Application, test_page: WikiPage
+    controller_class: Any,
+    dialog: Any,
+    application: Application,
+    single_wiki_page: WikiPage,
 ) -> Any:
     """Controller of the dialog, it fills the list of the existing counters."""
-    return controller_class(dialog, application, test_page)
+    return controller_class(dialog, application, single_wiki_page)
 
 
 def _show_dialog(controller: Any) -> str:
@@ -247,70 +243,90 @@ def test_hide_02(controller: Any, dialog: Any) -> None:
 
 
 def test_counters_list_01(
-    controller_class: Any, dialog: Any, application: Application, test_page: WikiPage
+    controller_class: Any,
+    dialog: Any,
+    application: Application,
+    single_wiki_page: WikiPage,
 ) -> None:
     """The list of counters contains only the empty name for a page without counters."""
-    test_page.content = "(:counter:)"
+    single_wiki_page.content = "(:counter:)"
 
-    controller_class(dialog, application, test_page)
+    controller_class(dialog, application, single_wiki_page)
 
     assert dialog.countersList == [""]
 
 
 def test_counters_list_02(
-    controller_class: Any, dialog: Any, application: Application, test_page: WikiPage
+    controller_class: Any,
+    dialog: Any,
+    application: Application,
+    single_wiki_page: WikiPage,
 ) -> None:
     """The counter name from the page content is added to the list."""
-    test_page.content = '(:counter name="Счетчик":)'
+    single_wiki_page.content = '(:counter name="Счетчик":)'
 
-    controller_class(dialog, application, test_page)
+    controller_class(dialog, application, single_wiki_page)
 
     assert dialog.countersList == ["", "Счетчик"]
 
 
 def test_counters_list_03(
-    controller_class: Any, dialog: Any, application: Application, test_page: WikiPage
+    controller_class: Any,
+    dialog: Any,
+    application: Application,
+    single_wiki_page: WikiPage,
 ) -> None:
     """The names are not duplicated in the list of counters."""
-    test_page.content = '(:counter name="Счетчик":)(:counter name="Счетчик":)'
+    single_wiki_page.content = '(:counter name="Счетчик":)(:counter name="Счетчик":)'
 
-    controller_class(dialog, application, test_page)
+    controller_class(dialog, application, single_wiki_page)
 
     assert dialog.countersList == ["", "Счетчик"]
 
 
 def test_counters_list_04(
-    controller_class: Any, dialog: Any, application: Application, test_page: WikiPage
+    controller_class: Any,
+    dialog: Any,
+    application: Application,
+    single_wiki_page: WikiPage,
 ) -> None:
     """The names are sorted and stripped of the white spaces."""
-    test_page.content = '(:counter name="Счетчик":)(:counter name="Абырвалг   ":)'
+    single_wiki_page.content = (
+        '(:counter name="Счетчик":)(:counter name="Абырвалг   ":)'
+    )
 
-    controller_class(dialog, application, test_page)
+    controller_class(dialog, application, single_wiki_page)
 
     assert dialog.countersList == ["", "Абырвалг", "Счетчик"]
 
 
 def test_counters_list_05(
-    controller_class: Any, dialog: Any, application: Application, test_page: WikiPage
+    controller_class: Any,
+    dialog: Any,
+    application: Application,
+    single_wiki_page: WikiPage,
 ) -> None:
     """The names in the single quotes and the empty names are handled."""
-    test_page.content = (
+    single_wiki_page.content = (
         '(:counter name="Счетчик":)(:counter name=\'Абырвалг\':)(:counter name="":)'
     )
 
-    controller_class(dialog, application, test_page)
+    controller_class(dialog, application, single_wiki_page)
 
     assert dialog.countersList == ["", "Абырвалг", "Счетчик"]
 
 
 def test_counters_list_06(
-    controller_class: Any, dialog: Any, application: Application, test_page: WikiPage
+    controller_class: Any,
+    dialog: Any,
+    application: Application,
+    single_wiki_page: WikiPage,
 ) -> None:
     """The names without quotes and the empty names are handled."""
-    test_page.content = (
+    single_wiki_page.content = (
         '(:counter name="Счетчик":)(:counter name=Абырвалг:)(:counter name="":)'
     )
 
-    controller_class(dialog, application, test_page)
+    controller_class(dialog, application, single_wiki_page)
 
     assert dialog.countersList == ["", "Абырвалг", "Счетчик"]

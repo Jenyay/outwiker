@@ -1,23 +1,21 @@
 """Tests for the advanced style action of the wiki page."""
 
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 import wx
 
-from outwiker.api.core.tree import WikiDocument, createNotesTree
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.app.gui.mainwindow import MainWindow
 from outwiker.core.application import Application
 from outwiker.gui.guiconfig import GeneralGuiConfig
 from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.actions.wikistyle import WikiStyleAdvancedAction
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture
 def wiki(
-    application: Application, main_window: MainWindow, tmp_path: Path
+    application: Application, main_window: MainWindow, single_wiki_page: WikiPage
 ) -> Iterator[WikiDocument]:
     """
     Wiki with a single page opened in the application.
@@ -25,20 +23,16 @@ def wiki(
     The recent colors are reset to the default. The application state is
     reset on teardown.
     """
-    wikiroot = createNotesTree(tmp_path)
-
     config = GeneralGuiConfig(application.config)
     config.recentTextColors.remove_option()
     config.recentBackgroundColors.remove_option()
 
-    page = WikiPageFactory().create(wikiroot, "wiki", [])
-
-    application.wikiroot = wikiroot
-    application.selectedPage = page
+    application.wikiroot = single_wiki_page.root
+    application.selectedPage = single_wiki_page
 
     Tester.dialogTester.clear()
 
-    yield wikiroot
+    yield single_wiki_page.root
 
     application.selectedPage = None
     application.wikiroot = None

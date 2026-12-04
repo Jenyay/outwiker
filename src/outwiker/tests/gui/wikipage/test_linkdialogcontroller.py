@@ -7,20 +7,13 @@ import pytest
 import wx
 
 from outwiker.api.app.clipboard import copyTextToClipboard
-from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.gui.dialogs.linkdialog import LinkDialog
 from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.wikiconfig import WikiConfig
 from outwiker.pages.wiki.wikilinkdialogcontroller import WikiLinkDialogController
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-
-
-@pytest.fixture
-def test_page(wikiroot: WikiDocument) -> WikiPage:
-    """Wiki page for which the link dialog is shown."""
-    return WikiPageFactory().create(wikiroot, "Страница 1", [])
 
 
 @pytest.fixture
@@ -69,13 +62,13 @@ def dialog(empty_window: wx.Frame) -> Iterator[LinkDialog]:
 
 def test_empty(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
 ) -> None:
     """Empty selection produces an empty link and comment."""
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == ""
@@ -85,7 +78,7 @@ def test_empty(
 
 def test_selected_http_link(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -94,7 +87,7 @@ def test_selected_http_link(
     selectedString = "https://jenyay.net"
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -105,7 +98,7 @@ def test_selected_http_link(
 
 def test_selected_page_link(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -114,7 +107,7 @@ def test_selected_page_link(
     selectedString = "page://__adsfadfasdf"
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -125,7 +118,7 @@ def test_selected_page_link(
 
 def test_selected_ftp_link(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -134,7 +127,7 @@ def test_selected_ftp_link(
     selectedString = "ftp://jenyay.net"
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -145,7 +138,7 @@ def test_selected_ftp_link(
 
 def test_selected_http_link_2(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -154,7 +147,7 @@ def test_selected_http_link_2(
     selectedString = "HTTPS://jenyay.net"
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -165,7 +158,7 @@ def test_selected_http_link_2(
 
 def test_selected_text(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -174,7 +167,7 @@ def test_selected_text(
     selectedString = "бла-бла-бла"
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -185,7 +178,7 @@ def test_selected_text(
 
 def test_clipboard_https_link(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -194,7 +187,7 @@ def test_clipboard_https_link(
     clipboardText = "http://jenyay.net"
     copyTextToClipboard(clipboardText)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == clipboardText
@@ -204,7 +197,7 @@ def test_clipboard_https_link(
 
 def test_clipboard_http_link(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -213,7 +206,7 @@ def test_clipboard_http_link(
     clipboardText = "https://jenyay.net"
     copyTextToClipboard(clipboardText)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == clipboardText
@@ -223,7 +216,7 @@ def test_clipboard_http_link(
 
 def test_clipboard_https_link_2(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -232,7 +225,7 @@ def test_clipboard_https_link_2(
     clipboardText = "HTTPS://jenyay.net"
     copyTextToClipboard(clipboardText)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == clipboardText
@@ -242,7 +235,7 @@ def test_clipboard_https_link_2(
 
 def test_clipboard_http_link_2(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -251,7 +244,7 @@ def test_clipboard_http_link_2(
     clipboardText = "HTTP://jenyay.net"
     copyTextToClipboard(clipboardText)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == clipboardText
@@ -261,7 +254,7 @@ def test_clipboard_http_link_2(
 
 def test_clipboard_ftp_link(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -270,7 +263,7 @@ def test_clipboard_ftp_link(
     clipboardText = "ftp://jenyay.net"
     copyTextToClipboard(clipboardText)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == clipboardText
@@ -280,7 +273,7 @@ def test_clipboard_ftp_link(
 
 def test_clipboard_page_link(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -289,7 +282,7 @@ def test_clipboard_page_link(
     clipboardText = "page://_asdfasdfasdf"
     copyTextToClipboard(clipboardText)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == clipboardText
@@ -299,52 +292,54 @@ def test_clipboard_page_link(
 
 def test_clipboard_exited_page_link(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
 ) -> None:
     """The page link in the clipboard uses the page title as the comment."""
-    page_uid = test_page.getUid()
+    page_uid = single_wiki_page.getUid()
     clipboardText = f"page://{page_uid}"
     copyTextToClipboard(clipboardText)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == clipboardText
-    assert controller.comment == test_page.display_title
+    assert controller.comment == single_wiki_page.display_title
     assert (
-        controller.linkResult == f"[[{test_page.display_title} -> page://{page_uid}]]"
+        controller.linkResult
+        == f"[[{single_wiki_page.display_title} -> page://{page_uid}]]"
     )
 
 
 def test_clipboard_exited_page_alias_link(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
 ) -> None:
     """The page link in the clipboard uses the alias as the comment."""
-    test_page.alias = "A page with an alias"
-    page_uid = test_page.getUid()
+    single_wiki_page.alias = "A page with an alias"
+    page_uid = single_wiki_page.getUid()
     clipboardText = f"page://{page_uid}"
     copyTextToClipboard(clipboardText)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == clipboardText
-    assert controller.comment == test_page.display_title
+    assert controller.comment == single_wiki_page.display_title
     assert (
-        controller.linkResult == f"[[{test_page.display_title} -> page://{page_uid}]]"
+        controller.linkResult
+        == f"[[{single_wiki_page.display_title} -> page://{page_uid}]]"
     )
 
 
 def test_clipboard_anchor(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -353,7 +348,7 @@ def test_clipboard_anchor(
     clipboardText = "#anchor"
     copyTextToClipboard(clipboardText)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert controller.link == clipboardText
@@ -363,16 +358,16 @@ def test_clipboard_anchor(
 
 def test_attach(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     files: list[Path],
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
 ) -> None:
     """The attached files are listed in the dialog."""
-    Attachment(test_page).attach(files)
+    Attachment(single_wiki_page).attach(files)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert "accept.png" in dialog.linkText.GetItems()
@@ -382,7 +377,7 @@ def test_attach(
 
 def test_attach_subdir(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     files: list[Path],
     dialog: LinkDialog,
     config: WikiConfig,
@@ -391,12 +386,12 @@ def test_attach_subdir(
     """The attached files in a subdirectory are listed in the dialog."""
     subdir = "subdir 1/subdir 2"
 
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(files)
     attach.attach(files, subdir)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     dialog_files = [fname.replace("\\", "/") for fname in dialog.linkText.GetItems()]
@@ -411,7 +406,7 @@ def test_attach_subdir(
 
 def test_attach_hidden_subdir(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     files: list[Path],
     dialog: LinkDialog,
     config: WikiConfig,
@@ -420,11 +415,11 @@ def test_attach_hidden_subdir(
     """The hidden subdirectory is not listed in the dialog."""
     hidden_subdir = "__thumb"
 
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(files)
     attach.createSubdir(hidden_subdir)
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     controller.showDialog()
 
     assert hidden_subdir not in dialog.linkText.GetItems()
@@ -432,18 +427,18 @@ def test_attach_hidden_subdir(
 
 def test_selected_attach(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     files: list[Path],
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
 ) -> None:
     """The selected attachment is used as the link."""
-    Attachment(test_page).attach(files)
+    Attachment(single_wiki_page).attach(files)
     selectedString = "Attach:add.png"
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -456,18 +451,18 @@ def test_selected_attach(
 
 def test_selected_attach_single_quotes(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     files: list[Path],
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
 ) -> None:
     """The selected attachment with single quotes is used as the link."""
-    Attachment(test_page).attach(files)
+    Attachment(single_wiki_page).attach(files)
     selectedString = "Attach:'add.png'"
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -480,18 +475,18 @@ def test_selected_attach_single_quotes(
 
 def test_selected_attach_double_quotes(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     files: list[Path],
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
 ) -> None:
     """The selected attachment with double quotes is used as the link."""
-    Attachment(test_page).attach(files)
+    Attachment(single_wiki_page).attach(files)
     selectedString = 'Attach:"add.png"'
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -504,7 +499,7 @@ def test_selected_attach_double_quotes(
 
 def test_selected_attach_subdir_back_slash_single_quotes(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     files: list[Path],
     dialog: LinkDialog,
     config: WikiConfig,
@@ -513,14 +508,14 @@ def test_selected_attach_subdir_back_slash_single_quotes(
     """The selected attachment in a subdirectory with single quotes is used as the link."""
     subdir = "subdir 1/subdir 2"
 
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(files, subdir)
 
     selectedString = "Attach:'subdir 1\\subdir 2\\add.png'"
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -538,7 +533,7 @@ def test_selected_attach_subdir_back_slash_single_quotes(
 
 def test_selected_attach_subdir_back_slash_double_quotes(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     files: list[Path],
     dialog: LinkDialog,
     config: WikiConfig,
@@ -547,14 +542,14 @@ def test_selected_attach_subdir_back_slash_double_quotes(
     """The selected attachment in a subdirectory with double quotes is used as the link."""
     subdir = "subdir 1/subdir 2"
 
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(files, subdir)
 
     selectedString = 'Attach:"subdir 1\\subdir 2\\add.png"'
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -572,7 +567,7 @@ def test_selected_attach_subdir_back_slash_double_quotes(
 
 def test_selected_attach_subdir_forward_slash(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     files: list[Path],
     dialog: LinkDialog,
     config: WikiConfig,
@@ -581,14 +576,14 @@ def test_selected_attach_subdir_forward_slash(
     """The selected attachment in a subdirectory with forward slashes is used as the link."""
     subdir = "subdir 1/subdir 2"
 
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(files, subdir)
 
     selectedString = 'Attach:"subdir 1/subdir 2/add.png"'
 
     controller = WikiLinkDialogController(
-        application, test_page, dialog, selectedString
+        application, single_wiki_page, dialog, selectedString
     )
     controller.showDialog()
 
@@ -606,7 +601,7 @@ def test_selected_attach_subdir_forward_slash(
 
 def test_link_style_01(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -614,7 +609,7 @@ def test_link_style_01(
     """The link is created with the style 0 (comment -> link)."""
     config.linkStyleOptions.value = 0
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     dialog.link = "Ссылка"
     dialog.comment = "Коммент"
 
@@ -625,7 +620,7 @@ def test_link_style_01(
 
 def test_link_style_02(
     application: Application,
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     dialog: LinkDialog,
     config: WikiConfig,
     clipboard: None,
@@ -633,7 +628,7 @@ def test_link_style_02(
     """The link is created with the style 1 (link | comment)."""
     config.linkStyleOptions.value = 1
 
-    controller = WikiLinkDialogController(application, test_page, dialog, "")
+    controller = WikiLinkDialogController(application, single_wiki_page, dialog, "")
     dialog.link = "Ссылка"
     dialog.comment = "Коммент"
 

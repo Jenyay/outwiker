@@ -1,33 +1,26 @@
 """Tests for the variables dialog controller of the Snippets plugin."""
 
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 import pytest
 import wx
 
-from outwiker.api.core.tree import WikiPage, createNotesTree
+from outwiker.api.core.tree import WikiPage
 from outwiker.app.owapplication import OutWikerApplication
 from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture
 def test_page(
-    tmp_path: Path, ow_application: OutWikerApplication
+    single_wiki_page: WikiPage, ow_application: OutWikerApplication
 ) -> Iterator[WikiPage]:
     """Wiki page in the wiki opened in the application under test."""
     application = ow_application.application
-    wikipath = tmp_path / "wiki"
-    wikipath.mkdir()
-    wikiroot = createNotesTree(wikipath)
-    page = WikiPageFactory().create(wikiroot, "Страница 1", [])
+    application.wikiroot = single_wiki_page.root
 
-    application.wikiroot = wikiroot
-
-    yield page
+    yield single_wiki_page
 
     application.selectedPage = None
     application.wikiroot = None
@@ -47,9 +40,7 @@ def controller(
     dialog_controller.destroy()
 
 
-def test_empty(
-    application: Application, controller: Any, test_page: WikiPage
-) -> None:
+def test_empty(application: Application, controller: Any, test_page: WikiPage) -> None:
     """The empty template produces the empty result."""
     application.selectedPage = test_page
 
@@ -59,9 +50,7 @@ def test_empty(
     assert controller.GetResult() == ""
 
 
-def test_simple(
-    application: Application, controller: Any, test_page: WikiPage
-) -> None:
+def test_simple(application: Application, controller: Any, test_page: WikiPage) -> None:
     """The template without variables is returned unchanged."""
     application.selectedPage = test_page
 

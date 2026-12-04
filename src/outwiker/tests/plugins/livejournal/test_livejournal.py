@@ -1,402 +1,335 @@
-# -*- coding: utf-8 -*-
+"""Tests for the Livejournal plugin."""
 
-import unittest
+from collections.abc import Iterator
+from typing import Any
 
+import pytest
 import wx
 
+from outwiker.api.core.tree import WikiPage
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.core.style import Style
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
 from outwiker.gui.tester import Tester
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.wiki.parserfactory import ParserFactory
 
 
-class LivejournalPluginTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.__pluginname = "Livejournal"
+@pytest.fixture(scope="module")
+def user_controller_class(plugin_loader_gui: PluginsLoader) -> Any:
+    """Controller of the dialog inserting the (:ljuser:) command."""
+    from livejournal.dialogcontroller import UserDialogController
 
-        self.__createWiki()
-        self.testPage = self.wikiroot["Страница 1"]
+    return UserDialogController
 
-        dirlist = ["plugins/livejournal"]
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
+@pytest.fixture(scope="module")
+def community_controller_class(plugin_loader_gui: PluginsLoader) -> Any:
+    """Controller of the dialog inserting the (:ljcomm:) command."""
+    from livejournal.dialogcontroller import CommunityDialogController
 
-        from livejournal.ljconfig import LJConfig
+    return CommunityDialogController
 
-        LJConfig(self.application.config).users.value = []
-        LJConfig(self.application.config).communities.value = []
-        Tester.dialogTester.clear()
 
-    def __createWiki(self):
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
+@pytest.fixture
+def lj_config(
+    plugin_loader_gui: PluginsLoader, application: Application
+) -> Iterator[Any]:
+    """Livejournal config cleared before and after the test."""
+    from livejournal.ljconfig import LJConfig
 
-    def tearDown(self):
-        from livejournal.ljconfig import LJConfig
+    config = LJConfig(application.config)
 
-        LJConfig(self.application.config).users.value = []
-        LJConfig(self.application.config).communities.value = []
-        self.loader.clear()
-        Tester.dialogTester.clear()
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    def _clear() -> None:
+        config.users.value = []
+        config.communities.value = []
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
+    _clear()
+    Tester.dialogTester.clear()
 
-    def testUser1(self):
-        text = "бла-бла-бла (:ljuser  a_str:)"
+    yield config
 
-        self.testPage.content = text
+    _clear()
+    Tester.dialogTester.clear()
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
 
-        self.assertTrue("бла-бла-бла" in result)
-        self.assertTrue(
-            """<span class='ljuser ljuser-name_a_str' lj:user='a_str' style='white-space:nowrap'><a href='https://a-str.livejournal.com/profile'><img src='https://l-stat.livejournal.net/img/userinfo_v8.svg' alt='[info]' width='16' height='16' style='vertical-align: bottom; border: 0; padding-right: 1px;'/></a><a href='https://a-str.livejournal.com/' style='text-decoration-line:none;'><b style='color: #00a3d9;'>a_str</b></a></span>"""
-            in result
-        )
+@pytest.fixture
+def dialog(plugin_loader_gui: PluginsLoader, main_window: MainWindow) -> Iterator[Any]:
+    """Dialog for inserting the user or the community name."""
+    from livejournal.comboboxdialog import ComboBoxDialog
 
-    def testCommunity1(self):
-        text = "бла-бла-бла  (:ljcomm american_gangst:)"
+    dlg = ComboBoxDialog(main_window, "", "", wx.CB_DROPDOWN | wx.CB_SORT)
 
-        self.testPage.content = text
+    yield dlg
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    dlg.Destroy()
 
-        self.assertTrue("бла-бла-бла" in result)
-        self.assertTrue(
-            """<span class='ljuser ljuser-name_american_gangst' lj:user='american_gangst' style='white-space:nowrap'><a href='https://american-gangst.livejournal.com/profile'><img src='https://l-stat.livejournal.net/img/community.gif' alt='[info]' width='16' height='16' style='vertical-align: bottom; border: 0; padding-right: 1px;'/></a><a href='https://american-gangst.livejournal.com/' style='text-decoration-line:none;'><b style='color: #00a3d9;'>american_gangst</b></a></span>"""
-            in result
-        )
 
-    def testUserDialog_01(self):
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import UserDialogController
+@pytest.fixture
+def parser(
+    plugin_loader_gui: PluginsLoader,
+    application: Application,
+    single_wiki_page: WikiPage,
+) -> Any:
+    """Wiki parser with the commands of the plugin under test."""
+    return ParserFactory().make(single_wiki_page, application)
 
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
 
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
+def _insert_name(
+    controller_class: Any, dialog: Any, application: Application, initial: str
+) -> Any:
+    """Press OK in the dialog and return its controller."""
+    Tester.dialogTester.appendOk()
 
-        controller = UserDialogController(dlg, self.application, "")
-        controller.showDialog()
+    controller = controller_class(dialog, application, initial)
+    controller.showDialog()
 
-        valid_result = "(:ljuser :)"
+    return controller
 
-        self.assertEqual(controller.result, valid_result)
 
-    def testUserDialog_02(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import UserDialogController
+def test_plugin_load(plugin_loader_gui: PluginsLoader) -> None:
+    """The only plugin from the directory is loaded."""
+    assert len(plugin_loader_gui) == 1
 
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
 
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
+def test_user(parser: Any) -> None:
+    """The (:ljuser:) command produces the badge of the LiveJournal user."""
+    text = "бла-бла-бла (:ljuser  a_str:)"
 
-        controller = UserDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
+    result = parser.toHtml(text)
 
-        valid_result = "(:ljuser jenyay:)"
+    assert "бла-бла-бла" in result
+    assert (
+        "<span class='ljuser ljuser-name_a_str' lj:user='a_str' "
+        "style='white-space:nowrap'>"
+        "<a href='https://a-str.livejournal.com/profile'>"
+        "<img src='https://l-stat.livejournal.net/img/userinfo_v8.svg' "
+        "alt='[info]' width='16' height='16' "
+        "style='vertical-align: bottom; border: 0; padding-right: 1px;'/></a>"
+        "<a href='https://a-str.livejournal.com/' "
+        "style='text-decoration-line:none;'>"
+        "<b style='color: #00a3d9;'>a_str</b></a></span>"
+    ) in result
 
-        self.assertEqual(controller.result, valid_result)
-        self.assertEqual(LJConfig(self.application.config).users.value, ["jenyay"])
 
-    def testUserDialog_03(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import UserDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-
-        controller = UserDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller2 = UserDialogController(dlg, self.application, "jenyay")
-        controller2.showDialog()
-
-        self.assertEqual(LJConfig(self.application.config).users.value, ["jenyay"])
-
-    def testUserDialog_04(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import UserDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-
-        controller = UserDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller2 = UserDialogController(dlg, self.application, "jenyay_test")
-        controller2.showDialog()
-
-        self.assertEqual(
-            LJConfig(self.application.config).users.value, ["jenyay", "jenyay_test"]
-        )
-        self.assertEqual(LJConfig(self.application.config).communities.value, [""])
-
-    def testUserDialog_05(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import UserDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-        controller = UserDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller2 = UserDialogController(dlg, self.application, "jenyay_test")
-        controller2.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller3 = UserDialogController(dlg, self.application, "jenyay")
-        controller3.showDialog()
-
-        self.assertEqual(
-            LJConfig(self.application.config).users.value, ["jenyay", "jenyay_test"]
-        )
-        self.assertEqual(LJConfig(self.application.config).communities.value, [""])
-
-    def testUserDialog_06(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import UserDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-
-        LJConfig(self.application.config).users.value = ["jenyay", "jenyay_test"]
-
-        controller = UserDialogController(dlg, self.application, "")
-        controller.showDialog()
-
-        valid_result = "(:ljuser :)"
-
-        self.assertEqual(controller.result, valid_result)
-        self.assertEqual(dlg.GetStrings(), ["jenyay", "jenyay_test"])
-
-    def testUserDialog_07(self):
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import UserDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-        controller = UserDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller2 = UserDialogController(dlg, self.application, "jenyay_test")
-        controller2.showDialog()
-
-        dlg2 = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg2.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-        controller3 = UserDialogController(dlg2, self.application, "jenyay")
-        controller3.showDialog()
-
-        self.assertEqual(dlg2.GetStrings(), ["jenyay", "jenyay_test"])
-
-    def testCommDialog_01(self):
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import CommunityDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-
-        controller = CommunityDialogController(dlg, self.application, "")
-        controller.showDialog()
-
-        valid_result = "(:ljcomm :)"
-
-        self.assertEqual(controller.result, valid_result)
-
-    def testCommDialog_02(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import CommunityDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-
-        controller = CommunityDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
-
-        valid_result = "(:ljcomm jenyay:)"
-
-        self.assertEqual(controller.result, valid_result)
-        self.assertEqual(
-            LJConfig(self.application.config).communities.value, ["jenyay"]
-        )
-        self.assertEqual(LJConfig(self.application.config).users.value, [""])
-
-    def testCommDialog_03(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import CommunityDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-        controller = CommunityDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller2 = CommunityDialogController(dlg, self.application, "jenyay")
-        controller2.showDialog()
-
-        self.assertEqual(
-            LJConfig(self.application.config).communities.value, ["jenyay"]
-        )
-        self.assertEqual(LJConfig(self.application.config).users.value, [""])
-
-    def testCommDialog_04(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import CommunityDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-        controller = CommunityDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller2 = CommunityDialogController(dlg, self.application, "jenyay_test")
-        controller2.showDialog()
-
-        self.assertEqual(
-            LJConfig(self.application.config).communities.value,
-            ["jenyay", "jenyay_test"],
-        )
-        self.assertEqual(LJConfig(self.application.config).users.value, [""])
-
-    def testCommDialog_05(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import CommunityDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-        controller = CommunityDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller2 = CommunityDialogController(dlg, self.application, "jenyay_test")
-        controller2.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller3 = CommunityDialogController(dlg, self.application, "jenyay")
-        controller3.showDialog()
-
-        self.assertEqual(
-            LJConfig(self.application.config).communities.value,
-            ["jenyay", "jenyay_test"],
-        )
-        self.assertEqual(LJConfig(self.application.config).users.value, [""])
-
-    def testCommDialog_06(self):
-        from livejournal.ljconfig import LJConfig
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import CommunityDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-
-        LJConfig(self.application.config).communities.value = ["jenyay", "jenyay_test"]
-
-        controller = CommunityDialogController(dlg, self.application, "")
-        controller.showDialog()
-
-        valid_result = "(:ljcomm :)"
-
-        self.assertEqual(controller.result, valid_result)
-        self.assertEqual(dlg.GetStrings(), ["jenyay", "jenyay_test"])
-
-    def testCommDialog_07(self):
-        from livejournal.comboboxdialog import ComboBoxDialog
-        from livejournal.dialogcontroller import CommunityDialogController
-
-        dlg = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-        controller = CommunityDialogController(dlg, self.application, "jenyay")
-        controller.showDialog()
-
-        Tester.dialogTester.appendOk()
-        controller2 = CommunityDialogController(dlg, self.application, "jenyay_test")
-        controller2.showDialog()
-
-        dlg2 = ComboBoxDialog(
-            self.application.mainWindow, "", "", wx.CB_DROPDOWN | wx.CB_SORT
-        )
-
-        # dlg2.SetModalResult (wx.ID_OK)
-        Tester.dialogTester.appendOk()
-        controller3 = CommunityDialogController(dlg2, self.application, "jenyay")
-        controller3.showDialog()
-
-        self.assertEqual(dlg2.GetStrings(), ["jenyay", "jenyay_test"])
+def test_community(parser: Any) -> None:
+    """The (:ljcomm:) command produces the badge of the LiveJournal community."""
+    text = "бла-бла-бла  (:ljcomm american_gangst:)"
+
+    result = parser.toHtml(text)
+
+    assert "бла-бла-бла" in result
+    assert (
+        "<span class='ljuser ljuser-name_american_gangst' "
+        "lj:user='american_gangst' style='white-space:nowrap'>"
+        "<a href='https://american-gangst.livejournal.com/profile'>"
+        "<img src='https://l-stat.livejournal.net/img/community.gif' "
+        "alt='[info]' width='16' height='16' "
+        "style='vertical-align: bottom; border: 0; padding-right: 1px;'/></a>"
+        "<a href='https://american-gangst.livejournal.com/' "
+        "style='text-decoration-line:none;'>"
+        "<b style='color: #00a3d9;'>american_gangst</b></a></span>"
+    ) in result
+
+
+def test_user_dialog_01(
+    lj_config: Any,
+    dialog: Any,
+    user_controller_class: Any,
+    application: Application,
+) -> None:
+    """OK without the name produces the command with the empty name."""
+    controller = _insert_name(user_controller_class, dialog, application, "")
+
+    assert controller.result == "(:ljuser :)"
+
+
+def test_user_dialog_02(
+    lj_config: Any,
+    dialog: Any,
+    user_controller_class: Any,
+    application: Application,
+) -> None:
+    """The new user name is added to the command and to the config."""
+    controller = _insert_name(user_controller_class, dialog, application, "jenyay")
+
+    assert controller.result == "(:ljuser jenyay:)"
+    assert lj_config.users.value == ["jenyay"]
+
+
+def test_user_dialog_03(
+    lj_config: Any,
+    dialog: Any,
+    user_controller_class: Any,
+    application: Application,
+) -> None:
+    """The user name is not duplicated in the config."""
+    _insert_name(user_controller_class, dialog, application, "jenyay")
+    _insert_name(user_controller_class, dialog, application, "jenyay")
+
+    assert lj_config.users.value == ["jenyay"]
+
+
+def test_user_dialog_04(
+    lj_config: Any,
+    dialog: Any,
+    user_controller_class: Any,
+    application: Application,
+) -> None:
+    """The different user names are stored in the config."""
+    _insert_name(user_controller_class, dialog, application, "jenyay")
+    _insert_name(user_controller_class, dialog, application, "jenyay_test")
+
+    assert lj_config.users.value == ["jenyay", "jenyay_test"]
+    assert lj_config.communities.value == [""]
+
+
+def test_user_dialog_05(
+    lj_config: Any,
+    dialog: Any,
+    user_controller_class: Any,
+    application: Application,
+) -> None:
+    """The already stored user name is not added to the config again."""
+    _insert_name(user_controller_class, dialog, application, "jenyay")
+    _insert_name(user_controller_class, dialog, application, "jenyay_test")
+    _insert_name(user_controller_class, dialog, application, "jenyay")
+
+    assert lj_config.users.value == ["jenyay", "jenyay_test"]
+    assert lj_config.communities.value == [""]
+
+
+def test_user_dialog_06(
+    lj_config: Any,
+    dialog: Any,
+    user_controller_class: Any,
+    application: Application,
+) -> None:
+    """The stored user names are offered in the dialog combobox."""
+    lj_config.users.value = ["jenyay", "jenyay_test"]
+
+    controller = _insert_name(user_controller_class, dialog, application, "")
+
+    assert controller.result == "(:ljuser :)"
+    assert dialog.GetStrings() == ["jenyay", "jenyay_test"]
+
+
+def test_user_dialog_07(
+    lj_config: Any,
+    dialog: Any,
+    main_window: MainWindow,
+    user_controller_class: Any,
+    application: Application,
+) -> None:
+    """The user names inserted in one dialog are offered in a new dialog."""
+    from livejournal.comboboxdialog import ComboBoxDialog
+
+    _insert_name(user_controller_class, dialog, application, "jenyay")
+    _insert_name(user_controller_class, dialog, application, "jenyay_test")
+
+    with ComboBoxDialog(main_window, "", "", wx.CB_DROPDOWN | wx.CB_SORT) as new_dialog:
+        _insert_name(user_controller_class, new_dialog, application, "jenyay")
+
+        assert new_dialog.GetStrings() == ["jenyay", "jenyay_test"]
+
+
+def test_community_dialog_01(
+    lj_config: Any,
+    dialog: Any,
+    community_controller_class: Any,
+    application: Application,
+) -> None:
+    """OK without the name produces the command with the empty name."""
+    controller = _insert_name(community_controller_class, dialog, application, "")
+
+    assert controller.result == "(:ljcomm :)"
+
+
+def test_community_dialog_02(
+    lj_config: Any,
+    dialog: Any,
+    community_controller_class: Any,
+    application: Application,
+) -> None:
+    """The new community name is added to the command and to the config."""
+    controller = _insert_name(community_controller_class, dialog, application, "jenyay")
+
+    assert controller.result == "(:ljcomm jenyay:)"
+    assert lj_config.communities.value == ["jenyay"]
+    assert lj_config.users.value == [""]
+
+
+def test_community_dialog_03(
+    lj_config: Any,
+    dialog: Any,
+    community_controller_class: Any,
+    application: Application,
+) -> None:
+    """The community name is not duplicated in the config."""
+    _insert_name(community_controller_class, dialog, application, "jenyay")
+    _insert_name(community_controller_class, dialog, application, "jenyay")
+
+    assert lj_config.communities.value == ["jenyay"]
+    assert lj_config.users.value == [""]
+
+
+def test_community_dialog_04(
+    lj_config: Any,
+    dialog: Any,
+    community_controller_class: Any,
+    application: Application,
+) -> None:
+    """The different community names are stored in the config."""
+    _insert_name(community_controller_class, dialog, application, "jenyay")
+    _insert_name(community_controller_class, dialog, application, "jenyay_test")
+
+    assert lj_config.communities.value == ["jenyay", "jenyay_test"]
+    assert lj_config.users.value == [""]
+
+
+def test_community_dialog_05(
+    lj_config: Any,
+    dialog: Any,
+    community_controller_class: Any,
+    application: Application,
+) -> None:
+    """The already stored community name is not added to the config again."""
+    _insert_name(community_controller_class, dialog, application, "jenyay")
+    _insert_name(community_controller_class, dialog, application, "jenyay_test")
+    _insert_name(community_controller_class, dialog, application, "jenyay")
+
+    assert lj_config.communities.value == ["jenyay", "jenyay_test"]
+    assert lj_config.users.value == [""]
+
+
+def test_community_dialog_06(
+    lj_config: Any,
+    dialog: Any,
+    community_controller_class: Any,
+    application: Application,
+) -> None:
+    """The stored community names are offered in the dialog combobox."""
+    lj_config.communities.value = ["jenyay", "jenyay_test"]
+
+    controller = _insert_name(community_controller_class, dialog, application, "")
+
+    assert controller.result == "(:ljcomm :)"
+    assert dialog.GetStrings() == ["jenyay", "jenyay_test"]
+
+
+def test_community_dialog_07(
+    lj_config: Any,
+    dialog: Any,
+    main_window: MainWindow,
+    community_controller_class: Any,
+    application: Application,
+) -> None:
+    """The community names inserted in one dialog are offered in a new dialog."""
+    from livejournal.comboboxdialog import ComboBoxDialog
+
+    _insert_name(community_controller_class, dialog, application, "jenyay")
+    _insert_name(community_controller_class, dialog, application, "jenyay_test")
+
+    with ComboBoxDialog(main_window, "", "", wx.CB_DROPDOWN | wx.CB_SORT) as new_dialog:
+        _insert_name(community_controller_class, new_dialog, application, "jenyay")
+
+        assert new_dialog.GetStrings() == ["jenyay", "jenyay_test"]

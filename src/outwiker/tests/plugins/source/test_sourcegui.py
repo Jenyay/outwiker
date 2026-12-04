@@ -39,12 +39,12 @@ def dialog(plugin_loader: PluginsLoader, application: Application, main_window):
 
 
 @pytest.fixture
-def controller(config, dialog, wikipage):
+def controller(config, dialog, single_text_page):
     """Controller of the dialog for inserting the (:source:) command."""
     from source.insertdialogcontroller import InsertDialogController
 
     Tester.dialogTester.clear()
-    dialog_controller = InsertDialogController(wikipage, dialog, config)
+    dialog_controller = InsertDialogController(single_text_page, dialog, config)
 
     yield dialog_controller
 
@@ -346,11 +346,11 @@ def test_dialog_style_text(config, dialog, controller):
 
 
 def test_dialog_style_file(
-    config, dialog, controller, wikipage, samplefiles_path: Path
+    config, dialog, controller, single_text_page, samplefiles_path: Path
 ):
     sources_path = samplefiles_path / "sources"
-    Attachment(wikipage).attach([sources_path / "source_utf8.py"])
-    Attachment(wikipage).attach([sources_path / "source_cp1251.cs"])
+    Attachment(single_text_page).attach([sources_path / "source_utf8.py"])
+    Attachment(single_text_page).attach([sources_path / "source_cp1251.cs"])
 
     config.languageList.value = ["python", "cpp", "haskell"]
     config.defaultLanguage.value = "python"
@@ -374,11 +374,11 @@ def test_dialog_style_file(
 
 
 def test_dialog_style_file2(
-    config, dialog, controller, wikipage, samplefiles_path: Path
+    config, dialog, controller, single_text_page, samplefiles_path: Path
 ):
     sources_path = samplefiles_path / "sources"
-    Attachment(wikipage).attach([sources_path / "source_utf8.py"])
-    Attachment(wikipage).attach([sources_path / "source_cp1251.cs"])
+    Attachment(single_text_page).attach([sources_path / "source_utf8.py"])
+    Attachment(single_text_page).attach([sources_path / "source_cp1251.cs"])
 
     config.languageList.value = ["python", "cpp", "haskell"]
     config.defaultLanguage.value = "python"
@@ -593,9 +593,9 @@ def test_dialog_attach_list_empty(dialog, controller):
 
 
 def test_dialog_attach_list_single(
-    dialog, controller, wikipage, samplefiles_path: Path
+    dialog, controller, single_text_page, samplefiles_path: Path
 ):
-    attach = Attachment(wikipage)
+    attach = Attachment(single_text_page)
     attach.attach([samplefiles_path / "sources" / "source_utf8.py"])
 
     Tester.dialogTester.appendOk()
@@ -605,10 +605,10 @@ def test_dialog_attach_list_single(
 
 
 def test_dialog_attach_list_single_subdir(
-    dialog, controller, wikipage, samplefiles_path: Path
+    dialog, controller, single_text_page, samplefiles_path: Path
 ):
     subdir = "subdir"
-    attach = Attachment(wikipage)
+    attach = Attachment(single_text_page)
     attach.createSubdir(subdir)
     attach.attach([samplefiles_path / "sources" / "source_utf8.py"], subdir)
 
@@ -619,10 +619,10 @@ def test_dialog_attach_list_single_subdir(
 
 
 def test_dialog_attach_list_single_hidden_subdir(
-    dialog, controller, wikipage, samplefiles_path: Path
+    dialog, controller, single_text_page, samplefiles_path: Path
 ):
     subdir = "subdir"
-    attach = Attachment(wikipage)
+    attach = Attachment(single_text_page)
     attach.createSubdir(subdir)
     attach.createSubdir("__thumb")
     attach.attach([samplefiles_path / "sources" / "source_utf8.py"], subdir)

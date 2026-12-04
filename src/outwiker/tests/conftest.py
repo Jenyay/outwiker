@@ -18,6 +18,7 @@ from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.guiconfig import GeneralGuiConfig
 from outwiker.gui.tester import Tester
 from outwiker.pages.text.textpage import TextPageFactory
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture(scope="session")
@@ -27,9 +28,14 @@ def samplefiles_path() -> Path:
 
 
 @pytest.fixture
-def wikipage(tmp_path: Path) -> WikiPage:
-    """Wiki with a single text page."""
-    wikiroot = createNotesTree(tmp_path)
+def single_wiki_page(wikiroot: WikiDocument) -> WikiPage:
+    """Wiki page of the wiki with a single page."""
+    return WikiPageFactory().create(wikiroot, "Страница 1", [])
+
+
+@pytest.fixture
+def single_text_page(wikiroot: WikiDocument) -> WikiPage:
+    """Text page of the wiki with a single page."""
     return TextPageFactory().create(wikiroot, "Страница 1", [])
 
 
@@ -209,7 +215,7 @@ def tabs_controller(main_window: MainWindow) -> TabsController:
 
 @pytest.fixture
 def selected_page(
-    ow_application: OutWikerApplication, wikipage: WikiPage
+    ow_application: OutWikerApplication, single_text_page: WikiPage
 ) -> Iterator[WikiPage]:
     """
     Page opened and selected in the application under test.
@@ -221,10 +227,10 @@ def selected_page(
     assert application is not None
 
     Tester.dialogTester.clear()
-    application.wikiroot = wikipage.root
-    application.selectedPage = wikipage
+    application.wikiroot = single_text_page.root
+    application.selectedPage = single_text_page
 
-    yield wikipage
+    yield single_text_page
 
     application.selectedPage = None
     application.wikiroot = None

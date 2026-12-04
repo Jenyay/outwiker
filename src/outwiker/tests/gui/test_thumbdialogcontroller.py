@@ -1,286 +1,293 @@
-# -*- coding: utf-8 -*-
+"""Tests for the controller of the thumbnails dialog."""
 
-import os
-import unittest
+from collections.abc import Iterator
 from pathlib import Path
-from tempfile import mkdtemp
 
-from outwiker.api.core.tree import createNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.gui.tester import Tester
-from outwiker.pages.wiki.thumbdialogcontroller import ThumbDialogController
 from outwiker.pages.wiki.thumbdialog import ThumbDialog
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
-from outwiker.tests.utils import removeDir
+from outwiker.pages.wiki.thumbdialogcontroller import ThumbDialogController
 
 
-class ThumbDialogControllerTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-
-        self.wikiroot = createNotesTree(self.path)
+@pytest.fixture(autouse=True)
+def dialog_tester() -> Iterator[None]:
+    """Dialog tester without the planned results before and after the test."""
+    Tester.dialogTester.clear()
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        self.testPage = self.wikiroot["Страница 1"]
+    yield
 
-        filesPath = "testdata/samplefiles/"
-        self.files = [
-            "accept.png",
-            "add.png",
-            "first.jpg",
-            "image.jpeg",
-            "файл с пробелами.tmp",
-        ]
-        self.fullFilesPath = [os.path.join(filesPath, fname) for fname in self.files]
+    Tester.dialogTester.clear()
 
-    def tearDown(self):
-        self.destroyApplication()
-        removeDir(self.path)
 
-    def _mixin_select_file(self, dialog: ThumbDialog, fname: str):
-        dialog.SetSelectedFile(fname)
+@pytest.fixture
+def attached_page(single_wiki_page: WikiPage, samplefiles_path: Path) -> WikiPage:
+    """Page with the sample images and the non-image file attached."""
+    Attachment(single_wiki_page).attach(_sample_files(samplefiles_path))
+    return single_wiki_page
 
-    def _mixin_set_height(self, dialog: ThumbDialog, value: int):
-        dialog.scaleType = ThumbDialog.HEIGHT
-        dialog.scale = value
 
-    def _mixin_set_width(self, dialog: ThumbDialog, value: int):
-        dialog.scaleType = ThumbDialog.WIDTH
-        dialog.scale = value
+@pytest.fixture
+def attached_page_in_subdir(
+    single_wiki_page: WikiPage, samplefiles_path: Path
+) -> WikiPage:
+    """Page with the sample files attached into a nested subdirectory."""
+    subdir = Path("subdir 1", "subdir 2")
+    attach = Attachment(single_wiki_page)
+    attach.createSubdir(subdir)
+    attach.attach(_sample_files(samplefiles_path), subdir)
 
-    def _mixin_set_max_size(self, dialog: ThumbDialog, value: int):
-        dialog.scaleType = ThumbDialog.MAX_SIZE
-        dialog.scale = value
+    return single_wiki_page
 
-    def testEmpty(self):
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, ""
-        )
-        controller.showDialog()
 
-        self.assertEqual(controller.result, "")
+def _sample_files(samplefiles_path: Path) -> list[str]:
+    """Paths of the sample files used to test the attachments."""
+    names = [
+        "accept.png",
+        "add.png",
+        "first.jpg",
+        "image.jpeg",
+        "файл с пробелами.tmp",
+    ]
+    return [str(samplefiles_path / name) for name in names]
 
-    def testAttachList(self):
-        Tester.dialogTester.appendCancel()
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, ""
-        )
-        controller.showDialog()
 
-        self.assertTrue("accept.png" in controller.filesList)
-        self.assertTrue("add.png" in controller.filesList)
-        self.assertTrue("first.jpg" in controller.filesList)
-        self.assertTrue("image.jpeg" in controller.filesList)
-        self.assertFalse("файл с пробелами.tmp" in controller.filesList)
+def _select_file(dialog: ThumbDialog, fname: str) -> None:
+    dialog.SetSelectedFile(fname)
 
-    def testSelectedAttachNoQuotes(self):
-        selected_text = "Attach:accept.png"
 
-        Tester.dialogTester.appendOk()
+def _set_scale(dialog: ThumbDialog, scale_type: int, value: int) -> None:
+    dialog.scaleType = scale_type
+    dialog.scale = value
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
 
-        self.assertEqual(controller.selectedFile, "accept.png")
+def _show_dialog(
+    application: Application,
+    main_window: MainWindow,
+    page: WikiPage,
+    selected_text: str = "",
+) -> ThumbDialogController:
+    """Show the thumbnails dialog and return its controller."""
+    controller = ThumbDialogController(application, main_window, page, selected_text)
+    controller.showDialog()
 
-    def testSelectedAttachSingleQuotes(self):
-        selected_text = "Attach:'accept.png'"
+    return controller
 
-        Tester.dialogTester.appendOk()
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+def test_empty(
+    application: Application, main_window: MainWindow, single_wiki_page: WikiPage
+) -> None:
+    """The dialog is not shown for a page without attachments."""
+    controller = _show_dialog(application, main_window, single_wiki_page)
 
-        self.assertEqual(controller.selectedFile, "accept.png")
+    assert controller.result == ""
 
-    def testSelectedAttachDoubleQuotes(self):
-        selected_text = 'Attach:"accept.png"'
 
-        Tester.dialogTester.appendOk()
+def test_attach_list(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The dialog combobox contains the images only."""
+    Tester.dialogTester.appendCancel()
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    controller = _show_dialog(application, main_window, attached_page)
 
-        self.assertEqual(controller.selectedFile, "accept.png")
+    assert "accept.png" in controller.filesList
+    assert "add.png" in controller.filesList
+    assert "first.jpg" in controller.filesList
+    assert "image.jpeg" in controller.filesList
+    assert "файл с пробелами.tmp" not in controller.filesList
 
-    def testSelectedAttachSubdirForwardSlashesSingleQuotes(self):
-        subdir = Path("subdir 1", "subdir 2")
-        relative_path = "subdir 1/subdir 2/accept.png"
-        selected_text = "Attach:'{}'".format(relative_path)
 
-        Tester.dialogTester.appendOk()
+def test_selected_attach_no_quotes(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The selected Attach: link without quotes is recognized."""
+    selected_text = "Attach:accept.png"
+    Tester.dialogTester.appendOk()
 
-        attach = Attachment(self.testPage)
-        attach.createSubdir(subdir)
-        attach.attach(self.fullFilesPath, subdir)
+    controller = _show_dialog(application, main_window, attached_page, selected_text)
 
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    assert controller.selectedFile == "accept.png"
 
-        self.assertEqual(controller.selectedFile, relative_path)
 
-    def testSelectedAttachSubdirBackSlashesSingleQuotes(self):
-        subdir = Path("subdir 1", "subdir 2")
-        relative_path = "subdir 1\\subdir 2\\accept.png"
-        selected_text = "Attach:'{}'".format(relative_path)
+def test_selected_attach_single_quotes(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The selected Attach: link in the single quotes is recognized."""
+    selected_text = "Attach:'accept.png'"
+    Tester.dialogTester.appendOk()
 
-        Tester.dialogTester.appendOk()
+    controller = _show_dialog(application, main_window, attached_page, selected_text)
 
-        attach = Attachment(self.testPage)
-        attach.createSubdir(subdir)
-        attach.attach(self.fullFilesPath, subdir)
+    assert controller.selectedFile == "accept.png"
 
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
 
-        self.assertEqual(controller.selectedFile, relative_path.replace("\\", "/"))
+def test_selected_attach_double_quotes(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The selected Attach: link in the double quotes is recognized."""
+    selected_text = 'Attach:"accept.png"'
+    Tester.dialogTester.appendOk()
 
-    def testSelectedAttachSubdirForwardSlashesDoubleQuotes(self):
-        subdir = Path("subdir 1", "subdir 2")
-        relative_path = "subdir 1/subdir 2/accept.png"
-        selected_text = 'Attach:"{}"'.format(relative_path)
+    controller = _show_dialog(application, main_window, attached_page, selected_text)
 
-        Tester.dialogTester.appendOk()
+    assert controller.selectedFile == "accept.png"
 
-        attach = Attachment(self.testPage)
-        attach.createSubdir(subdir)
-        attach.attach(self.fullFilesPath, subdir)
 
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+def test_selected_attach_subdir_forward_slashes_single_quotes(
+    application: Application,
+    main_window: MainWindow,
+    attached_page_in_subdir: WikiPage,
+) -> None:
+    """The Attach: link to the subdirectory is recognized."""
+    relative_path = "subdir 1/subdir 2/accept.png"
+    selected_text = f"Attach:'{relative_path}'"
+    Tester.dialogTester.appendOk()
 
-        self.assertEqual(controller.selectedFile, relative_path)
+    controller = _show_dialog(
+        application, main_window, attached_page_in_subdir, selected_text
+    )
 
-    def testSelectedAttachSubdirBackSlashesDoubleQuotes(self):
-        subdir = Path("subdir 1", "subdir 2")
-        relative_path = "subdir 1\\subdir 2\\accept.png"
-        selected_text = 'Attach:"{}"'.format(relative_path)
+    assert controller.selectedFile == relative_path
 
-        Tester.dialogTester.appendOk()
 
-        attach = Attachment(self.testPage)
-        attach.createSubdir(subdir)
-        attach.attach(self.fullFilesPath, subdir)
+def test_selected_attach_subdir_back_slashes_single_quotes(
+    application: Application,
+    main_window: MainWindow,
+    attached_page_in_subdir: WikiPage,
+) -> None:
+    """The back slashes in the Attach: link are replaced with the forward ones."""
+    relative_path = "subdir 1\\subdir 2\\accept.png"
+    selected_text = f"Attach:'{relative_path}'"
+    Tester.dialogTester.appendOk()
 
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    controller = _show_dialog(
+        application, main_window, attached_page_in_subdir, selected_text
+    )
 
-        self.assertEqual(controller.selectedFile, relative_path.replace("\\", "/"))
+    assert controller.selectedFile == relative_path.replace("\\", "/")
 
-    def testSelectedAttach2(self):
-        selected_text = "бла-бла-бла"
 
-        Tester.dialogTester.appendCancel()
+def test_selected_attach_subdir_forward_slashes_double_quotes(
+    application: Application,
+    main_window: MainWindow,
+    attached_page_in_subdir: WikiPage,
+) -> None:
+    """The Attach: link in the double quotes to the subdirectory is recognized."""
+    relative_path = "subdir 1/subdir 2/accept.png"
+    selected_text = f'Attach:"{relative_path}"'
+    Tester.dialogTester.appendOk()
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    controller = _show_dialog(
+        application, main_window, attached_page_in_subdir, selected_text
+    )
 
-        self.assertEqual(controller.selectedFile, "")
+    assert controller.selectedFile == relative_path
 
-    def testSelectedAttach3(self):
-        selected_text = "Attach:accept-2.png"
 
-        Tester.dialogTester.appendCancel()
+def test_selected_attach_subdir_back_slashes_double_quotes(
+    application: Application,
+    main_window: MainWindow,
+    attached_page_in_subdir: WikiPage,
+) -> None:
+    """The back slashes in the quoted Attach: link are replaced."""
+    relative_path = "subdir 1\\subdir 2\\accept.png"
+    selected_text = f'Attach:"{relative_path}"'
+    Tester.dialogTester.appendOk()
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    controller = _show_dialog(
+        application, main_window, attached_page_in_subdir, selected_text
+    )
 
-        self.assertEqual(controller.selectedFile, "")
+    assert controller.selectedFile == relative_path.replace("\\", "/")
 
-    def testSelectedAttach4(self):
-        selected_text = "  Attach:accept.png   "
 
-        Tester.dialogTester.appendOk()
+def test_selected_attach_2(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The selected text that is not an Attach: link is ignored."""
+    selected_text = "бла-бла-бла"
+    Tester.dialogTester.appendCancel()
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    controller = _show_dialog(application, main_window, attached_page, selected_text)
 
-        self.assertEqual(controller.selectedFile, "accept.png")
+    assert controller.selectedFile == ""
 
-    def testResult1(self):
-        selected_text = ""
 
-        Tester.dialogTester.append(self._mixin_select_file, "accept.png")
-        Tester.dialogTester.appendOk()
+def test_selected_attach_3(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The Attach: link to the missing file is ignored."""
+    selected_text = "Attach:accept-2.png"
+    Tester.dialogTester.appendCancel()
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    controller = _show_dialog(application, main_window, attached_page, selected_text)
 
-        self.assertEqual(controller.result, "%thumb%Attach:accept.png%%")
+    assert controller.selectedFile == ""
 
-    def testResultWidth(self):
-        selected_text = ""
 
-        Tester.dialogTester.append(self._mixin_select_file, "accept.png")
-        Tester.dialogTester.append(self._mixin_set_width, 100)
-        Tester.dialogTester.appendOk()
+def test_selected_attach_4(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The white spaces around the selected Attach: link are stripped."""
+    selected_text = "  Attach:accept.png   "
+    Tester.dialogTester.appendOk()
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    controller = _show_dialog(application, main_window, attached_page, selected_text)
 
-        self.assertEqual(controller.result, "%thumb width=100%Attach:accept.png%%")
+    assert controller.selectedFile == "accept.png"
 
-    def testResultHeight(self):
-        selected_text = ""
 
-        Tester.dialogTester.append(self._mixin_select_file, "accept.png")
-        Tester.dialogTester.append(self._mixin_set_height, 100)
-        Tester.dialogTester.appendOk()
+def test_result_1(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The selected file produces the thumbnails command without the size."""
+    Tester.dialogTester.append(_select_file, "accept.png")
+    Tester.dialogTester.appendOk()
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    controller = _show_dialog(application, main_window, attached_page)
 
-        self.assertEqual(controller.result, "%thumb height=100%Attach:accept.png%%")
+    assert controller.result == "%thumb%Attach:accept.png%%"
 
-    def testResultMaxSize(self):
-        selected_text = ""
 
-        Tester.dialogTester.append(self._mixin_select_file, "accept.png")
-        Tester.dialogTester.append(self._mixin_set_max_size, 100)
-        Tester.dialogTester.appendOk()
+def test_result_width(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The width from the dialog is added to the thumbnails command."""
+    Tester.dialogTester.append(_select_file, "accept.png")
+    Tester.dialogTester.append(_set_scale, ThumbDialog.WIDTH, 100)
+    Tester.dialogTester.appendOk()
 
-        Attachment(self.testPage).attach(self.fullFilesPath)
-        controller = ThumbDialogController(
-            self.application, self.application.mainWindow, self.testPage, selected_text
-        )
-        controller.showDialog()
+    controller = _show_dialog(application, main_window, attached_page)
 
-        self.assertEqual(controller.result, "%thumb maxsize=100%Attach:accept.png%%")
+    assert controller.result == "%thumb width=100%Attach:accept.png%%"
+
+
+def test_result_height(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The height from the dialog is added to the thumbnails command."""
+    Tester.dialogTester.append(_select_file, "accept.png")
+    Tester.dialogTester.append(_set_scale, ThumbDialog.HEIGHT, 100)
+    Tester.dialogTester.appendOk()
+
+    controller = _show_dialog(application, main_window, attached_page)
+
+    assert controller.result == "%thumb height=100%Attach:accept.png%%"
+
+
+def test_result_max_size(
+    application: Application, main_window: MainWindow, attached_page: WikiPage
+) -> None:
+    """The max size from the dialog is added to the thumbnails command."""
+    Tester.dialogTester.append(_select_file, "accept.png")
+    Tester.dialogTester.append(_set_scale, ThumbDialog.MAX_SIZE, 100)
+    Tester.dialogTester.appendOk()
+
+    controller = _show_dialog(application, main_window, attached_page)
+
+    assert controller.result == "%thumb maxsize=100%Attach:accept.png%%"

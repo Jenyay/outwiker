@@ -5,36 +5,22 @@ from pathlib import Path
 
 import pytest
 
-from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.attachment import Attachment
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-
-
-@pytest.fixture
-def wikiroot_with_pages(wikiroot: WikiDocument) -> WikiDocument:
-    """Wiki with the page with the attachments used by the tests."""
-    WikiPageFactory().create(wikiroot, "Страница 1", [])
-    return wikiroot
-
-
-@pytest.fixture
-def test_page(wikiroot_with_pages: WikiDocument) -> WikiPage:
-    """Wiki page with the attachments used by the tests."""
-    return wikiroot_with_pages["Страница 1"]
 
 
 @pytest.fixture
 def parser(
-    test_page: WikiPage,
+    single_wiki_page: WikiPage,
     application,
     plugin_loader: PluginsLoader,
 ) -> Parser:
     """Wiki parser with the commands added by the Thumb Gallery plugin."""
     factory = ParserFactory()
-    return factory.make(test_page, application)
+    return factory.make(single_wiki_page, application)
 
 
 def test_plugin_load(plugin_loader: PluginsLoader):
@@ -51,14 +37,14 @@ def test_content_parse_empty(parser):
     assert "<table" not in result
 
 
-def test_attach_full1(test_page, parser, samplefiles_path):
+def test_attach_full1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
     бла-бла-бла"""
 
     files = ["first.jpg"]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -66,40 +52,18 @@ def test_attach_full1(test_page, parser, samplefiles_path):
     assert "__thumb" in result
     assert "_first.jpg" in result
 
-    assert os.path.exists(os.path.join(test_page.path, "__attach", "__thumb"))
+    assert os.path.exists(os.path.join(single_wiki_page.path, "__attach", "__thumb"))
     assert "<table" not in result
 
 
-def test_attach_thumbgallery_full2(test_page, parser, samplefiles_path):
+def test_attach_thumbgallery_full2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
     бла-бла-бла"""
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
-
-    result = parser.toHtml(text)
-
-    assert '<a href="__attach/first.jpg">' in result
-    assert "__thumb" in result
-    assert "_first.jpg" in result
-
-    assert '<a href="__attach/image_01.JPG">' in result
-    assert "_image_01.JPG" in result
-
-    assert "html.txt" not in result
-    assert "<table" not in result
-
-
-def test_attach_gallery_full2(test_page, parser, samplefiles_path):
-    text = """Бла-бла-бла
-    (:thumbgallery:)
-    бла-бла-бла"""
-
-    files = ["first.jpg", "image_01.JPG", "html.txt"]
-    fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -114,7 +78,29 @@ def test_attach_gallery_full2(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_empty1(test_page, parser, samplefiles_path):
+def test_attach_gallery_full2(single_wiki_page, parser, samplefiles_path):
+    text = """Бла-бла-бла
+    (:thumbgallery:)
+    бла-бла-бла"""
+
+    files = ["first.jpg", "image_01.JPG", "html.txt"]
+    fullpath = [samplefiles_path / fname for fname in files]
+    Attachment(single_wiki_page).attach(fullpath)
+
+    result = parser.toHtml(text)
+
+    assert '<a href="__attach/first.jpg">' in result
+    assert "__thumb" in result
+    assert "_first.jpg" in result
+
+    assert '<a href="__attach/image_01.JPG">' in result
+    assert "_image_01.JPG" in result
+
+    assert "html.txt" not in result
+    assert "<table" not in result
+
+
+def test_attach_empty1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
     (:thumbgalleryend:)
@@ -122,7 +108,7 @@ def test_attach_empty1(test_page, parser, samplefiles_path):
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -137,7 +123,7 @@ def test_attach_empty1(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery_empty1(test_page, parser, samplefiles_path):
+def test_attach_gallery_empty1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
     (:thumbgalleryend:)
@@ -145,7 +131,7 @@ def test_attach_gallery_empty1(test_page, parser, samplefiles_path):
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -160,7 +146,7 @@ def test_attach_gallery_empty1(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list1(test_page, parser, samplefiles_path):
+def test_attach_list1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
         first.jpg
@@ -176,7 +162,7 @@ def test_attach_list1(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -194,7 +180,7 @@ def test_attach_list1(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list2(test_page, parser, samplefiles_path):
+def test_attach_list2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:first.jpg
@@ -210,7 +196,7 @@ def test_attach_list2(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -228,7 +214,7 @@ def test_attach_list2(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery_list2(test_page, parser, samplefiles_path):
+def test_attach_gallery_list2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:first.jpg
@@ -244,7 +230,7 @@ def test_attach_gallery_list2(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -262,46 +248,7 @@ def test_attach_gallery_list2(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list3(test_page, parser, samplefiles_path):
-    text = """Бла-бла-бла
-    (:thumbgallery:)
-
-        Attach:first.jpg
-
-
-        Attach:particle_01.PNG
-
-
-    (:thumbgalleryend:)
-    бла-бла-бла"""
-
-    files = [
-        "first.jpg",
-        "image_01.JPG",
-        "particle_01.PNG",
-        "image.png",
-        "html.txt",
-    ]
-    fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
-
-    result = parser.toHtml(text)
-
-    assert '<a href="__attach/first.jpg">' in result
-    assert "_first.jpg" in result
-    assert "__thumb" in result
-
-    assert '<a href="__attach/particle_01.PNG">' in result
-    assert "_particle_01.PNG" in result
-
-    assert '<a href="__attach/image_01.JPG">' not in result
-    assert "_image_01.JPG" not in result
-
-    assert "html.txt" not in result
-    assert "<table" not in result
-
-
-def test_attach_gallery3(test_page, parser, samplefiles_path):
+def test_attach_list3(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
 
@@ -322,7 +269,7 @@ def test_attach_gallery3(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -340,7 +287,46 @@ def test_attach_gallery3(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list4_single_quotes(test_page, parser, samplefiles_path):
+def test_attach_gallery3(single_wiki_page, parser, samplefiles_path):
+    text = """Бла-бла-бла
+    (:thumbgallery:)
+
+        Attach:first.jpg
+
+
+        Attach:particle_01.PNG
+
+
+    (:thumbgalleryend:)
+    бла-бла-бла"""
+
+    files = [
+        "first.jpg",
+        "image_01.JPG",
+        "particle_01.PNG",
+        "image.png",
+        "html.txt",
+    ]
+    fullpath = [samplefiles_path / fname for fname in files]
+    Attachment(single_wiki_page).attach(fullpath)
+
+    result = parser.toHtml(text)
+
+    assert '<a href="__attach/first.jpg">' in result
+    assert "_first.jpg" in result
+    assert "__thumb" in result
+
+    assert '<a href="__attach/particle_01.PNG">' in result
+    assert "_particle_01.PNG" in result
+
+    assert '<a href="__attach/image_01.JPG">' not in result
+    assert "_image_01.JPG" not in result
+
+    assert "html.txt" not in result
+    assert "<table" not in result
+
+
+def test_attach_list4_single_quotes(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:'first.jpg'
@@ -356,7 +342,7 @@ def test_attach_list4_single_quotes(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -374,7 +360,7 @@ def test_attach_list4_single_quotes(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery4_single_quotes(test_page, parser, samplefiles_path):
+def test_attach_gallery4_single_quotes(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:'first.jpg'
@@ -390,7 +376,7 @@ def test_attach_gallery4_single_quotes(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -408,7 +394,7 @@ def test_attach_gallery4_single_quotes(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list5_double_quotes(test_page, parser, samplefiles_path):
+def test_attach_list5_double_quotes(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:"first.jpg"
@@ -424,7 +410,7 @@ def test_attach_list5_double_quotes(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -442,7 +428,7 @@ def test_attach_list5_double_quotes(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery5_double_quotes(test_page, parser, samplefiles_path):
+def test_attach_gallery5_double_quotes(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:"first.jpg"
@@ -458,7 +444,7 @@ def test_attach_gallery5_double_quotes(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -476,7 +462,7 @@ def test_attach_gallery5_double_quotes(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery_spaces1(test_page, parser, samplefiles_path):
+def test_attach_gallery_spaces1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
 
@@ -498,7 +484,7 @@ def test_attach_gallery_spaces1(test_page, parser, samplefiles_path):
         "картинка с пробелами.png",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -516,7 +502,7 @@ def test_attach_gallery_spaces1(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery_spaces2(test_page, parser, samplefiles_path):
+def test_attach_gallery_spaces2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
 
@@ -538,7 +524,7 @@ def test_attach_gallery_spaces2(test_page, parser, samplefiles_path):
         "картинка с пробелами.png",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -556,7 +542,7 @@ def test_attach_gallery_spaces2(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery_size1(test_page, parser, samplefiles_path):
+def test_attach_gallery_size1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery maxsize=100:)
 
@@ -578,7 +564,7 @@ def test_attach_gallery_size1(test_page, parser, samplefiles_path):
         "картинка с пробелами.png",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -599,7 +585,7 @@ def test_attach_gallery_size1(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery_size2(test_page, parser, samplefiles_path):
+def test_attach_gallery_size2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery px=100:)
 
@@ -620,7 +606,7 @@ def test_attach_gallery_size2(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -638,7 +624,7 @@ def test_attach_gallery_size2(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list_size1(test_page, parser, samplefiles_path):
+def test_attach_list_size1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery maxsize=100:)
 
@@ -659,7 +645,7 @@ def test_attach_list_size1(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -677,7 +663,7 @@ def test_attach_list_size1(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list_size2(test_page, parser, samplefiles_path):
+def test_attach_list_size2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery px=100:)
 
@@ -698,7 +684,7 @@ def test_attach_list_size2(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -716,7 +702,7 @@ def test_attach_list_size2(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list_comments1(test_page, parser, samplefiles_path):
+def test_attach_list_comments1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery px=100:)
 
@@ -737,7 +723,7 @@ def test_attach_list_comments1(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -755,7 +741,7 @@ def test_attach_list_comments1(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list_comments2(test_page, parser, samplefiles_path):
+def test_attach_list_comments2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:first.jpg    | Первый
@@ -771,7 +757,7 @@ def test_attach_list_comments2(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -785,7 +771,9 @@ def test_attach_list_comments2(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list_comments3_single_quotes(test_page, parser, samplefiles_path):
+def test_attach_list_comments3_single_quotes(
+    single_wiki_page, parser, samplefiles_path
+):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:'first.jpg'    | Первый
@@ -801,7 +789,7 @@ def test_attach_list_comments3_single_quotes(test_page, parser, samplefiles_path
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -815,7 +803,9 @@ def test_attach_list_comments3_single_quotes(test_page, parser, samplefiles_path
     assert "<table" not in result
 
 
-def test_attach_list_comments3_double_quotes(test_page, parser, samplefiles_path):
+def test_attach_list_comments3_double_quotes(
+    single_wiki_page, parser, samplefiles_path
+):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:"first.jpg"    | Первый
@@ -831,7 +821,7 @@ def test_attach_list_comments3_double_quotes(test_page, parser, samplefiles_path
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -845,7 +835,7 @@ def test_attach_list_comments3_double_quotes(test_page, parser, samplefiles_path
     assert "<table" not in result
 
 
-def test_table1(test_page, parser, samplefiles_path):
+def test_table1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery cols=2:)
     бла-бла-бла"""
@@ -858,7 +848,7 @@ def test_table1(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -876,7 +866,7 @@ def test_table1(test_page, parser, samplefiles_path):
     assert len(result.split("<tr")) == 2 + 1
 
 
-def test_table2(test_page, parser, samplefiles_path):
+def test_table2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery cols=1:)
     бла-бла-бла"""
@@ -889,7 +879,7 @@ def test_table2(test_page, parser, samplefiles_path):
         "html.txt",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -907,14 +897,14 @@ def test_table2(test_page, parser, samplefiles_path):
     assert len(result.split("<tr")) == 4 + 1
 
 
-def test_invalid_cols1(test_page, parser, samplefiles_path):
+def test_invalid_cols1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery cols:)
     бла-бла-бла"""
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -929,14 +919,14 @@ def test_invalid_cols1(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_invalid_cols2(test_page, parser, samplefiles_path):
+def test_invalid_cols2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery cols=:)
     бла-бла-бла"""
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -951,14 +941,14 @@ def test_invalid_cols2(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_invalid_cols3(test_page, parser, samplefiles_path):
+def test_invalid_cols3(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery cols=abyrvalg:)
     бла-бла-бла"""
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
 
@@ -973,14 +963,14 @@ def test_invalid_cols3(test_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_invalid_thumb_size_stream(test_page, parser, samplefiles_path):
+def test_invalid_thumb_size_stream(single_wiki_page, parser, samplefiles_path):
     text = """Абырвалг
     (:thumbgallery px=abyrvalg:)
     бла-бла-бла"""
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
     assert "бла-бла-бла" in result
@@ -993,14 +983,14 @@ def test_invalid_thumb_size_stream(test_page, parser, samplefiles_path):
     assert "_image_01.JPG" in result
 
 
-def test_invalid_thumb_size_table(test_page, parser, samplefiles_path):
+def test_invalid_thumb_size_table(single_wiki_page, parser, samplefiles_path):
     text = """Абырвалг
     (:thumbgallery px=abyrvalg сщды=3:)
     бла-бла-бла"""
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
     fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(test_page).attach(fullpath)
+    Attachment(single_wiki_page).attach(fullpath)
 
     result = parser.toHtml(text)
     assert "бла-бла-бла" in result
@@ -1013,7 +1003,7 @@ def test_invalid_thumb_size_table(test_page, parser, samplefiles_path):
     assert "_image_01.JPG" in result
 
 
-def test_subdir_forwardslash(test_page, parser, samplefiles_path):
+def test_subdir_forwardslash(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir"
 
     text = """Бла-бла-бла
@@ -1028,7 +1018,7 @@ def test_subdir_forwardslash(test_page, parser, samplefiles_path):
         "particle_01.PNG",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir)
 
@@ -1044,7 +1034,7 @@ def test_subdir_forwardslash(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb", subdir).exists()
 
 
-def test_subdir_forwardslash_comment(test_page, parser, samplefiles_path):
+def test_subdir_forwardslash_comment(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir"
 
     text = """Бла-бла-бла
@@ -1059,7 +1049,7 @@ def test_subdir_forwardslash_comment(test_page, parser, samplefiles_path):
         "particle_01.PNG",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir)
 
@@ -1075,7 +1065,7 @@ def test_subdir_forwardslash_comment(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb", subdir).exists()
 
 
-def test_subdir_backslash(test_page, parser, samplefiles_path):
+def test_subdir_backslash(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir"
 
     text = """Бла-бла-бла
@@ -1090,7 +1080,7 @@ def test_subdir_backslash(test_page, parser, samplefiles_path):
         "particle_01.PNG",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir)
 
@@ -1106,7 +1096,9 @@ def test_subdir_backslash(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb", subdir).exists()
 
 
-def test_subdir_attach_backslash_single_quotes(test_page, parser, samplefiles_path):
+def test_subdir_attach_backslash_single_quotes(
+    single_wiki_page, parser, samplefiles_path
+):
     subdir = "subdir"
 
     text = """Бла-бла-бла
@@ -1121,7 +1113,7 @@ def test_subdir_attach_backslash_single_quotes(test_page, parser, samplefiles_pa
         "particle_01.PNG",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir)
 
@@ -1137,7 +1129,9 @@ def test_subdir_attach_backslash_single_quotes(test_page, parser, samplefiles_pa
     assert Path(attach.getAttachPath(), "__thumb", subdir).exists()
 
 
-def test_subdir_attach_backslash_double_quotes(test_page, parser, samplefiles_path):
+def test_subdir_attach_backslash_double_quotes(
+    single_wiki_page, parser, samplefiles_path
+):
     subdir = "subdir"
 
     text = """Бла-бла-бла
@@ -1152,7 +1146,7 @@ def test_subdir_attach_backslash_double_quotes(test_page, parser, samplefiles_pa
         "particle_01.PNG",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir)
 
@@ -1169,7 +1163,7 @@ def test_subdir_attach_backslash_double_quotes(test_page, parser, samplefiles_pa
 
 
 def test_subdir_attach_forwardslash_single_quotes_comment(
-    test_page, parser, samplefiles_path
+    single_wiki_page, parser, samplefiles_path
 ):
     subdir = "subdir"
 
@@ -1185,7 +1179,7 @@ def test_subdir_attach_forwardslash_single_quotes_comment(
         "particle_01.PNG",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir)
 
@@ -1201,7 +1195,9 @@ def test_subdir_attach_forwardslash_single_quotes_comment(
     assert Path(attach.getAttachPath(), "__thumb", subdir).exists()
 
 
-def test_subdir_attach_forwardslash_single_quotes(test_page, parser, samplefiles_path):
+def test_subdir_attach_forwardslash_single_quotes(
+    single_wiki_page, parser, samplefiles_path
+):
     subdir = "subdir"
 
     text = """Бла-бла-бла
@@ -1216,7 +1212,7 @@ def test_subdir_attach_forwardslash_single_quotes(test_page, parser, samplefiles
         "particle_01.PNG",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir)
 
@@ -1232,7 +1228,9 @@ def test_subdir_attach_forwardslash_single_quotes(test_page, parser, samplefiles
     assert Path(attach.getAttachPath(), "__thumb", subdir).exists()
 
 
-def test_subdir_attach_forwardslash_double_quotes(test_page, parser, samplefiles_path):
+def test_subdir_attach_forwardslash_double_quotes(
+    single_wiki_page, parser, samplefiles_path
+):
     subdir = "subdir"
 
     text = """Бла-бла-бла
@@ -1247,7 +1245,7 @@ def test_subdir_attach_forwardslash_double_quotes(test_page, parser, samplefiles
         "particle_01.PNG",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir)
 
@@ -1264,7 +1262,7 @@ def test_subdir_attach_forwardslash_double_quotes(test_page, parser, samplefiles
 
 
 def test_subdir_attach_forwardslash_double_quotes_comments(
-    test_page, parser, samplefiles_path
+    single_wiki_page, parser, samplefiles_path
 ):
     subdir = "subdir"
 
@@ -1280,7 +1278,7 @@ def test_subdir_attach_forwardslash_double_quotes_comments(
         "particle_01.PNG",
     ]
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir)
 
@@ -1296,7 +1294,7 @@ def test_subdir_attach_forwardslash_double_quotes_comments(
     assert Path(attach.getAttachPath(), "__thumb", subdir).exists()
 
 
-def test_mask_all_root_single_star(test_page, parser, samplefiles_path):
+def test_mask_all_root_single_star(single_wiki_page, parser, samplefiles_path):
     files = [
         "first.jpg",
         "particle_01.PNG",
@@ -1304,7 +1302,7 @@ def test_mask_all_root_single_star(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1326,7 +1324,7 @@ def test_mask_all_root_single_star(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_all_root_single_star_attach(test_page, parser, samplefiles_path):
+def test_mask_all_root_single_star_attach(single_wiki_page, parser, samplefiles_path):
     files = [
         "first.jpg",
         "particle_01.PNG",
@@ -1334,7 +1332,7 @@ def test_mask_all_root_single_star_attach(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1357,7 +1355,7 @@ def test_mask_all_root_single_star_attach(test_page, parser, samplefiles_path):
 
 
 def test_mask_all_root_single_star_attach_single_quotes(
-    test_page, parser, samplefiles_path
+    single_wiki_page, parser, samplefiles_path
 ):
     files = [
         "first.jpg",
@@ -1366,7 +1364,7 @@ def test_mask_all_root_single_star_attach_single_quotes(
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1389,7 +1387,7 @@ def test_mask_all_root_single_star_attach_single_quotes(
 
 
 def test_mask_all_root_single_star_attach_double_quotes(
-    test_page, parser, samplefiles_path
+    single_wiki_page, parser, samplefiles_path
 ):
     files = [
         "first.jpg",
@@ -1398,7 +1396,7 @@ def test_mask_all_root_single_star_attach_double_quotes(
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1420,7 +1418,7 @@ def test_mask_all_root_single_star_attach_double_quotes(
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_all_root_double_star(test_page, parser, samplefiles_path):
+def test_mask_all_root_double_star(single_wiki_page, parser, samplefiles_path):
     files = [
         "first.jpg",
         "particle_01.PNG",
@@ -1428,7 +1426,7 @@ def test_mask_all_root_double_star(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1450,7 +1448,7 @@ def test_mask_all_root_double_star(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_all_root_double_star_attach(test_page, parser, samplefiles_path):
+def test_mask_all_root_double_star_attach(single_wiki_page, parser, samplefiles_path):
     files = [
         "first.jpg",
         "particle_01.PNG",
@@ -1458,7 +1456,7 @@ def test_mask_all_root_double_star_attach(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1480,7 +1478,7 @@ def test_mask_all_root_double_star_attach(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_root(test_page, parser, samplefiles_path):
+def test_mask_root(single_wiki_page, parser, samplefiles_path):
     files = [
         "image.png",
         "image_1.png",
@@ -1489,7 +1487,7 @@ def test_mask_root(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1507,7 +1505,7 @@ def test_mask_root(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_root_attach(test_page, parser, samplefiles_path):
+def test_mask_root_attach(single_wiki_page, parser, samplefiles_path):
     files = [
         "image.png",
         "image_1.png",
@@ -1516,7 +1514,7 @@ def test_mask_root_attach(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1534,7 +1532,7 @@ def test_mask_root_attach(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_root_attach_single_quotes(test_page, parser, samplefiles_path):
+def test_mask_root_attach_single_quotes(single_wiki_page, parser, samplefiles_path):
     files = [
         "image.png",
         "image_1.png",
@@ -1543,7 +1541,7 @@ def test_mask_root_attach_single_quotes(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1561,7 +1559,7 @@ def test_mask_root_attach_single_quotes(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_root_attach_double_quotes(test_page, parser, samplefiles_path):
+def test_mask_root_attach_double_quotes(single_wiki_page, parser, samplefiles_path):
     files = [
         "image.png",
         "image_1.png",
@@ -1570,7 +1568,7 @@ def test_mask_root_attach_double_quotes(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1588,7 +1586,7 @@ def test_mask_root_attach_double_quotes(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_subdir(test_page, parser, samplefiles_path):
+def test_mask_subdir(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir"
     files = [
         "image.png",
@@ -1598,7 +1596,7 @@ def test_mask_subdir(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir=subdir)
     text = """
@@ -1617,7 +1615,7 @@ def test_mask_subdir(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_subdir_attach(test_page, parser, samplefiles_path):
+def test_mask_subdir_attach(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir"
     files = [
         "image.png",
@@ -1627,7 +1625,7 @@ def test_mask_subdir_attach(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir=subdir)
     text = """
@@ -1646,7 +1644,7 @@ def test_mask_subdir_attach(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_subdir_all(test_page, parser, samplefiles_path):
+def test_mask_subdir_all(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir"
     files = [
         "image.png",
@@ -1656,7 +1654,7 @@ def test_mask_subdir_all(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir=subdir)
     text = """
@@ -1675,7 +1673,7 @@ def test_mask_subdir_all(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_subdir_all_attach(test_page, parser, samplefiles_path):
+def test_mask_subdir_all_attach(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir"
     files = [
         "image.png",
@@ -1685,7 +1683,7 @@ def test_mask_subdir_all_attach(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir=subdir)
     text = """
@@ -1704,7 +1702,7 @@ def test_mask_subdir_all_attach(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_subsubdir(test_page, parser, samplefiles_path):
+def test_mask_subsubdir(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir1/subdir2/"
     files = [
         "image.png",
@@ -1714,7 +1712,7 @@ def test_mask_subsubdir(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir=subdir)
     text = """
@@ -1733,7 +1731,7 @@ def test_mask_subsubdir(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_subsubdir_attach(test_page, parser, samplefiles_path):
+def test_mask_subsubdir_attach(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir1/subdir2/"
     files = [
         "image.png",
@@ -1743,7 +1741,7 @@ def test_mask_subsubdir_attach(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir=subdir)
     text = """
@@ -1762,7 +1760,7 @@ def test_mask_subsubdir_attach(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_subsubdir_skip_hidden_dirs(test_page, parser, samplefiles_path):
+def test_mask_subsubdir_skip_hidden_dirs(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir1/subdir2/"
     subdir_hidden = "__hidden"
 
@@ -1777,7 +1775,7 @@ def test_mask_subsubdir_skip_hidden_dirs(test_page, parser, samplefiles_path):
     files_hidden = ["add.png"]
     fullpath_hidden = [samplefiles_path / fname for fname in files_hidden]
 
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.createSubdir(subdir_hidden)
 
@@ -1803,13 +1801,13 @@ def test_mask_subsubdir_skip_hidden_dirs(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), subdir_hidden, files_hidden[0]).exists()
 
 
-def test_not_hidden_files(test_page, parser, samplefiles_path):
+def test_not_hidden_files(single_wiki_page, parser, samplefiles_path):
     files = [
         "__image.png",
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.attach(fullpath)
     text = """
     (:thumbgallery:)
@@ -1824,7 +1822,7 @@ def test_not_hidden_files(test_page, parser, samplefiles_path):
     assert Path(attach.getAttachPath(), "__thumb").exists()
 
 
-def test_mask_with_comments(test_page, parser, samplefiles_path):
+def test_mask_with_comments(single_wiki_page, parser, samplefiles_path):
     subdir = "subdir"
     files = [
         "image.png",
@@ -1834,7 +1832,7 @@ def test_mask_with_comments(test_page, parser, samplefiles_path):
     ]
 
     fullpath = [samplefiles_path / fname for fname in files]
-    attach = Attachment(test_page)
+    attach = Attachment(single_wiki_page)
     attach.createSubdir(subdir)
     attach.attach(fullpath, subdir=subdir)
     text = """

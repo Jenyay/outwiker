@@ -7,9 +7,8 @@ from typing import Any
 import pytest
 
 from outwiker.api.core.attachment import Attachment
-from outwiker.api.core.tree import WikiPage, createNotesTree
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture(scope="module")
@@ -21,20 +20,13 @@ def graph_builder(plugin_loader: PluginsLoader) -> Any:
 
 
 @pytest.fixture
-def page(tmp_path: Path) -> WikiPage:
-    """Wiki page the graphs are built for."""
-    wikiroot = createNotesTree(tmp_path / "wiki")
-    return WikiPageFactory().create(wikiroot, "Страница 1", [])
-
-
-@pytest.fixture
-def attach_data(page: WikiPage, tmp_path: Path) -> Callable[[str], str]:
+def attach_data(single_wiki_page: WikiPage, tmp_path: Path) -> Callable[[str], str]:
     """Factory attaching a file with the given content to the page."""
 
     def _attach(data: str, name: str = "data.txt") -> str:
         path = tmp_path / name
         path.write_text(data, encoding="utf-8")
-        Attachment(page).attach([str(path)])
+        Attachment(single_wiki_page).attach([str(path)])
         return name
 
     return _attach
@@ -221,7 +213,7 @@ def test_curve_data_03(graph_builder: Any) -> None:
 
 def test_curve_attach_data_01(
     graph_builder: Any,
-    page: WikiPage,
+    single_wiki_page: WikiPage,
     attach_data: Callable[[str], str],
 ) -> None:
     data = """123
@@ -233,7 +225,7 @@ def test_curve_attach_data_01(
         "curve.data": f"Attach:{attachname}",
     }
 
-    builder = graph_builder(params, "", page)
+    builder = graph_builder(params, "", single_wiki_page)
     graph = builder.graph
     curve = graph.getObject("curve")
 
@@ -246,7 +238,7 @@ def test_curve_attach_data_01(
 
 def test_curve_attach_data_02(
     graph_builder: Any,
-    page: WikiPage,
+    single_wiki_page: WikiPage,
     attach_data: Callable[[str], str],
 ) -> None:
     data = """123
@@ -258,7 +250,7 @@ def test_curve_attach_data_02(
         "curve.data": attachname,
     }
 
-    builder = graph_builder(params, "", page)
+    builder = graph_builder(params, "", single_wiki_page)
     graph = builder.graph
     curve = graph.getObject("curve")
 
@@ -269,12 +261,12 @@ def test_curve_attach_data_02(
     assert list(curve_data.getRowsIterator()) == [["123"], ["456"], ["789"]]
 
 
-def test_curve_attach_data_03(graph_builder: Any, page: WikiPage) -> None:
+def test_curve_attach_data_03(graph_builder: Any, single_wiki_page: WikiPage) -> None:
     params = {
         "curve.data": "invalid_fname.txt",
     }
 
-    builder = graph_builder(params, "", page)
+    builder = graph_builder(params, "", single_wiki_page)
     graph = builder.graph
     curve = graph.getObject("curve")
 
@@ -287,7 +279,7 @@ def test_curve_attach_data_03(graph_builder: Any, page: WikiPage) -> None:
 
 def test_curve_attach_data_04(
     graph_builder: Any,
-    page: WikiPage,
+    single_wiki_page: WikiPage,
     attach_data: Callable[[str], str],
 ) -> None:
     data = """123    111
@@ -299,7 +291,7 @@ def test_curve_attach_data_04(
         "curve.data": f"Attach:{attachname}",
     }
 
-    builder = graph_builder(params, "", page)
+    builder = graph_builder(params, "", single_wiki_page)
     graph = builder.graph
     curve = graph.getObject("curve")
 
@@ -314,12 +306,14 @@ def test_curve_attach_data_04(
     ]
 
 
-def test_curve_attach_invalid_01(graph_builder: Any, page: WikiPage) -> None:
+def test_curve_attach_invalid_01(
+    graph_builder: Any, single_wiki_page: WikiPage
+) -> None:
     params = {
         "curve.data": "Attach:invalid_fname.txt",
     }
 
-    builder = graph_builder(params, "", page)
+    builder = graph_builder(params, "", single_wiki_page)
     graph = builder.graph
     curve = graph.getObject("curve")
 
@@ -330,8 +324,8 @@ def test_curve_attach_invalid_01(graph_builder: Any, page: WikiPage) -> None:
     assert list(curve_data.getRowsIterator()) == []
 
 
-def test_curves_01(graph_builder: Any, page: WikiPage) -> None:
-    builder = graph_builder({}, "", page)
+def test_curves_01(graph_builder: Any, single_wiki_page: WikiPage) -> None:
+    builder = graph_builder({}, "", single_wiki_page)
     graph = builder.graph
 
     curves = graph.getCurves()
@@ -339,10 +333,10 @@ def test_curves_01(graph_builder: Any, page: WikiPage) -> None:
     assert len(curves) == 1
 
 
-def test_curves_02(graph_builder: Any, page: WikiPage) -> None:
+def test_curves_02(graph_builder: Any, single_wiki_page: WikiPage) -> None:
     params = {"curve.data": "Attach:fname.txt"}
 
-    builder = graph_builder(params, "", page)
+    builder = graph_builder(params, "", single_wiki_page)
     graph = builder.graph
 
     curves = graph.getCurves()
@@ -350,10 +344,10 @@ def test_curves_02(graph_builder: Any, page: WikiPage) -> None:
     assert len(curves) == 1
 
 
-def test_curves_03(graph_builder: Any, page: WikiPage) -> None:
+def test_curves_03(graph_builder: Any, single_wiki_page: WikiPage) -> None:
     params = {"curve1.data": "Attach:fname.txt"}
 
-    builder = graph_builder(params, "", page)
+    builder = graph_builder(params, "", single_wiki_page)
     graph = builder.graph
 
     curves = graph.getCurves()
@@ -361,10 +355,10 @@ def test_curves_03(graph_builder: Any, page: WikiPage) -> None:
     assert len(curves) == 1
 
 
-def test_curves_04(graph_builder: Any, page: WikiPage) -> None:
+def test_curves_04(graph_builder: Any, single_wiki_page: WikiPage) -> None:
     params = {"curve2.data": "Attach:fname.txt"}
 
-    builder = graph_builder(params, "", page)
+    builder = graph_builder(params, "", single_wiki_page)
     graph = builder.graph
 
     curves = graph.getCurves()
@@ -372,7 +366,7 @@ def test_curves_04(graph_builder: Any, page: WikiPage) -> None:
     assert len(curves) == 2
 
 
-def test_curves_05(graph_builder: Any, page: WikiPage) -> None:
+def test_curves_05(graph_builder: Any, single_wiki_page: WikiPage) -> None:
     params = {
         "curve2.title": "curve2",
         "curve1.title": "curve1",
@@ -380,7 +374,7 @@ def test_curves_05(graph_builder: Any, page: WikiPage) -> None:
         "curve3.title": "curve3",
     }
 
-    builder = graph_builder(params, "", page)
+    builder = graph_builder(params, "", single_wiki_page)
     graph = builder.graph
 
     curves = graph.getCurves()
