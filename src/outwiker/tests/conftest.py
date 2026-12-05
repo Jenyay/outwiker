@@ -18,7 +18,13 @@ from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.guiconfig import GeneralGuiConfig
 from outwiker.gui.tester import Tester
 from outwiker.pages.text.textpage import TextPageFactory
+from outwiker.pages.wiki.parser.wikiparser import Parser
+from outwiker.pages.wiki.parserfactory import ParserFactory
 from outwiker.pages.wiki.wikipage import WikiPageFactory
+
+# The modules using _() at the import time need the translations installed
+# before the test modules are imported by the collector.
+NullTranslations().install()
 
 
 @pytest.fixture(scope="session")
@@ -31,6 +37,12 @@ def samplefiles_path() -> Path:
 def single_wiki_page(wikiroot: WikiDocument) -> WikiPage:
     """Wiki page of the wiki with a single page."""
     return WikiPageFactory().create(wikiroot, "Страница 1", [])
+
+
+@pytest.fixture
+def wiki_parser(application: Application, single_wiki_page: WikiPage) -> Parser:
+    """Wiki parser of the single page used by the tests."""
+    return ParserFactory().make(single_wiki_page, application)
 
 
 @pytest.fixture
