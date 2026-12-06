@@ -1,260 +1,160 @@
-# -*- coding: utf-8 -*-
+"""Tests for the text alignment of the wiki parser."""
 
 import re
-import os
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Callable
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.attachment import Attachment
-from outwiker.core.application import Application
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.pages.wiki.parser.wikiparser import Parser
 
 
-class ParserAlignTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self.encoding = "utf8"
+@pytest.fixture
+def page(page_with_attachments: Callable[[list[str]], WikiPage]) -> WikiPage:
+    """Wiki page with the attached files used by the alignment tests."""
+    return page_with_attachments(["accept.png"])
 
-        self.filesPath = "testdata/samplefiles/"
 
-        self.pagelinks = ["Страница 1", "/Страница 1", "/Страница 2/Страница 3"]
-        self.pageComments = ["Страницо 1", "Страницо 1", "Страницо 3"]
+def test_center_1(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n%center%кхм бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<div align="center">кхм бла-бла-бла\nбла-бла-бла</div>'
 
-        self.__createWiki()
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self._application)
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+def test_center_2(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n%center%кхм бла-бла-бла\n\nбла-бла-бла"
+    result = 'бла-бла-бла \n<div align="center">кхм бла-бла-бла</div>\n\nбла-бла-бла'
 
-        self.wikiroot = createNotesTree(self.path)
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-        files = [
-            "accept.png",
-            "add.png",
-            "anchor.png",
-            "filename.tmp",
-            "файл с пробелами.tmp",
-            "картинка с пробелами.png",
-            "image.jpg",
-            "image.jpeg",
-            "image.png",
-            "image.tif",
-            "image.tiff",
-            "image.gif",
-            "image_01.JPG",
-            "dir",
-            "dir.xxx",
-            "dir.png",
-        ]
 
-        fullFilesPath = [os.path.join(self.filesPath, fname) for fname in files]
+def test_center_3(wiki_parser: Parser) -> None:
+    text = "%center%бла-бла-бла \nкхм бла-бла-бла\n\nбла-бла-бла"
+    result = '<div align="center">бла-бла-бла \nкхм бла-бла-бла</div>\n\nбла-бла-бла'
 
-        self.attach_page2 = Attachment(self.wikiroot["Страница 2"])
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-        # Прикрепим к двум страницам файлы
-        Attachment(self.testPage).attach(fullFilesPath)
 
-    def tearDown(self):
-        removeDir(self.path)
+def test_center_4(wiki_parser: Parser) -> None:
+    text = "%center%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
+    result = (
+        '<div align="center">бла-бла-бла \n<b>кхм</b> бла-бла-бла</div>\n\nбла-бла-бла'
+    )
 
-    def testCenter1(self):
-        text = "бла-бла-бла \n%center%кхм бла-бла-бла\nбла-бла-бла"
-        result = 'бла-бла-бла \n<div align="center">кхм бла-бла-бла\nбла-бла-бла</div>'
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
 
-    def testCenter2(self):
-        text = "бла-бла-бла \n%center%кхм бла-бла-бла\n\nбла-бла-бла"
-        result = (
-            'бла-бла-бла \n<div align="center">кхм бла-бла-бла</div>\n\nбла-бла-бла'
-        )
+def test_center_5(wiki_parser: Parser, page: WikiPage) -> None:
+    text = "бла-бла-бла \n\n% center %Attach:accept.png\n\nбла-бла-бла\nбла-бла-бла"
+    expected_regex = re.compile(
+        'бла-бла-бла \n\n<div align="center"><img class="ow-image" src="__attach/accept\\.png\\?rnd=\\d+"/></div>\n\nбла-бла-бла\nбла-бла-бла'
+    )
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+    result = wiki_parser.toHtml(text)
 
-    def testCenter3(self):
-        text = "%center%бла-бла-бла \nкхм бла-бла-бла\n\nбла-бла-бла"
-        result = (
-            '<div align="center">бла-бла-бла \nкхм бла-бла-бла</div>\n\nбла-бла-бла'
-        )
+    assert expected_regex.match(result) is not None, result
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
 
-    def testCenter4(self):
-        text = "%center%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
-        result = '<div align="center">бла-бла-бла \n<b>кхм</b> бла-бла-бла</div>\n\nбла-бла-бла'
+def test_right_1(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n% right %кхм бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<div align="right">кхм бла-бла-бла\nбла-бла-бла</div>'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-    def testCenter5(self):
-        text = "бла-бла-бла \n\n% center %Attach:accept.png\n\nбла-бла-бла\nбла-бла-бла"
-        expected_regex = re.compile(
-            'бла-бла-бла \n\n<div align="center"><img class="ow-image" src="__attach/accept\\.png\\?rnd=\\d+"/></div>\n\nбла-бла-бла\nбла-бла-бла'
-        )
 
-        result = self.parser.toHtml(text)
+def test_command_1(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n% right %(:command:)"
+    result = 'бла-бла-бла \n<div align="right">(:command:)</div>'
 
-        self.assertIsNotNone(expected_regex.match(result), result)
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-    def testRight1(self):
-        text = "бла-бла-бла \n% right %кхм бла-бла-бла\nбла-бла-бла"
-        result = 'бла-бла-бла \n<div align="right">кхм бла-бла-бла\nбла-бла-бла</div>'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+def test_command_2(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n% right %(:command:)\nАбырвалг"
+    result = 'бла-бла-бла \n<div align="right">(:command:)\nАбырвалг</div>'
 
-    def testCommand1(self):
-        text = "бла-бла-бла \n% right %(:command:)"
-        result = 'бла-бла-бла \n<div align="right">(:command:)</div>'
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
 
-    def testCommand2(self):
-        text = "бла-бла-бла \n% right %(:command:)\nАбырвалг"
-        result = 'бла-бла-бла \n<div align="right">(:command:)\nАбырвалг</div>'
+def test_command_3(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n% right %Абырвалг (:command:)\nАбырвалг"
+    result = 'бла-бла-бла \n<div align="right">Абырвалг (:command:)\nАбырвалг</div>'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-    def testCommand3(self):
-        text = "бла-бла-бла \n% right %Абырвалг (:command:)\nАбырвалг"
-        result = 'бла-бла-бла \n<div align="right">Абырвалг (:command:)\nАбырвалг</div>'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+def test_command_4(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n% right %(:command:) Абырвалг"
+    result = 'бла-бла-бла \n<div align="right">(:command:) Абырвалг</div>'
 
-    def testCommand4(self):
-        text = "бла-бла-бла \n% right %(:command:) Абырвалг"
-        result = 'бла-бла-бла \n<div align="right">(:command:) Абырвалг</div>'
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
 
-    def testCommand5(self):
-        text = "бла-бла-бла \n% right %(:command:) Абырвалг\n\n111"
-        result = 'бла-бла-бла \n<div align="right">(:command:) Абырвалг</div>\n\n111'
+def test_command_5(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n% right %(:command:) Абырвалг\n\n111"
+    result = 'бла-бла-бла \n<div align="right">(:command:) Абырвалг</div>\n\n111'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-    def testCommand6(self):
-        text = "бла-бла-бла \n% right %(:command:)qqq\n\nwww\n(:commandend:) Абырвалг\n\n111"
-        result = 'бла-бла-бла \n<div align="right">(:command:)qqq\n\nwww\n(:commandend:) Абырвалг</div>\n\n111'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+def test_command_6(wiki_parser: Parser) -> None:
+    text = (
+        "бла-бла-бла \n% right %(:command:)qqq\n\nwww\n(:commandend:) Абырвалг\n\n111"
+    )
+    result = 'бла-бла-бла \n<div align="right">(:command:)qqq\n\nwww\n(:commandend:) Абырвалг</div>\n\n111'
 
-    def testCommand7(self):
-        text = "бла-бла-бла \n% right %1111 (:command:)qqq\n\nwww\n(:commandend:) Абырвалг\n\n111"
-        result = 'бла-бла-бла \n<div align="right">1111 (:command:)qqq\n\nwww\n(:commandend:) Абырвалг</div>\n\n111'
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
 
-    def testCommand8(self):
-        text = "бла-бла-бла \n%right%1111 (:command:)111\n\n222(:commandend:) Абырвалг (:command2:)333\n\n\n444(:command2end:)\n\n777"
-        result = 'бла-бла-бла \n<div align="right">1111 (:command:)111\n\n222(:commandend:) Абырвалг (:command2:)333\n\n\n444(:command2end:)</div>\n\n777'
+def test_command_7(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n% right %1111 (:command:)qqq\n\nwww\n(:commandend:) Абырвалг\n\n111"
+    result = 'бла-бла-бла \n<div align="right">1111 (:command:)qqq\n\nwww\n(:commandend:) Абырвалг</div>\n\n111'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-    def testLeft1(self):
-        text = "%left%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
-        result = '<div align="left">бла-бла-бла \n<b>кхм</b> бла-бла-бла</div>\n\nбла-бла-бла'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+def test_command_8(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n%right%1111 (:command:)111\n\n222(:commandend:) Абырвалг (:command2:)333\n\n\n444(:command2end:)\n\n777"
+    result = 'бла-бла-бла \n<div align="right">1111 (:command:)111\n\n222(:commandend:) Абырвалг (:command2:)333\n\n\n444(:command2end:)</div>\n\n777'
 
-    def testJustify1(self):
-        text = "%justify%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
-        result = '<div align="justify">бла-бла-бла \n<b>кхм</b> бла-бла-бла</div>\n\nбла-бла-бла'
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
 
-    def testInvalidAlign1(self):
-        text = "%invalid%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
-        result = "%invalid%бла-бла-бла \n<b>кхм</b> бла-бла-бла\n\nбла-бла-бла"
+def test_left_1(wiki_parser: Parser) -> None:
+    text = "%left%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
+    result = (
+        '<div align="left">бла-бла-бла \n<b>кхм</b> бла-бла-бла</div>\n\nбла-бла-бла'
+    )
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-    def testInvalidAlign2(self):
-        text = "%invalid center%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
-        result = "%invalid center%бла-бла-бла \n<b>кхм</b> бла-бла-бла\n\nбла-бла-бла"
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+def test_justify_1(wiki_parser: Parser) -> None:
+    text = "%justify%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
+    result = (
+        '<div align="justify">бла-бла-бла \n<b>кхм</b> бла-бла-бла</div>\n\nбла-бла-бла'
+    )
 
-    def testInvalidAlign3(self):
-        text = "%center invalid%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
-        result = "%center invalid%бла-бла-бла \n<b>кхм</b> бла-бла-бла\n\nбла-бла-бла"
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+
+def test_invalid_align_1(wiki_parser: Parser) -> None:
+    text = "%invalid%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
+    result = "%invalid%бла-бла-бла \n<b>кхм</b> бла-бла-бла\n\nбла-бла-бла"
+
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
+
+
+def test_invalid_align_2(wiki_parser: Parser) -> None:
+    text = "%invalid center%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
+    result = "%invalid center%бла-бла-бла \n<b>кхм</b> бла-бла-бла\n\nбла-бла-бла"
+
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)
+
+
+def test_invalid_align_3(wiki_parser: Parser) -> None:
+    text = "%center invalid%бла-бла-бла \n'''кхм''' бла-бла-бла\n\nбла-бла-бла"
+    result = "%center invalid%бла-бла-бла \n<b>кхм</b> бла-бла-бла\n\nбла-бла-бла"
+
+    assert wiki_parser.toHtml(text) == result, wiki_parser.toHtml(text)

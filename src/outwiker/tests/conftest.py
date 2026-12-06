@@ -57,9 +57,15 @@ def page_with_attachments(
 
 
 @pytest.fixture
-def wiki_parser(application: Application, single_wiki_page: WikiPage) -> Parser:
+def wiki_parser(
+    application: Application, single_wiki_page: WikiPage
+) -> Iterator[Parser]:
     """Wiki parser of the single page used by the tests."""
-    return ParserFactory().make(single_wiki_page, application)
+    application.wikiroot = single_wiki_page.root
+
+    yield ParserFactory().make(single_wiki_page, application)
+
+    application.wikiroot = None
 
 
 @pytest.fixture
