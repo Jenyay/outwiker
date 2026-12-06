@@ -1,41 +1,75 @@
-# -*- coding: utf-8 -*-
+"""Tests for the parameters parsing and the commands of the wiki parser."""
 
-from tempfile import mkdtemp
-from unittest import TestCase
+import pytest
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.pages.wiki.wikipage import WikiPageFactory
+from outwiker.api.core.tree import WikiPage
+from outwiker.core.application import Application
 from outwiker.pages.wiki.parser.command import Command
+from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerMixin
 
 
-class WikiCommandsTest(BaseOutWikerMixin, TestCase):
-    def setUp(self):
-        self.initApplication()
+class ExampleCommand(Command):
+    """
+    Test command. Handles the commands like
+        (:test params... :) content (:testend:)
+    and outputs the text:
+        Command name: test
+        params: params
+        content: content
+    """
 
-        self.filesPath = "testdata/samplefiles/"
-        self.__createWiki()
+    def __init__(self, parser: Parser):
+        """
+        Keyword arguments:
+        parser -- parser instance
+        """
+        super().__init__(parser)
 
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self.application)
+    @property
+    def name(self) -> str:
+        """Name of the command handled by the class."""
+        return "test"
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    def execute(self, params: str, content: str) -> str:
+        """
+        Run the command.
 
-        self.wikiroot = createNotesTree(self.path)
+        Return the text that will be inserted instead of the command in the
+        wiki notation.
+        """
+        params_result = params if params is not None else ""
+        content_result = content if content is not None else ""
 
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
+        result = f"""Command name: test
+params: {params_result.strip()}
+content: {content_result.strip()}"""
 
-    def tearDown(self):
-        self.destroyApplication()
-        removeDir(self.path)
+        return result
 
-    def testParamsParsing1(self):
-        params_text = """Параметр1
+
+class ExceptionCommand(Command):
+    """Test command raising the Exception."""
+
+    def __init__(self, parser: Parser):
+        """
+        Keyword arguments:
+        parser -- parser instance
+        """
+        super().__init__(parser)
+
+    @property
+    def name(self) -> str:
+        """Name of the command handled by the class."""
+        return "exception"
+
+    def execute(self, params: str, content: str) -> str:
+        # Raise the generic exception intentionally to test its handling
+        raise Exception  # noqa: TRY002
+
+
+def test_params_parsing_1() -> None:
+    params_text = """Параметр1
 Параметр2 = 111
 Параметр3 = " бла бла бла"
 Параметр4
@@ -48,145 +82,135 @@ class WikiCommandsTest(BaseOutWikerMixin, TestCase):
 Параметр11 = 12.5
 """
 
-        params = Command.parseParams(params_text)
+    params = Command.parseParams(params_text)
 
-        self.assertEqual(len(params), 11, params)
-        self.assertEqual(params["Параметр1"], "")
-        self.assertEqual(params["Параметр2"], "111")
-        self.assertEqual(params["Параметр3"], " бла бла бла")
-        self.assertEqual(params["Параметр4"], "")
-        self.assertEqual(params["Параметр5"], "111")
-        self.assertEqual(params["Параметр6"], " 222 ")
-        self.assertEqual(params["Параметр7"], " проверка 'бла бла бла' проверка")
-        self.assertEqual(params["Параметр8"], ' проверка "bla-bla-bla" тест ')
-        self.assertEqual(params["Параметр9"], "-1")
-        self.assertEqual(params["Параметр10"], "-10.5")
-        self.assertEqual(params["Параметр11"], "12.5")
+    assert len(params) == 11, params
+    assert params["Параметр1"] == ""
+    assert params["Параметр2"] == "111"
+    assert params["Параметр3"] == " бла бла бла"
+    assert params["Параметр4"] == ""
+    assert params["Параметр5"] == "111"
+    assert params["Параметр6"] == " 222 "
+    assert params["Параметр7"] == " проверка 'бла бла бла' проверка"
+    assert params["Параметр8"] == ' проверка "bla-bla-bla" тест '
+    assert params["Параметр9"] == "-1"
+    assert params["Параметр10"] == "-10.5"
+    assert params["Параметр11"] == "12.5"
 
-    def testParamsParsing2(self):
-        params_text = ""
-        params = Command.parseParams(params_text)
 
-        self.assertEqual(len(params), 0)
+def test_params_parsing_2() -> None:
+    params_text = ""
+    params = Command.parseParams(params_text)
 
-    def testParamsParsing3(self):
-        params_text = """Параметр=-1"""
-        params = Command.parseParams(params_text)
-        self.assertEqual(params["Параметр"], "-1")
+    assert len(params) == 0
 
-    def testParamsParsing4(self):
-        params_text = 'Параметр="-1"'
-        params = Command.parseParams(params_text)
-        self.assertEqual(params["Параметр"], "-1")
 
-    def testParamsParsing5(self):
-        params_text = "Параметр= -1 "
-        params = Command.parseParams(params_text)
-        self.assertEqual(params["Параметр"], "-1")
-
-    def testParamsParsing6(self):
-        params_text = "Параметр=Бла-бла-бла"
-        params = Command.parseParams(params_text)
-        self.assertEqual(params["Параметр"], "Бла-бла-бла")
-
-    def testParamsParsing7(self):
-        params_text = "Параметр= Бла-бла-бла"
-        params = Command.parseParams(params_text)
-        self.assertEqual(params["Параметр"], "Бла-бла-бла")
-
-    def testParamsParsing8(self):
-        params_text = "Параметр=Бла_бла_бла"
-        params = Command.parseParams(params_text)
-        self.assertEqual(params["Параметр"], "Бла_бла_бла")
-
-    def testParamsParsing9(self):
-        params_text = "Параметр= Бла_бла_бла"
-        params = Command.parseParams(params_text)
-        self.assertEqual(params["Параметр"], "Бла_бла_бла")
-
-    def testParamsParsing10(self):
-        params_text = """Параметр1.Подпараметр
+def test_params_parsing_3() -> None:
+    params_text = """Параметр1.Подпараметр
             Пар_аме_тр2 = 111
             Параметр3.Еще.Подпар_аметр
             Пар.ам.етр4 = " проверка 'бла бла бла' проверка"
             Пар.аме.тр5 = ' проверка "bla-bla-bla" тест ' """
 
-        params = Command.parseParams(params_text)
+    params = Command.parseParams(params_text)
 
-        self.assertEqual(len(params), 5)
-        self.assertEqual(params["Параметр1.Подпараметр"], "")
-        self.assertEqual(params["Пар_аме_тр2"], "111")
-        self.assertEqual(params["Параметр3.Еще.Подпар_аметр"], "")
-        self.assertEqual(params["Пар.ам.етр4"], " проверка 'бла бла бла' проверка")
-        self.assertEqual(params["Пар.аме.тр5"], ' проверка "bla-bla-bla" тест ')
+    assert len(params) == 5
+    assert params["Параметр1.Подпараметр"] == ""
+    assert params["Пар_аме_тр2"] == "111"
+    assert params["Параметр3.Еще.Подпар_аметр"] == ""
+    assert params["Пар.ам.етр4"] == " проверка 'бла бла бла' проверка"
+    assert params["Пар.аме.тр5"] == ' проверка "bla-bla-bla" тест '
 
-    def testCommandTest1(self):
-        self.parser.addCommand(ExampleCommand(self.parser))
-        text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)
+
+@pytest.mark.parametrize(
+    ("params_text", "expected"),
+    [
+        ("Параметр=-1", "-1"),
+        ('Параметр="-1"', "-1"),
+        ("Параметр= -1 ", "-1"),
+        ("Параметр=Бла-бла-бла", "Бла-бла-бла"),
+        ("Параметр= Бла-бла-бла", "Бла-бла-бла"),
+        ("Параметр=Бла_бла_бла", "Бла_бла_бла"),
+        ("Параметр= Бла_бла_бла", "Бла_бла_бла"),
+    ],
+)
+def test_params_parsing_4(params_text: str, expected: str) -> None:
+    params = Command.parseParams(params_text)
+    assert params["Параметр"] == expected
+
+
+def test_command_test_1(wiki_parser: Parser) -> None:
+    wiki_parser.addCommand(ExampleCommand(wiki_parser))
+    text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)
 Текст внутри
 команды
 (:testend:)"""
 
-        result_right = """Command name: test
+    result_right = """Command name: test
 params: Параметр1 Параметр2=2 Параметр3=3
 content: Текст внутри
 команды"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result, result
 
-    def testCommandTest2(self):
-        command = ExampleCommand(self.parser)
-        params = "Параметр1 Параметр2=2 Параметр3=3"
-        content = """Текст внутри
+
+def test_command_test_2(wiki_parser: Parser) -> None:
+    command = ExampleCommand(wiki_parser)
+    params = "Параметр1 Параметр2=2 Параметр3=3"
+    content = """Текст внутри
 команды"""
 
-        self.assertEqual(command.name, "test")
+    assert command.name == "test"
 
-        result = command.execute(params, content)
-        result_right = """Command name: test
+    result = command.execute(params, content)
+    result_right = """Command name: test
 params: Параметр1 Параметр2=2 Параметр3=3
 content: Текст внутри
 команды"""
 
-        self.assertEqual(result_right, result, result)
+    assert result_right == result, result
 
-    def testCommandTest3(self):
-        self.parser.addCommand(ExampleCommand(self.parser))
-        text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)"""
 
-        result_right = """Command name: test
+def test_command_test_3(wiki_parser: Parser) -> None:
+    wiki_parser.addCommand(ExampleCommand(wiki_parser))
+    text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)"""
+
+    result_right = """Command name: test
 params: Параметр1 Параметр2=2 Параметр3=3
 content: """
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result, result
 
-    def testCommandTest4(self):
-        self.parser.addCommand(ExampleCommand(self.parser))
-        text = """(:test:)"""
 
-        result_right = """Command name: test
+def test_command_test_4(wiki_parser: Parser) -> None:
+    wiki_parser.addCommand(ExampleCommand(wiki_parser))
+    text = """(:test:)"""
+
+    result_right = """Command name: test
 params: 
 content: """
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result, result
 
-    def testCommandTest5(self):
-        self.parser.addCommand(ExampleCommand(self.parser))
-        text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)"""
 
-        result_right = """Command name: test
+def test_command_test_5(wiki_parser: Parser) -> None:
+    wiki_parser.addCommand(ExampleCommand(wiki_parser))
+    text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)"""
+
+    result_right = """Command name: test
 params: Параметр1 Параметр2=2 Параметр3=3
 content: """
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result, result
 
-    def testCommandTest6(self):
-        self.parser.addCommand(ExampleCommand(self.parser))
-        text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)
+
+def test_command_test_6(wiki_parser: Parser) -> None:
+    wiki_parser.addCommand(ExampleCommand(wiki_parser))
+    text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)
 Текст внутри
 команды
 (:testend:)
@@ -195,7 +219,7 @@ content: """
 Контент
 (:testend:)"""
 
-        result_right = """Command name: test
+    result_right = """Command name: test
 params: Параметр1 Параметр2=2 Параметр3=3
 content: Текст внутри
 команды
@@ -204,16 +228,15 @@ Command name: test
 params: Параметры
 content: Контент"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result, result
 
-    def testCommandTest7(self):
-        factory = ParserFactory()
 
-        parser = factory.make(self.testPage, self.application)
-        parser.addCommand(ExampleCommand(parser))
+def test_command_test_7(application: Application, single_wiki_page: WikiPage) -> None:
+    local_parser = ParserFactory().make(single_wiki_page, application)
+    local_parser.addCommand(ExampleCommand(local_parser))
 
-        text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)
+    text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)
 Текст внутри
 команды
 (:testend:)
@@ -222,7 +245,7 @@ content: Контент"""
 Контент
 (:testend:)"""
 
-        result_right = """Command name: test
+    result_right = """Command name: test
 params: Параметр1 Параметр2=2 Параметр3=3
 content: Текст внутри
 команды
@@ -231,149 +254,90 @@ Command name: test
 params: Параметры
 content: Контент"""
 
-        result = parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = local_parser.toHtml(text)
+    assert result_right == result, result
 
-    def testInvalidCommandTest(self):
-        text = """(: testblabla Параметр1 Параметр2=2 Параметр3=3 :)
+
+def test_invalid_command_test(wiki_parser: Parser) -> None:
+    text = """(: testblabla Параметр1 Параметр2=2 Параметр3=3 :)
 Текст внутри
 команды
 (:testend:)"""
 
-        result_right = """(: testblabla Параметр1 Параметр2=2 Параметр3=3 :)
+    result_right = """(: testblabla Параметр1 Параметр2=2 Параметр3=3 :)
 Текст внутри
 команды
 (:testend:)"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result, result
 
-    def testExceptionCommand(self):
-        factory = ParserFactory()
 
-        parser = factory.make(self.testPage, self.application)
-        parser.addCommand(ExceptionCommand(parser))
+def test_exception_command(
+    application: Application, single_wiki_page: WikiPage
+) -> None:
+    local_parser = ParserFactory().make(single_wiki_page, application)
+    local_parser.addCommand(ExceptionCommand(local_parser))
 
-        text = """(:exception:)"""
+    text = """(:exception:)"""
 
-        result = parser.toHtml(text)
-        # Исключение не должно бросаться, а должно быть выведено в
-        # результирующий текст
-        self.assertTrue("Exception" in result, result)
+    result = local_parser.toHtml(text)
+    # The exception must not be raised but must be printed to the resulting text
+    assert "Exception" in result, result
 
-    def testCommand_remove(self):
-        command = ExampleCommand(self.parser)
 
-        self.parser.addCommand(command)
-        text = """(:test:)"""
+def test_command_remove(wiki_parser: Parser) -> None:
+    command = ExampleCommand(wiki_parser)
 
-        result_right = """Command name: test
+    wiki_parser.addCommand(command)
+    text = """(:test:)"""
+
+    result_right = """Command name: test
 params: 
 content: """
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result
 
-        self.parser.removeCommand(command.name)
+    wiki_parser.removeCommand(command.name)
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(text, result)
+    result = wiki_parser.toHtml(text)
+    assert text == result
 
-    def testCommand_remove_none(self):
-        command = ExampleCommand(self.parser)
 
-        self.parser.addCommand(command)
-        text = """(:test:)"""
+def test_command_remove_none(wiki_parser: Parser) -> None:
+    command = ExampleCommand(wiki_parser)
 
-        result_right = """Command name: test
+    wiki_parser.addCommand(command)
+    text = """(:test:)"""
+
+    result_right = """Command name: test
 params: 
 content: """
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result
 
-        self.parser.removeCommand(None)
+    wiki_parser.removeCommand(None)
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result
 
-    def testCommand_remove_invalid(self):
-        command = ExampleCommand(self.parser)
 
-        self.parser.addCommand(command)
-        text = """(:test:)"""
+def test_command_remove_invalid(wiki_parser: Parser) -> None:
+    command = ExampleCommand(wiki_parser)
 
-        result_right = """Command name: test
+    wiki_parser.addCommand(command)
+    text = """(:test:)"""
+
+    result_right = """Command name: test
 params: 
 content: """
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
+    result = wiki_parser.toHtml(text)
+    assert result_right == result
 
-        self.parser.removeCommand("абырвалг")
+    wiki_parser.removeCommand("абырвалг")
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result)
-
-
-class ExampleCommand(Command):
-    """
-    Тестовая команда. Обрабатывает команды вида
-        (:test params... :) content (:testend:)
-    В результате выводит текст:
-        Command name: test
-        params: params
-        content: content
-    """
-
-    def __init__(self, parser):
-        """
-        parser - экземпляр парсера
-        """
-        Command.__init__(self, parser)
-
-    @property
-    def name(self):
-        """
-        Возвращает имя команды, которую обрабатывает класс
-        """
-        return "test"
-
-    def execute(self, params, content):
-        """
-        Запустить команду на выполнение.
-        Метод возвращает текст, который будет вставлен на место команды
-        в вики-нотации
-        """
-        params_result = params if params is not None else ""
-        content_result = content if content is not None else ""
-
-        result = """Command name: test
-params: {params}
-content: {content}""".format(
-            params=params_result.strip(), content=content_result.strip()
-        )
-
-        return result
-
-
-class ExceptionCommand(Command):
-    """
-    Тестовая команда, которая бросает исключение Exception
-    """
-
-    def __init__(self, parser):
-        """
-        parser - экземпляр парсера
-        """
-        Command.__init__(self, parser)
-
-    @property
-    def name(self):
-        """
-        Возвращает имя команды, которую обрабатывает класс
-        """
-        return "exception"
-
-    def execute(self, params, content):
-        raise Exception
+    result = wiki_parser.toHtml(text)
+    assert result_right == result

@@ -12,6 +12,7 @@ from outwiker.app.gui.tabscontroller import TabsController
 from outwiker.app.owapplication import OutWikerApplication
 from outwiker.core import defines
 from outwiker.core.application import Application
+from outwiker.core.attachment import Attachment
 from outwiker.core.i18n import I18nConfig
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.actioncontroller import ActionController
@@ -37,6 +38,22 @@ def samplefiles_path() -> Path:
 def single_wiki_page(wikiroot: WikiDocument) -> WikiPage:
     """Wiki page of the wiki with a single page."""
     return WikiPageFactory().create(wikiroot, "Страница 1", [])
+
+
+@pytest.fixture
+def page_with_attachments(
+    single_wiki_page: WikiPage, samplefiles_path: Path
+) -> Callable[[list[str]], WikiPage]:
+    """Factory creating a wiki page with the given attachment files attached."""
+
+    def _make(file_names: list[str]) -> WikiPage:
+        Attachment(single_wiki_page).attach(
+            [samplefiles_path / name for name in file_names]
+        )
+
+        return single_wiki_page
+
+    return _make
 
 
 @pytest.fixture

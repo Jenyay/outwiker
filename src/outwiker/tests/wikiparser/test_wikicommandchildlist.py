@@ -1,269 +1,283 @@
-# -*- coding: utf-8 -*-
+"""Tests for the (:childlist:) wiki command."""
 
 import time
-import unittest
-from tempfile import mkdtemp
-from typing import List
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.pages.wiki.wikipage import WikiPageFactory
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.core.application import Application
-from outwiker.pages.wiki.parser.commands.childlist import ChildListCommand, CSS_STYLES
+from outwiker.pages.wiki.parser.commands.childlist import CSS_STYLES, ChildListCommand
+from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
+from outwiker.pages.wiki.wikipage import WikiPageFactory
+
 from .utils import get_styles_count
 
 
-class WikiChildListCommandTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self.__createWiki()
+def _check_items_order(result: str, items: list[str]) -> None:
+    """Check that the items follow each other in the result in the given order."""
+    pos = -1
+    for item in items:
+        next_pos = result.find(item)
+        assert next_pos != -1, item
+        assert next_pos > pos, item
+        pos = next_pos
 
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self._application)
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+@pytest.fixture
+def child_wiki(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with the hierarchy of pages used by the childlist tests."""
+    factory = WikiPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    time.sleep(0.1)
 
-        self.wikiroot = createNotesTree(self.path)
+    factory.create(wikiroot["Страница 1"], "Страница 2", [])
+    time.sleep(0.1)
 
-        factory = WikiPageFactory()
-        self.page_1 = factory.create(self.wikiroot, "Страница 1", [])
-        time.sleep(0.1)
+    factory.create(wikiroot["Страница 1"], "Страница 4", [])
+    time.sleep(0.1)
 
-        self.page_2 = factory.create(self.wikiroot["Страница 1"], "Страница 2", [])
-        time.sleep(0.1)
+    factory.create(wikiroot["Страница 1"], "СТРАНИЦА 3", [])
 
-        self.page_4 = factory.create(self.wikiroot["Страница 1"], "Страница 4", [])
-        time.sleep(0.1)
+    return wikiroot
 
-        self.page_3 = factory.create(self.wikiroot["Страница 1"], "СТРАНИЦА 3", [])
 
-        self.testPage = self.wikiroot["Страница 1"]
+@pytest.fixture
+def page(child_wiki: WikiDocument) -> WikiPage:
+    """Parent page used by the childlist tests."""
+    return child_wiki["Страница 1"]
 
-    def tearDown(self):
-        removeDir(self.path)
 
-    def _check_items_order(self, result: str, items: List[str]):
-        pos = -1
-        for item in items:
-            next_pos = result.find(item)
-            self.assertNotEqual(-1, next_pos, item)
-            self.assertGreater(next_pos, pos, item)
-            pos = next_pos
+@pytest.fixture
+def parser(application: Application, page: WikiPage) -> Parser:
+    """Wiki parser of the parent page used by the childlist tests."""
+    return ParserFactory().make(page, application)
 
-    def test1(self):
-        command = ChildListCommand(self.parser)
-        result = command.execute("", "")
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-            ],
-        )
+def test_1(parser: Parser) -> None:
+    command = ChildListCommand(parser)
+    result = command.execute("", "")
 
-    def test2(self):
-        text = "(:childlist:)"
-        result = self.parser.toHtml(text)
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+        ],
+    )
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-            ],
-        )
 
-    def test_styles(self):
-        text = "(:childlist:)(:childlistend:) (:childlist:)(:childlistend:)"
-        self.parser.toHtml(text)
-        self.assertEqual(get_styles_count(self.parser, CSS_STYLES), 1)
+def test_2(parser: Parser) -> None:
+    text = "(:childlist:)"
+    result = parser.toHtml(text)
 
-    def test3(self):
-        text = "(:childlist:)"
-        self.wikiroot["Страница 1/Страница 4"].order = 0
-        result = self.parser.toHtml(text)
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+        ],
+    )
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-            ],
-        )
 
-    def test4(self):
-        text = "(:childlist sort=name:)"
-        self.wikiroot["Страница 1/Страница 4"].order = 0
-        result = self.parser.toHtml(text)
+def test_styles(parser: Parser) -> None:
+    text = "(:childlist:)(:childlistend:) (:childlist:)(:childlistend:)"
+    parser.toHtml(text)
+    assert get_styles_count(parser, CSS_STYLES) == 1
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-            ],
-        )
 
-    def test5(self):
-        text = "(:childlist sort=descendname:)"
-        self.wikiroot["Страница 1/Страница 4"].order = 0
-        result = self.parser.toHtml(text)
+def test_3(parser: Parser, wikiroot: WikiDocument) -> None:
+    text = "(:childlist:)"
+    wikiroot["Страница 1/Страница 4"].order = 0
+    result = parser.toHtml(text)
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-            ],
-        )
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+        ],
+    )
 
-    def test6(self):
-        text = "(:childlist sort=descendorder:)"
-        self.wikiroot["Страница 1/Страница 4"].order = 0
-        result = self.parser.toHtml(text)
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-            ],
-        )
+def test_4(parser: Parser, wikiroot: WikiDocument) -> None:
+    text = "(:childlist sort=name:)"
+    wikiroot["Страница 1/Страница 4"].order = 0
+    result = parser.toHtml(text)
 
-    def testSortCreation_01(self):
-        text = "(:childlist sort=creation:)"
-        result = self.parser.toHtml(text)
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+        ],
+    )
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-            ],
-        )
 
-    def testSortCreation_02(self):
-        text = "(:childlist sort=descendcreation:)"
-        result = self.parser.toHtml(text)
+def test_5(parser: Parser, wikiroot: WikiDocument) -> None:
+    text = "(:childlist sort=descendname:)"
+    wikiroot["Страница 1/Страница 4"].order = 0
+    result = parser.toHtml(text)
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-            ],
-        )
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+        ],
+    )
 
-    def testSortEdit_01(self):
-        text = "(:childlist sort=edit:)"
 
-        self.wikiroot["Страница 1/Страница 2"].content = "111"
-        time.sleep(0.1)
-        self.wikiroot["Страница 1/СТРАНИЦА 3"].content = "111"
-        time.sleep(0.1)
-        self.wikiroot["Страница 1/Страница 4"].content = "111"
+def test_6(parser: Parser, wikiroot: WikiDocument) -> None:
+    text = "(:childlist sort=descendorder:)"
+    wikiroot["Страница 1/Страница 4"].order = 0
+    result = parser.toHtml(text)
 
-        result = self.parser.toHtml(text)
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+        ],
+    )
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-            ],
-        )
 
-    def testSortEdit_02(self):
-        text = "(:childlist sort=descendedit:)"
+def test_sort_creation_01(parser: Parser) -> None:
+    text = "(:childlist sort=creation:)"
+    result = parser.toHtml(text)
 
-        self.wikiroot["Страница 1/Страница 2"].content = "111"
-        time.sleep(0.1)
-        self.wikiroot["Страница 1/СТРАНИЦА 3"].content = "111"
-        time.sleep(0.1)
-        self.wikiroot["Страница 1/Страница 4"].content = "111"
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+        ],
+    )
 
-        result = self.parser.toHtml(text)
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-            ],
-        )
+def test_sort_creation_02(parser: Parser) -> None:
+    text = "(:childlist sort=descendcreation:)"
+    result = parser.toHtml(text)
 
-    def testSortEdit_03(self):
-        text = "(:childlist sort=edit:)"
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+        ],
+    )
 
-        self.wikiroot["Страница 1/Страница 2"].content = "111"
-        time.sleep(0.1)
-        self.wikiroot["Страница 1/Страница 4"].content = "111"
-        time.sleep(0.1)
-        self.wikiroot["Страница 1/СТРАНИЦА 3"].content = "111"
 
-        result = self.parser.toHtml(text)
+def test_sort_edit_01(parser: Parser, wikiroot: WikiDocument) -> None:
+    text = "(:childlist sort=edit:)"
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-            ],
-        )
+    wikiroot["Страница 1/Страница 2"].content = "111"
+    time.sleep(0.1)
+    wikiroot["Страница 1/СТРАНИЦА 3"].content = "111"
+    time.sleep(0.1)
+    wikiroot["Страница 1/Страница 4"].content = "111"
 
-    def testAlias_01(self):
-        text = "(:childlist:)"
+    result = parser.toHtml(text)
 
-        self.page_2.order = 0
-        self.page_3.order = 1
-        self.page_4.order = 2
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+        ],
+    )
 
-        self.page_4.alias = "Абырвалг"
 
-        result = self.parser.toHtml(text)
+def test_sort_edit_02(parser: Parser, wikiroot: WikiDocument) -> None:
+    text = "(:childlist sort=descendedit:)"
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">Абырвалг</a>',
-            ],
-        )
+    wikiroot["Страница 1/Страница 2"].content = "111"
+    time.sleep(0.1)
+    wikiroot["Страница 1/СТРАНИЦА 3"].content = "111"
+    time.sleep(0.1)
+    wikiroot["Страница 1/Страница 4"].content = "111"
 
-    def testAlias_sort(self):
-        text = "(:childlist sort=name:)"
+    result = parser.toHtml(text)
 
-        self.page_2.order = 0
-        self.page_3.order = 1
-        self.page_4.order = 2
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+        ],
+    )
 
-        self.page_4.alias = "AAAA"
-        self.page_2.alias = "BBBB"
-        self.page_3.alias = "CCCC"
 
-        result = self.parser.toHtml(text)
+def test_sort_edit_03(parser: Parser, wikiroot: WikiDocument) -> None:
+    text = "(:childlist sort=edit:)"
 
-        self._check_items_order(
-            result,
-            [
-                '<a class="ow-wiki ow-link-page" href="page://Страница 4">AAAA</a>',
-                '<a class="ow-wiki ow-link-page" href="page://Страница 2">BBBB</a>',
-                '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">CCCC</a>',
-            ],
-        )
+    wikiroot["Страница 1/Страница 2"].content = "111"
+    time.sleep(0.1)
+    wikiroot["Страница 1/Страница 4"].content = "111"
+    time.sleep(0.1)
+    wikiroot["Страница 1/СТРАНИЦА 3"].content = "111"
+
+    result = parser.toHtml(text)
+
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Страница 4</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+        ],
+    )
+
+
+def test_alias_01(parser: Parser, wikiroot: WikiDocument) -> None:
+    text = "(:childlist:)"
+
+    wikiroot["Страница 1/Страница 2"].order = 0
+    wikiroot["Страница 1/СТРАНИЦА 3"].order = 1
+    wikiroot["Страница 1/Страница 4"].order = 2
+
+    wikiroot["Страница 1/Страница 4"].alias = "Абырвалг"
+
+    result = parser.toHtml(text)
+
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">Страница 2</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">СТРАНИЦА 3</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">Абырвалг</a>',
+        ],
+    )
+
+
+def test_alias_sort(parser: Parser, wikiroot: WikiDocument) -> None:
+    text = "(:childlist sort=name:)"
+
+    wikiroot["Страница 1/Страница 2"].order = 0
+    wikiroot["Страница 1/СТРАНИЦА 3"].order = 1
+    wikiroot["Страница 1/Страница 4"].order = 2
+
+    wikiroot["Страница 1/Страница 4"].alias = "AAAA"
+    wikiroot["Страница 1/Страница 2"].alias = "BBBB"
+    wikiroot["Страница 1/СТРАНИЦА 3"].alias = "CCCC"
+
+    result = parser.toHtml(text)
+
+    _check_items_order(
+        result,
+        [
+            '<a class="ow-wiki ow-link-page" href="page://Страница 4">AAAA</a>',
+            '<a class="ow-wiki ow-link-page" href="page://Страница 2">BBBB</a>',
+            '<a class="ow-wiki ow-link-page" href="page://СТРАНИЦА 3">CCCC</a>',
+        ],
+    )
