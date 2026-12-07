@@ -1,100 +1,107 @@
-# -*- coding: utf-8 -*-
+"""Tests for setting the page alias with the HackPage plugin."""
 
-import unittest
+from collections.abc import Iterator
+from typing import Any
 
+import pytest
 import wx
 
+from outwiker.api.core.tree import WikiDocument
+from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 from outwiker.gui.tester import Tester
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class HackPage_SetAliasTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+@pytest.fixture
+def wiki(
+    plugin_loader_gui: PluginsLoader,
+    application: Application,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """Wiki with a single page created. It is not opened."""
+    WikiPageFactory().create(wikiroot, "Страница 1", [])
 
-        self.__createWiki()
-        self.testPage = self.wikiroot["Страница 1"]
+    yield wikiroot
 
-        dirlist = ["plugins/hackpage"]
+    application.wikiroot = None
 
-        self._loader = PluginsLoader(self.application)
-        self._loader.load(dirlist)
 
-        Tester.dialogTester.clear()
+def _set_value(dialog: Any, value: str) -> int:
+    """Set the value in the dialog and press OK."""
+    dialog.Value = value
+    return wx.ID_OK
 
-    def tearDown(self):
-        Tester.dialogTester.clear()
-        self.application.wikiroot = None
 
-        removeDir(self.wikiroot.path)
-        self._loader.clear()
+def test_set_alias_default_01(wiki: WikiDocument, application: Application) -> None:
+    """OK without changes keeps the empty alias."""
+    from hackpage.utils import setAliasWithDialog
 
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    test_page = wiki["Страница 1"]
 
-    def __createWiki(self):
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
+    Tester.dialogTester.appendOk()
 
-    def _setValue(self, dialog, value):
-        dialog.Value = value
-        return wx.ID_OK
+    setAliasWithDialog(test_page, application)
 
-    def test_set_alias_default_01(self):
-        from hackpage.utils import setAliasWithDialog
+    assert test_page.alias is None
+    assert Tester.dialogTester.count == 0
 
-        Tester.dialogTester.appendOk()
 
-        setAliasWithDialog(self.testPage, self.application)
+def test_set_alias_default_02(wiki: WikiDocument, application: Application) -> None:
+    """Cancel keeps the empty alias."""
+    from hackpage.utils import setAliasWithDialog
 
-        self.assertEqual(self.testPage.alias, None)
-        self.assertEqual(Tester.dialogTester.count, 0)
+    test_page = wiki["Страница 1"]
 
-    def test_set_alias_default_02(self):
-        from hackpage.utils import setAliasWithDialog
+    Tester.dialogTester.appendCancel()
 
-        Tester.dialogTester.appendCancel()
+    setAliasWithDialog(test_page, application)
 
-        setAliasWithDialog(self.testPage, self.application)
+    assert test_page.alias is None
+    assert Tester.dialogTester.count == 0
 
-        self.assertEqual(self.testPage.alias, None)
-        self.assertEqual(Tester.dialogTester.count, 0)
 
-    def test_set_alias_01(self):
-        from hackpage.utils import setAliasWithDialog
+def test_set_alias_01(wiki: WikiDocument, application: Application) -> None:
+    """The new alias is set for the page."""
+    from hackpage.utils import setAliasWithDialog
 
-        alias = "Псевдоним страницы"
+    test_page = wiki["Страница 1"]
+    alias = "Псевдоним страницы"
 
-        Tester.dialogTester.append(self._setValue, alias)
+    Tester.dialogTester.append(_set_value, alias)
 
-        setAliasWithDialog(self.testPage, self.application)
+    setAliasWithDialog(test_page, application)
 
-        self.assertEqual(self.testPage.alias, alias)
-        self.assertEqual(Tester.dialogTester.count, 0)
+    assert test_page.alias == alias
+    assert Tester.dialogTester.count == 0
 
-    def test_set_alias_02(self):
-        from hackpage.utils import setAliasWithDialog
 
-        alias = "   Псевдоним страницы   "
+def test_set_alias_02(wiki: WikiDocument, application: Application) -> None:
+    """The alias with the white spaces is set as is."""
+    from hackpage.utils import setAliasWithDialog
 
-        Tester.dialogTester.append(self._setValue, alias)
+    test_page = wiki["Страница 1"]
+    alias = "   Псевдоним страницы   "
 
-        setAliasWithDialog(self.testPage, self.application)
+    Tester.dialogTester.append(_set_value, alias)
 
-        self.assertEqual(self.testPage.alias, alias)
-        self.assertEqual(Tester.dialogTester.count, 0)
+    setAliasWithDialog(test_page, application)
 
-    def test_set_alias_03(self):
-        from hackpage.utils import setAliasWithDialog
+    assert test_page.alias == alias
+    assert Tester.dialogTester.count == 0
 
-        self.testPage.alias = "Псевдоним страницы"
 
-        Tester.dialogTester.append(self._setValue, "")
+def test_set_alias_03(wiki: WikiDocument, application: Application) -> None:
+    """The empty alias resets the existing one."""
+    from hackpage.utils import setAliasWithDialog
 
-        setAliasWithDialog(self.testPage, self.application)
+    test_page = wiki["Страница 1"]
 
-        self.assertEqual(self.testPage.alias, None)
-        self.assertEqual(Tester.dialogTester.count, 0)
+    test_page.alias = "Псевдоним страницы"
+
+    Tester.dialogTester.append(_set_value, "")
+
+    setAliasWithDialog(test_page, application)
+
+    assert test_page.alias is None
+    assert Tester.dialogTester.count == 0

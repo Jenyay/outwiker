@@ -1,101 +1,104 @@
-# -*- coding: utf-8 -*-
+"""Tests for the parser of the commands of the External Tools plugin."""
 
-import unittest
 import os.path
-from tempfile import mkdtemp
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.attachment import Attachment
-from outwiker.core.pluginsloader import PluginsLoader
+import pytest
+
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
+from outwiker.core.attachment import Attachment
 from outwiker.core.defines import PAGE_RESULT_HTML
-from outwiker.pages.wiki.wikipage import WikiPageFactory
+from outwiker.core.pluginsloader import PluginsLoader
+from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
 
 
-class CommandExecParserTest(unittest.TestCase):
-    def setUp(self):
-        self.maxDiff = None
-        self._application = Application()
+@pytest.fixture
+def parser(
+    application: Application,
+    plugin_loader: PluginsLoader,
+    single_wiki_page: WikiPage,
+) -> Parser:
+    """Wiki parser with the commands added by the External Tools plugin."""
+    return ParserFactory().make(single_wiki_page, application)
 
-        self.__createWiki()
-        self.testPage = self.wikiroot["Страница 1"]
-        self.testPageTextPath = os.path.join(self.testPage.path, "__page.text")
-        self.testPageHtmlPath = os.path.join(self.testPage.path, PAGE_RESULT_HTML)
-        self.testPageAttachPath = Attachment(self.testPage).getAttachPath(False)
 
-        dirlist = ["plugins/externaltools"]
+@pytest.fixture
+def command_exec_parser(plugin_loader: PluginsLoader):
+    """Parser of the commands of the External Tools plugin."""
+    from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        self.loader = PluginsLoader(self._application)
-        self.loader.load(dirlist)
+    return CommandExecParser
 
-        self.factory = ParserFactory()
-        self.parser = self.factory.make(self.testPage, self._application)
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-        self.wikiroot = createNotesTree(self.path)
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
+@pytest.fixture
+def page_text_path(single_wiki_page: WikiPage) -> str:
+    """Path to the source text of the test page."""
+    return os.path.join(single_wiki_page.path, "__page.text")
 
-    def tearDown(self):
-        removeDir(self.path)
-        self.loader.clear()
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
+@pytest.fixture
+def page_html_path(single_wiki_page: WikiPage) -> str:
+    """Path to the result HTML file of the test page."""
+    return os.path.join(single_wiki_page.path, PAGE_RESULT_HTML)
 
-    def testEmpty(self):
-        text = "(:exec:)(:execend:)"
-        validResult = ""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+@pytest.fixture
+def page_attach_path(single_wiki_page: WikiPage) -> str:
+    """Path to the attachments directory of the test page."""
+    return Attachment(single_wiki_page).getAttachPath(False)
 
-    def testCommandExecParser_01_empty(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = ""
+def test_plugin_load(plugin_loader: PluginsLoader):
+    assert len(plugin_loader) == 1
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
 
-        self.assertEqual(len(result), 0)
+def test_empty(parser: Parser):
+    text = "(:exec:)(:execend:)"
+    validResult = ""
 
-    def testCommandExecParser_02(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        text = "gvim"
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+def test_command_exec_parser_01_empty(command_exec_parser, single_wiki_page: WikiPage):
+    text = ""
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(len(result[0].params), 0)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-    def testCommandExecParser_03(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
+    assert len(result) == 0
 
-        text = """gvim
+
+def test_command_exec_parser_02(command_exec_parser, single_wiki_page: WikiPage):
+    text = "gvim"
+
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
+
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert len(result[0].params) == 0
+
+
+def test_command_exec_parser_03(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim
 krusader"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 2)
+    assert len(result) == 2
 
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(len(result[0].params), 0)
+    assert result[0].command == "gvim"
+    assert len(result[0].params) == 0
 
-        self.assertEqual(result[1].command, "krusader")
-        self.assertEqual(len(result[1].params), 0)
+    assert result[1].command == "krusader"
+    assert len(result[1].params) == 0
 
-    def testCommandExecParser_04(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """
+def test_command_exec_parser_04(command_exec_parser, single_wiki_page: WikiPage):
+    text = """
 
     gvim
 
@@ -104,71 +107,64 @@ krusader"""
 
 """
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 2)
+    assert len(result) == 2
 
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(len(result[0].params), 0)
+    assert result[0].command == "gvim"
+    assert len(result[0].params) == 0
 
-        self.assertEqual(result[1].command, "krusader")
-        self.assertEqual(len(result[1].params), 0)
+    assert result[1].command == "krusader"
+    assert len(result[1].params) == 0
 
-    def testCommandExecParser_05_params(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = "gvim -d файл1.txt файл2.txt"
+def test_command_exec_parser_05_params(command_exec_parser, single_wiki_page: WikiPage):
+    text = "gvim -d файл1.txt файл2.txt"
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["-d", "файл1.txt", "файл2.txt"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["-d", "файл1.txt", "файл2.txt"]
 
-    def testCommandExecParser_06_params(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = "  gvim   -d   файл1.txt   файл2.txt   "
+def test_command_exec_parser_06_params(command_exec_parser, single_wiki_page: WikiPage):
+    text = "  gvim   -d   файл1.txt   файл2.txt   "
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["-d", "файл1.txt", "файл2.txt"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["-d", "файл1.txt", "файл2.txt"]
 
-    def testCommandExecParser_07_params(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = '  gvim   -d   "Имя файла 1.txt"   "Имя файла 2.txt"   '
+def test_command_exec_parser_07_params(command_exec_parser, single_wiki_page: WikiPage):
+    text = '  gvim   -d   "Имя файла 1.txt"   "Имя файла 2.txt"   '
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["-d", "Имя файла 1.txt", "Имя файла 2.txt"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["-d", "Имя файла 1.txt", "Имя файла 2.txt"]
 
-    def testCommandExecParser_08_params(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = r'  gvim   -d   "Имя файла 1\".txt"   "Имя файла 2.txt"   '
+def test_command_exec_parser_08_params(command_exec_parser, single_wiki_page: WikiPage):
+    text = r'  gvim   -d   "Имя файла 1\".txt"   "Имя файла 2.txt"   '
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(
-            result[0].params, ["-d", 'Имя файла 1".txt', "Имя файла 2.txt"]
-        )
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["-d", 'Имя файла 1".txt', "Имя файла 2.txt"]
 
-    def testCommandExecParser_09_params(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """
+def test_command_exec_parser_09_params(command_exec_parser, single_wiki_page: WikiPage):
+    text = """
         gvim   -d   "Имя файла 1.txt"   "Имя файла 2.txt"
 
 
@@ -176,419 +172,418 @@ krusader"""
 
         """
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 2)
+    assert len(result) == 2
 
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["-d", "Имя файла 1.txt", "Имя файла 2.txt"])
+    assert result[0].command == "gvim"
+    assert result[0].params == ["-d", "Имя файла 1.txt", "Имя файла 2.txt"]
 
-        self.assertEqual(result[1].command, "krusader")
-        self.assertEqual(result[1].params, ["Параметр1", "Параметр 2 с пробелом"])
+    assert result[1].command == "krusader"
+    assert result[1].params == ["Параметр1", "Параметр 2 с пробелом"]
 
-    def testCommandExecParser_10_join(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = r"""gvim \
+def test_command_exec_parser_10_join(command_exec_parser, single_wiki_page: WikiPage):
+    text = r"""gvim \
 "Имя файла"
 """
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
+    assert len(result) == 1
 
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["Имя файла"])
+    assert result[0].command == "gvim"
+    assert result[0].params == ["Имя файла"]
 
-    def testCommandExecParser_11_join(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = r"""gvim \
+def test_command_exec_parser_11_join(command_exec_parser, single_wiki_page: WikiPage):
+    text = r"""gvim \
    "Имя файла"
 """
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
+    assert len(result) == 1
 
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["Имя файла"])
+    assert result[0].command == "gvim"
+    assert result[0].params == ["Имя файла"]
 
-    def testCommandExecParser_join_01(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = r"""gvim \
+def test_command_exec_parser_join_01(command_exec_parser, single_wiki_page: WikiPage):
+    text = r"""gvim \
 
 
 "Имя файла"
 """
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
+    assert len(result) == 1
 
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["Имя файла"])
+    assert result[0].command == "gvim"
+    assert result[0].params == ["Имя файла"]
 
-    def testCommandExecParser_13_invalid(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = r"""gvim \ asdfadsf"""
+def test_command_exec_parser_13_invalid(
+    command_exec_parser, single_wiki_page: WikiPage
+):
+    text = r"""gvim \ asdfadsf"""
 
-        parser = CommandExecParser(self.testPage)
-        parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    parser.parse(text)
 
-    def testCommandExecParser_14_params(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = "gvim -d"
+def test_command_exec_parser_14_params(command_exec_parser, single_wiki_page: WikiPage):
+    text = "gvim -d"
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["-d"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["-d"]
 
-    def testCommandExecParser_15_params(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = 'gvim "c:\\temp\\abyrvalg\\rrr\\nnn"'
+def test_command_exec_parser_15_params(command_exec_parser, single_wiki_page: WikiPage):
+    text = 'gvim "c:\\temp\\abyrvalg\\rrr\\nnn"'
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["c:\\temp\\abyrvalg\\rrr\\nnn"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["c:\\temp\\abyrvalg\\rrr\\nnn"]
 
-    def testMacrosPage_01(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim %page%"""
+def test_macros_page_01(
+    command_exec_parser,
+    single_wiki_page: WikiPage,
+    page_text_path: str,
+):
+    text = """gvim %page%"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, [self.testPageTextPath])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == [page_text_path]
 
-    def testMacrosPage_02(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim %PAGE%"""
+def test_macros_page_02(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim %PAGE%"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["%PAGE%"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["%PAGE%"]
 
-    def testMacrosPage_03(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim \\
+def test_macros_page_03(
+    command_exec_parser,
+    single_wiki_page: WikiPage,
+    page_text_path: str,
+):
+    text = """gvim \\
 %page%"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, [self.testPageTextPath])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == [page_text_path]
 
-    def testMacrosHtml_01(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim %html%"""
+def test_macros_html_01(
+    command_exec_parser,
+    single_wiki_page: WikiPage,
+    page_html_path: str,
+):
+    text = """gvim %html%"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, [self.testPageHtmlPath])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == [page_html_path]
 
-    def testMacrosFolder_01(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim %folder%"""
+def test_macros_folder_01(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim %folder%"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, [self.testPage.path])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == [single_wiki_page.path]
 
-    def testMacrosFolder_02(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim %folder%/111.txt"""
+def test_macros_folder_02(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim %folder%/111.txt"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, [self.testPage.path + "/111.txt"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == [single_wiki_page.path + "/111.txt"]
 
-    def testMacrosFolder_03(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim %FOLDER%"""
+def test_macros_folder_03(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim %FOLDER%"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["%FOLDER%"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["%FOLDER%"]
 
-    def testMacrosAttach_01(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim %attach%"""
+def test_macros_attach_01(
+    command_exec_parser,
+    single_wiki_page: WikiPage,
+    page_attach_path: str,
+):
+    text = """gvim %attach%"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, [self.testPageAttachPath])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == [page_attach_path]
 
-    def testMacrosAttach_02(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim %ATTACH%"""
+def test_macros_attach_02(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim %ATTACH%"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["%ATTACH%"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["%ATTACH%"]
 
-    def testMacrosAttach_03(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim Attach:абырвалг.txt"""
+def test_macros_attach_03(
+    command_exec_parser,
+    single_wiki_page: WikiPage,
+    page_attach_path: str,
+):
+    text = """gvim Attach:абырвалг.txt"""
 
-        attachPath = os.path.join(self.testPageAttachPath, "абырвалг.txt")
+    attachPath = os.path.join(page_attach_path, "абырвалг.txt")
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, [attachPath])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == [attachPath]
 
-    def testMacrosAttach_04(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = '''gvim "Attach:абырвалг главрыба.txt"'''
+def test_macros_attach_04(
+    command_exec_parser,
+    single_wiki_page: WikiPage,
+    page_attach_path: str,
+):
+    text = '''gvim "Attach:абырвалг главрыба.txt"'''
 
-        attachPath = os.path.join(self.testPageAttachPath, "абырвалг главрыба.txt")
+    attachPath = os.path.join(page_attach_path, "абырвалг главрыба.txt")
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, [attachPath])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == [attachPath]
 
-    def testMacrosAttach_05(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim xAttach:абырвалг.txt"""
+def test_macros_attach_05(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim xAttach:абырвалг.txt"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["xAttach:абырвалг.txt"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["xAttach:абырвалг.txt"]
 
-    def testMacrosAttach_06(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim attach:абырвалг.txt"""
+def test_macros_attach_06(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim attach:абырвалг.txt"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["attach:абырвалг.txt"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["attach:абырвалг.txt"]
 
-    def testMacrosApp_01(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """%folder%/gvim"""
+def test_macros_app_01(command_exec_parser, single_wiki_page: WikiPage):
+    text = """%folder%/gvim"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, self.testPage.path + "/gvim")
+    assert len(result) == 1
+    assert result[0].command == single_wiki_page.path + "/gvim"
 
-    def testMacrosApp_02(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """%attach%/gvim"""
+def test_macros_app_02(
+    command_exec_parser,
+    single_wiki_page: WikiPage,
+    page_attach_path: str,
+):
+    text = """%attach%/gvim"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, self.testPageAttachPath + "/gvim")
+    assert len(result) == 1
+    assert result[0].command == page_attach_path + "/gvim"
 
-    def testComments_01(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim fname
+def test_comments_01(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim fname
 # Комментарий"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["fname"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["fname"]
 
-    def testComments_02(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim fname
+def test_comments_02(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim fname
 
 # Комментарий
 
 
 """
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["fname"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["fname"]
 
-    def testComments_03(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """# Комментарий
+def test_comments_03(command_exec_parser, single_wiki_page: WikiPage):
+    text = """# Комментарий
 
 gvim fname"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["fname"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["fname"]
 
-    def testComments_04(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim fname # Комментарий"""
+def test_comments_04(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim fname # Комментарий"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["fname", "#", "Комментарий"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["fname", "#", "Комментарий"]
 
-    def testComments_05(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim fname
+def test_comments_05(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim fname
 #Комментарий"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["fname"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["fname"]
 
-    def testComments_06(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim fname \\
+def test_comments_06(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim fname \\
 #Комментарий"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["fname"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["fname"]
 
-    def testComments_07(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim \\
+def test_comments_07(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim \\
 #Комментарий
 fname"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["fname"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["fname"]
 
-    def testComments_08(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim \\
+def test_comments_08(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim \\
  #Комментарий"""
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["#Комментарий"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["#Комментарий"]
 
-    def testComments_09(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim \\
+def test_comments_09(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim \\
  #Комментарий
 
 """
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, ["#Комментарий"])
+    assert len(result) == 1
+    assert result[0].command == "gvim"
+    assert result[0].params == ["#Комментарий"]
 
-    def testComments_10(self):
-        from externaltools.commandexec.commandexecparser import CommandExecParser
 
-        text = """gvim
+def test_comments_10(command_exec_parser, single_wiki_page: WikiPage):
+    text = """gvim
 # Комментарий
 krusader
 # Комментарий 2
 """
 
-        parser = CommandExecParser(self.testPage)
-        result = parser.parse(text)
+    parser = command_exec_parser(single_wiki_page)
+    result = parser.parse(text)
 
-        self.assertEqual(len(result), 2)
+    assert len(result) == 2
 
-        self.assertEqual(result[0].command, "gvim")
-        self.assertEqual(result[0].params, [])
+    assert result[0].command == "gvim"
+    assert result[0].params == []
 
-        self.assertEqual(result[1].command, "krusader")
-        self.assertEqual(result[1].params, [])
+    assert result[1].command == "krusader"
+    assert result[1].params == []

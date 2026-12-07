@@ -1,98 +1,103 @@
-# -*- coding: utf-8 -*-
+"""Tests for the dialog inserting the (:exec:) command of the ExternalTools plugin."""
 
-import unittest
+from collections.abc import Iterator
+from typing import Any
 
+import pytest
 import wx
 
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.tester import Tester
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class ExecDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """
-    Tests for ExecDialog and ExecDialogController
-    """
+@pytest.fixture
+def config(plugin_loader_gui: PluginsLoader, application: Application) -> Iterator[Any]:
+    """ExternalTools config cleared before and after the test."""
+    from externaltools.config import ExternalToolsConfig
 
-    def setUp(self):
-        self.initApplication()
+    plugin_config = ExternalToolsConfig(application.config)
+    plugin_config.clearAll()
 
-        dirlist = ["plugins/externaltools"]
+    yield plugin_config
 
-        self._loader = PluginsLoader(self.application)
-        self._loader.load(dirlist)
+    plugin_config.clearAll()
 
-        from externaltools.config import ExternalToolsConfig
 
-        ExternalToolsConfig(self.application.config).clearAll()
+@pytest.fixture
+def dialog(config: Any, main_window: MainWindow) -> Iterator[Any]:
+    """Dialog for inserting the (:exec:) command, OK is pressed when it is shown."""
+    from externaltools.commandexec.execdialog import ExecDialog
 
-        from externaltools.commandexec.execdialog import ExecDialog
+    dlg = ExecDialog(main_window)
 
-        self._dlg = ExecDialog(self.application.mainWindow)
-        Tester.dialogTester.clear()
-        Tester.dialogTester.appendOk()
+    Tester.dialogTester.clear()
+    Tester.dialogTester.appendOk()
 
-    def tearDown(self):
-        self._dlg.Destroy()
-        self._loader.clear()
+    yield dlg
 
-        from externaltools.config import ExternalToolsConfig
+    dlg.Destroy()
+    Tester.dialogTester.clear()
 
-        ExternalToolsConfig(self.application.config).clearAll()
 
-        self.destroyApplication()
+def _make_controller(dialog: Any, application: Application) -> Any:
+    """Controller of the (:exec:) dialog under test."""
+    from externaltools.commandexec.execdialogcontroller import ExecDialogController
 
-    def testDefault(self):
-        from externaltools.commandexec.execdialogcontroller import ExecDialogController
+    return ExecDialogController(dialog, application)
 
-        controller = ExecDialogController(self._dlg, self.application)
 
-        result = controller.showDialog()
-        begin, end = controller.getResult()
+def test_default(dialog: Any, application: Application) -> None:
+    """The default dialog parameters produce the command without parameters."""
+    controller = _make_controller(dialog, application)
 
-        self.assertEqual(result, wx.ID_OK)
-        self.assertEqual(begin, "(:exec:)")
-        self.assertEqual(end, "(:execend:)")
+    result = controller.showDialog()
+    begin, end = controller.getResult()
 
-    def testTitle(self):
-        from externaltools.commandexec.execdialogcontroller import ExecDialogController
+    assert result == wx.ID_OK
+    assert begin == "(:exec:)"
+    assert end == "(:execend:)"
 
-        controller = ExecDialogController(self._dlg, self.application)
 
-        self._dlg.title = "Заголовок команды"
+def test_title(dialog: Any, application: Application) -> None:
+    """The title is added to the command."""
+    controller = _make_controller(dialog, application)
 
-        result = controller.showDialog()
-        begin, end = controller.getResult()
+    dialog.title = "Заголовок команды"
 
-        self.assertEqual(result, wx.ID_OK)
-        self.assertEqual(begin, '(:exec title="Заголовок команды":)')
-        self.assertEqual(end, "(:execend:)")
+    result = controller.showDialog()
+    begin, end = controller.getResult()
 
-    def testFormat(self):
-        from externaltools.commandexec.execdialogcontroller import ExecDialogController
+    assert result == wx.ID_OK
+    assert begin == '(:exec title="Заголовок команды":)'
+    assert end == "(:execend:)"
 
-        controller = ExecDialogController(self._dlg, self.application)
 
-        self._dlg.format = 1
+def test_format(dialog: Any, application: Application) -> None:
+    """The button format is added to the command."""
+    controller = _make_controller(dialog, application)
 
-        result = controller.showDialog()
-        begin, end = controller.getResult()
+    dialog.format = 1
 
-        self.assertEqual(result, wx.ID_OK)
-        self.assertEqual(begin, '(:exec format="button":)')
-        self.assertEqual(end, "(:execend:)")
+    result = controller.showDialog()
+    begin, end = controller.getResult()
 
-    def testTitleFormat(self):
-        from externaltools.commandexec.execdialogcontroller import ExecDialogController
+    assert result == wx.ID_OK
+    assert begin == '(:exec format="button":)'
+    assert end == "(:execend:)"
 
-        controller = ExecDialogController(self._dlg, self.application)
 
-        self._dlg.title = "Заголовок команды"
-        self._dlg.format = 1
+def test_title_format(dialog: Any, application: Application) -> None:
+    """The title and the button format are added to the command."""
+    controller = _make_controller(dialog, application)
 
-        result = controller.showDialog()
-        begin, end = controller.getResult()
+    dialog.title = "Заголовок команды"
+    dialog.format = 1
 
-        self.assertEqual(result, wx.ID_OK)
-        self.assertEqual(begin, '(:exec title="Заголовок команды" format="button":)')
-        self.assertEqual(end, "(:execend:)")
+    result = controller.showDialog()
+    begin, end = controller.getResult()
+
+    assert result == wx.ID_OK
+    assert begin == '(:exec title="Заголовок команды" format="button":)'
+    assert end == "(:execend:)"

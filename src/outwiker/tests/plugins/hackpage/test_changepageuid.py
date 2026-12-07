@@ -1,152 +1,184 @@
-# -*- coding: utf-8 -*-
+"""Tests for changing the page UID with the HackPage plugin."""
 
-import unittest
+from collections.abc import Iterator
+from typing import Any
 
+import pytest
 import wx
 
+from outwiker.api.core.tree import WikiDocument
+from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class HackPage_ChangePageUidTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.application.wikiroot = self.wikiroot
+@pytest.fixture
+def wiki(
+    plugin_loader_gui: PluginsLoader,
+    application: Application,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """Wiki opened in the application with the two pages created."""
+    application.wikiroot = wikiroot
 
-        self.__createWiki()
-        self.testPage = self.wikiroot["Страница 1"]
-        self.testPage2 = self.wikiroot["Страница 2"]
+    WikiPageFactory().create(wikiroot, "Страница 1", [])
+    WikiPageFactory().create(wikiroot, "Страница 2", [])
 
-        dirlist = ["plugins/hackpage"]
+    yield wikiroot
 
-        self._loader = PluginsLoader(self.application)
-        self._loader.load(dirlist)
+    application.wikiroot = None
 
-        Tester.dialogTester.clear()
 
-    def tearDown(self):
-        Tester.dialogTester.clear()
-        self.application.wikiroot = None
-        removeDir(self.wikiroot.path)
-        self._loader.clear()
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+def _set_value(dialog: Any, value: str) -> int:
+    """Set the value in the dialog and press OK."""
+    dialog.Value = value
+    return wx.ID_OK
 
-    def __createWiki(self):
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
 
-    def _setValue(self, dialog, value):
-        dialog.Value = value
-        return wx.ID_OK
+def test_uid_default(wiki: WikiDocument, application: Application) -> None:
+    """OK without changes keeps the old page UID."""
+    from hackpage.utils import changeUidWithDialog
 
-    def test_UidDefault(self):
-        from hackpage.utils import changeUidWithDialog
+    test_page = wiki["Страница 1"]
 
-        Tester.dialogTester.appendOk()
-        uid_old = self.testPage.getUid(generate=True)
+    Tester.dialogTester.appendOk()
+    uid_old = test_page.getUid(generate=True)
 
-        changeUidWithDialog(self.testPage, self.application)
+    changeUidWithDialog(test_page, application)
 
-        uid_new = self.testPage.getUid()
+    uid_new = test_page.getUid()
 
-        self.assertEqual(uid_old, uid_new)
-        self.assertEqual(Tester.dialogTester.count, 0)
+    assert uid_old == uid_new
+    assert Tester.dialogTester.count == 0
 
-    def test_change_uid_01(self):
-        from hackpage.utils import changeUidWithDialog
 
-        uid = "dsfsfsfssg"
+def test_change_uid_01(wiki: WikiDocument, application: Application) -> None:
+    """The new UID is set for the page."""
+    from hackpage.utils import changeUidWithDialog
 
-        Tester.dialogTester.append(self._setValue, uid)
+    test_page = wiki["Страница 1"]
+    uid = "dsfsfsfssg"
 
-        changeUidWithDialog(self.testPage, self.application)
+    Tester.dialogTester.append(_set_value, uid)
 
-        uid_new = self.testPage.getUid()
+    changeUidWithDialog(test_page, application)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(uid_new, uid)
+    uid_new = test_page.getUid()
 
-    def test_change_uid_02(self):
-        from hackpage.utils import changeUidWithDialog
+    assert Tester.dialogTester.count == 0
+    assert uid_new == uid
 
-        uid = "     dsfsfsfssg      "
 
-        Tester.dialogTester.append(self._setValue, uid)
+def test_change_uid_02(wiki: WikiDocument, application: Application) -> None:
+    """The white spaces are stripped from the new UID."""
+    from hackpage.utils import changeUidWithDialog
 
-        changeUidWithDialog(self.testPage, self.application)
+    test_page = wiki["Страница 1"]
+    uid = "     dsfsfsfssg      "
 
-        uid_new = self.testPage.getUid()
+    Tester.dialogTester.append(_set_value, uid)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(uid_new, uid.strip())
+    changeUidWithDialog(test_page, application)
 
-    def test_uid_validate_simple(self):
-        from hackpage.validators import ChangeUidValidator
+    uid_new = test_page.getUid()
 
-        Tester.dialogTester.appendOk()
+    assert Tester.dialogTester.count == 0
+    assert uid_new == uid.strip()
 
-        uid = "dofiads7f89qwhrj"
-        uidvalidator = ChangeUidValidator(self.application, self.testPage)
 
-        self.assertTrue(uidvalidator(uid))
-        self.assertEqual(Tester.dialogTester.count, 1)
+def test_uid_validate_simple(wiki: WikiDocument, application: Application) -> None:
+    """The simple UID is valid."""
+    from hackpage.validators import ChangeUidValidator
 
-    def test_uid_validate_underline(self):
-        from hackpage.validators import ChangeUidValidator
+    test_page = wiki["Страница 1"]
 
-        Tester.dialogTester.appendOk()
+    Tester.dialogTester.appendOk()
 
-        uid = "__dofiads7f89qwhrj__"
-        uidvalidator = ChangeUidValidator(self.application, self.testPage)
+    uid = "dofiads7f89qwhrj"
+    uidvalidator = ChangeUidValidator(application, test_page)
 
-        self.assertTrue(uidvalidator(uid))
-        self.assertEqual(Tester.dialogTester.count, 1)
+    assert uidvalidator(uid)
+    assert Tester.dialogTester.count == 1
 
-    def test_uid_validate_russian(self):
-        from hackpage.validators import ChangeUidValidator
 
-        Tester.dialogTester.appendOk()
+def test_uid_validate_underline(wiki: WikiDocument, application: Application) -> None:
+    """The UID with the underscores is valid."""
+    from hackpage.validators import ChangeUidValidator
 
-        uid = "ывдратфыщшатф4е6"
-        uidvalidator = ChangeUidValidator(self.application, self.testPage)
+    test_page = wiki["Страница 1"]
 
-        self.assertTrue(uidvalidator(uid))
-        self.assertEqual(Tester.dialogTester.count, 1)
+    Tester.dialogTester.appendOk()
 
-    def test_uid_validate_error_spaces(self):
-        from hackpage.validators import ChangeUidValidator
+    uid = "__dofiads7f89qwhrj__"
+    uidvalidator = ChangeUidValidator(application, test_page)
 
-        Tester.dialogTester.appendOk()
+    assert uidvalidator(uid)
+    assert Tester.dialogTester.count == 1
 
-        uid = "dsfsf sfssgs"
-        uidvalidator = ChangeUidValidator(self.application, self.testPage)
 
-        self.assertFalse(uidvalidator(uid))
-        self.assertEqual(Tester.dialogTester.count, 0)
+def test_uid_validate_russian(wiki: WikiDocument, application: Application) -> None:
+    """The UID with the Russian letters is valid."""
+    from hackpage.validators import ChangeUidValidator
 
-    def test_uid_validate_error_duplicate(self):
-        from hackpage.validators import ChangeUidValidator
+    test_page = wiki["Страница 1"]
 
-        Tester.dialogTester.appendOk()
+    Tester.dialogTester.appendOk()
 
-        uid = self.testPage2.getUid(generate=True)
-        uidvalidator = ChangeUidValidator(self.application, self.testPage)
+    uid = "ывдратфыщшатф4е6"
+    uidvalidator = ChangeUidValidator(application, test_page)
 
-        self.assertFalse(uidvalidator(uid))
-        self.assertEqual(Tester.dialogTester.count, 0)
+    assert uidvalidator(uid)
+    assert Tester.dialogTester.count == 1
 
-    def test_uid_validate_spaces_begin_end(self):
-        from hackpage.validators import ChangeUidValidator
 
-        Tester.dialogTester.appendOk()
+def test_uid_validate_error_spaces(
+    wiki: WikiDocument, application: Application
+) -> None:
+    """The UID with the inner white spaces is invalid."""
+    from hackpage.validators import ChangeUidValidator
 
-        uid = "  dsfsfsfssgs  "
-        uidvalidator = ChangeUidValidator(self.application, self.testPage)
+    test_page = wiki["Страница 1"]
 
-        self.assertTrue(uidvalidator(uid))
-        self.assertEqual(Tester.dialogTester.count, 1)
+    Tester.dialogTester.appendOk()
+
+    uid = "dsfsf sfssgs"
+    uidvalidator = ChangeUidValidator(application, test_page)
+
+    assert not uidvalidator(uid)
+    assert Tester.dialogTester.count == 0
+
+
+def test_uid_validate_error_duplicate(
+    wiki: WikiDocument, application: Application
+) -> None:
+    """The UID of another page is invalid."""
+    from hackpage.validators import ChangeUidValidator
+
+    test_page = wiki["Страница 1"]
+    test_page2 = wiki["Страница 2"]
+
+    Tester.dialogTester.appendOk()
+
+    uid = test_page2.getUid(generate=True)
+    uidvalidator = ChangeUidValidator(application, test_page)
+
+    assert not uidvalidator(uid)
+    assert Tester.dialogTester.count == 0
+
+
+def test_uid_validate_spaces_begin_end(
+    wiki: WikiDocument, application: Application
+) -> None:
+    """The UID with the white spaces at the begin and the end is valid."""
+    from hackpage.validators import ChangeUidValidator
+
+    test_page = wiki["Страница 1"]
+
+    Tester.dialogTester.appendOk()
+
+    uid = "  dsfsfsfssgs  "
+    uidvalidator = ChangeUidValidator(application, test_page)
+
+    assert uidvalidator(uid)
+    assert Tester.dialogTester.count == 1

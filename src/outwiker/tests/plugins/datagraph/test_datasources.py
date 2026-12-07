@@ -1,174 +1,157 @@
-# -*- coding: utf-8 -*-
+"""Tests for the data sources of the DataGraph plugin."""
 
-import os
-import unittest
-from tempfile import NamedTemporaryFile
+from pathlib import Path
+from typing import Any
+
+import pytest
 
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.tests.basetestcases import BaseOutWikerMixin
 
 
-class FileSourceTest(BaseOutWikerMixin, unittest.TestCase):
-    def setUp(self):
-        dirlist = ["plugins/datagraph"]
-        self.initApplication()
+@pytest.fixture
+def file_source(plugin_loader: PluginsLoader) -> Any:
+    """FileSource of the plugin (importable only after loading the plugin)."""
+    from datagraph.datasources import FileSource
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
+    return FileSource
 
-        self._dataFile = NamedTemporaryFile(mode="w", delete=False, encoding="utf8")
 
-    def tearDown(self):
-        self.loader.clear()
-        self._dataFile.close()
-        self.destroyApplication()
-        os.remove(self._dataFile.name)
-        self._dataFile = None
+@pytest.fixture
+def string_source(plugin_loader: PluginsLoader) -> Any:
+    """StringSource of the plugin (importable only after loading the plugin)."""
+    from datagraph.datasources import StringSource
 
-    def testFileSource_empty_01(self):
-        from datagraph.datasources import FileSource
+    return StringSource
 
-        data = """"""
 
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+@pytest.fixture
+def data_file(tmp_path: Path) -> Path:
+    """File the FileSource reads the data from."""
+    return tmp_path / "data.txt"
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0, items)
 
-    def testFileSource_empty_02(self):
-        from datagraph.datasources import FileSource
+def test_file_source_empty_01(file_source, data_file) -> None:
+    data = """"""
 
-        data = """
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
+
+    items = list(source.getRowsIterator())
+    assert len(items) == 0, items
+
+
+def test_file_source_empty_02(file_source, data_file) -> None:
+    data = """
         
         
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0)
+    items = list(source.getRowsIterator())
+    assert len(items) == 0
 
-    def testFileSource_single_01(self):
-        from datagraph.datasources import FileSource
 
-        data = """123"""
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+def test_file_source_single_01(file_source, data_file) -> None:
+    data = """123"""
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testFileSource_single_02(self):
-        from datagraph.datasources import FileSource
 
-        data = """123    """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+def test_file_source_single_02(file_source, data_file) -> None:
+    data = """123    """
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testFileSource_single_03(self):
-        from datagraph.datasources import FileSource
 
-        data = """   123    """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+def test_file_source_single_03(file_source, data_file) -> None:
+    data = """   123    """
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testFileSource_single_04(self):
-        from datagraph.datasources import FileSource
 
-        data = """123
+def test_file_source_single_04(file_source, data_file) -> None:
+    data = """123
         
         """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testFileSource_single_05(self):
-        from datagraph.datasources import FileSource
 
-        data = """123
+def test_file_source_single_05(file_source, data_file) -> None:
+    data = """123
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testFileSource_one_col_01(self):
-        from datagraph.datasources import FileSource
 
-        data = """123
+def test_file_source_one_col_01(file_source, data_file) -> None:
+    data = """123
 234
 456"""
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
-        self.assertEqual(items[0], ["123"])
-        self.assertEqual(items[1], ["234"])
-        self.assertEqual(items[2], ["456"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
+    assert items[0] == ["123"]
+    assert items[1] == ["234"]
+    assert items[2] == ["456"]
 
-    def testFileSource_one_col_02(self):
-        from datagraph.datasources import FileSource
 
-        data = """123
+def test_file_source_one_col_02(file_source, data_file) -> None:
+    data = """123
 234
 456
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
-        self.assertEqual(items[0], ["123"])
-        self.assertEqual(items[1], ["234"])
-        self.assertEqual(items[2], ["456"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
+    assert items[0] == ["123"]
+    assert items[1] == ["234"]
+    assert items[2] == ["456"]
 
-    def testFileSource_one_col_03(self):
-        from datagraph.datasources import FileSource
 
-        data = """123
+def test_file_source_one_col_03(file_source, data_file) -> None:
+    data = """123
 234
 456
 
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
-        self.assertEqual(items[0], ["123"])
-        self.assertEqual(items[1], ["234"])
-        self.assertEqual(items[2], ["456"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
+    assert items[0] == ["123"]
+    assert items[1] == ["234"]
+    assert items[2] == ["456"]
 
-    def testFileSource_one_col_04(self):
-        from datagraph.datasources import FileSource
 
-        data = """
+def test_file_source_one_col_04(file_source, data_file) -> None:
+    data = """
     
 123
 234
@@ -176,42 +159,38 @@ class FileSourceTest(BaseOutWikerMixin, unittest.TestCase):
 
 1000
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 4)
-        self.assertEqual(items[0], ["123"])
-        self.assertEqual(items[1], ["234"])
-        self.assertEqual(items[2], ["4560"])
-        self.assertEqual(items[3], ["1000"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 4
+    assert items[0] == ["123"]
+    assert items[1] == ["234"]
+    assert items[2] == ["4560"]
+    assert items[3] == ["1000"]
 
-    def testFileSource_col_01(self):
-        from datagraph.datasources import FileSource
 
-        data = """123    456    789
+def test_file_source_col_01(file_source, data_file) -> None:
+    data = """123    456    789
 234    100      111
 456    101   99
 -10\t55    66
 20    30    40    """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 5)
+    items = list(source.getRowsIterator())
+    assert len(items) == 5
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
-        self.assertEqual(items[2], ["456", "101", "99"])
-        self.assertEqual(items[3], ["-10", "55", "66"])
-        self.assertEqual(items[4], ["20", "30", "40"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
+    assert items[2] == ["456", "101", "99"]
+    assert items[3] == ["-10", "55", "66"]
+    assert items[4] == ["20", "30", "40"]
 
-    def testFileSource_col_02(self):
-        from datagraph.datasources import FileSource
 
-        data = """
+def test_file_source_col_02(file_source, data_file) -> None:
+    data = """
 123    456    789
 234    100      111
 456    101   99
@@ -220,292 +199,251 @@ class FileSourceTest(BaseOutWikerMixin, unittest.TestCase):
 
 
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 5)
+    items = list(source.getRowsIterator())
+    assert len(items) == 5
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
-        self.assertEqual(items[2], ["456", "101", "99"])
-        self.assertEqual(items[3], ["-10", "55", "66"])
-        self.assertEqual(items[4], ["20", "30", "40"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
+    assert items[2] == ["456", "101", "99"]
+    assert items[3] == ["-10", "55", "66"]
+    assert items[4] == ["20", "30", "40"]
 
-    def testFileSource_col_03(self):
-        from datagraph.datasources import FileSource
 
-        data = """123    456    789
+def test_file_source_col_03(file_source, data_file) -> None:
+    data = """123    456    789
 234    100      111
 456    101
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 2)
+    items = list(source.getRowsIterator())
+    assert len(items) == 2
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
 
-    def testFileSource_col_04(self):
-        from datagraph.datasources import FileSource
 
-        data = """123    456    789
+def test_file_source_col_04(file_source, data_file) -> None:
+    data = """123    456    789
 234    100      111
 456    101    99      78
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 2)
+    items = list(source.getRowsIterator())
+    assert len(items) == 2
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
 
-    def testFileSource_skiprows_01(self):
-        from datagraph.datasources import FileSource
 
-        data = """
+def test_file_source_skiprows_01(file_source, data_file) -> None:
+    data = """
 123    456    789
 234    100      111
 456    101    99
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file))
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
 
-    def testFileSource_skiprows_02(self):
-        from datagraph.datasources import FileSource
 
-        data = """Абырвалг
+def test_file_source_skiprows_02(file_source, data_file) -> None:
+    data = """Абырвалг
 ----
 123    456    789
 234    100      111
 456    101    99
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name, skiprows=2)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file), skiprows=2)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
 
-    def testFileSource_skiprows_03(self):
-        from datagraph.datasources import FileSource
 
-        data = """Абырвалг Абыр
+def test_file_source_skiprows_03(file_source, data_file) -> None:
+    data = """Абырвалг Абыр
 ----
 123    456    789
 234    100      111
 456    101    99
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name, skiprows=0)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file), skiprows=0)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
 
-        self.assertEqual(items[0], ["Абырвалг", "Абыр"])
+    assert items[0] == ["Абырвалг", "Абыр"]
 
-    def testFileSource_skiprows_04(self):
-        from datagraph.datasources import FileSource
 
-        data = """Абырвалг Абыр
+def test_file_source_skiprows_04(file_source, data_file) -> None:
+    data = """Абырвалг Абыр
 ----
 123    456    789
 234    100      111
 456    101    99
 """
-        self._dataFile.write(data)
-        self._dataFile.flush()
-        source = FileSource(self._dataFile.name, skiprows=5)
+    data_file.write_text(data, encoding="utf-8")
+    source = file_source(str(data_file), skiprows=5)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0)
-
-    def testFileSource_invalid_01(self):
-        from datagraph.datasources import FileSource
-
-        source = FileSource("invalid_fname.txt")
-
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0)
-
-    def testFileSource_invalid_02(self):
-        from datagraph.datasources import FileSource
-
-        source = FileSource("testdata/samplefiles/image.png")
-
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0)
-
-    def testFileSource_invalid_03(self):
-        from datagraph.datasources import FileSource
-
-        source = FileSource("testdata/samplefiles/invalid.exe")
-
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0)
-
-    def testFileSource_invalid_04(self):
-        from datagraph.datasources import FileSource
-
-        source = FileSource("testdata/samplefiles/text_1251.txt")
-
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0)
+    items = list(source.getRowsIterator())
+    assert len(items) == 0
 
 
-class StringSourceTest(BaseOutWikerMixin, unittest.TestCase):
-    def setUp(self):
-        dirlist = ["plugins/datagraph"]
-        self.initApplication()
+def test_file_source_invalid_01(file_source) -> None:
+    source = file_source("invalid_fname.txt")
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
+    items = list(source.getRowsIterator())
+    assert len(items) == 0
 
-    def tearDown(self):
-        self.loader.clear()
-        self.destroyApplication()
 
-    def testStringSource_empty_01(self):
-        from datagraph.datasources import StringSource
+def test_file_source_invalid_02(file_source, samplefiles_path: Path) -> None:
+    source = file_source(str(samplefiles_path / "image.png"))
 
-        data = """"""
-        source = StringSource(data)
+    items = list(source.getRowsIterator())
+    assert len(items) == 0
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0)
 
-    def testStringSource_empty_02(self):
-        from datagraph.datasources import StringSource
+def test_file_source_invalid_03(file_source, samplefiles_path: Path) -> None:
+    source = file_source(str(samplefiles_path / "invalid.exe"))
 
-        data = """
+    items = list(source.getRowsIterator())
+    assert len(items) == 0
+
+
+def test_file_source_invalid_04(file_source, samplefiles_path: Path) -> None:
+    source = file_source(str(samplefiles_path / "text_1251.txt"))
+
+    items = list(source.getRowsIterator())
+    assert len(items) == 0
+
+
+def test_string_source_empty_01(string_source) -> None:
+    data = """"""
+    source = string_source(data)
+
+    items = list(source.getRowsIterator())
+    assert len(items) == 0
+
+
+def test_string_source_empty_02(string_source) -> None:
+    data = """
         
         
 """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0)
+    items = list(source.getRowsIterator())
+    assert len(items) == 0
 
-    def testStringSource_single_01(self):
-        from datagraph.datasources import StringSource
 
-        data = """123"""
-        source = StringSource(data)
+def test_string_source_single_01(string_source) -> None:
+    data = """123"""
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testStringSource_single_02(self):
-        from datagraph.datasources import StringSource
 
-        data = """123    """
-        source = StringSource(data)
+def test_string_source_single_02(string_source) -> None:
+    data = """123    """
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testStringSource_single_03(self):
-        from datagraph.datasources import StringSource
 
-        data = """   123    """
-        source = StringSource(data)
+def test_string_source_single_03(string_source) -> None:
+    data = """   123    """
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testStringSource_single_04(self):
-        from datagraph.datasources import StringSource
 
-        data = """123
+def test_string_source_single_04(string_source) -> None:
+    data = """123
         
         """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testStringSource_single_05(self):
-        from datagraph.datasources import StringSource
 
-        data = """123
+def test_string_source_single_05(string_source) -> None:
+    data = """123
 """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0], ["123"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
+    assert items[0] == ["123"]
 
-    def testStringSource_one_col_01(self):
-        from datagraph.datasources import StringSource
 
-        data = """123
+def test_string_source_one_col_01(string_source) -> None:
+    data = """123
 234
 456"""
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
-        self.assertEqual(items[0], ["123"])
-        self.assertEqual(items[1], ["234"])
-        self.assertEqual(items[2], ["456"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
+    assert items[0] == ["123"]
+    assert items[1] == ["234"]
+    assert items[2] == ["456"]
 
-    def testStringSource_one_col_02(self):
-        from datagraph.datasources import StringSource
 
-        data = """123
+def test_string_source_one_col_02(string_source) -> None:
+    data = """123
 234
 456
 """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
-        self.assertEqual(items[0], ["123"])
-        self.assertEqual(items[1], ["234"])
-        self.assertEqual(items[2], ["456"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
+    assert items[0] == ["123"]
+    assert items[1] == ["234"]
+    assert items[2] == ["456"]
 
-    def testStringSource_one_col_03(self):
-        from datagraph.datasources import StringSource
 
-        data = """123
+def test_string_source_one_col_03(string_source) -> None:
+    data = """123
 234
 456
 
 """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
-        self.assertEqual(items[0], ["123"])
-        self.assertEqual(items[1], ["234"])
-        self.assertEqual(items[2], ["456"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
+    assert items[0] == ["123"]
+    assert items[1] == ["234"]
+    assert items[2] == ["456"]
 
-    def testStringSource_one_col_04(self):
-        from datagraph.datasources import StringSource
 
-        data = """
+def test_string_source_one_col_04(string_source) -> None:
+    data = """
     
 123
 234
@@ -513,38 +451,36 @@ class StringSourceTest(BaseOutWikerMixin, unittest.TestCase):
 
 1000
 """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 4)
-        self.assertEqual(items[0], ["123"])
-        self.assertEqual(items[1], ["234"])
-        self.assertEqual(items[2], ["4560"])
-        self.assertEqual(items[3], ["1000"])
+    items = list(source.getRowsIterator())
+    assert len(items) == 4
+    assert items[0] == ["123"]
+    assert items[1] == ["234"]
+    assert items[2] == ["4560"]
+    assert items[3] == ["1000"]
 
-    def testStringSource_col_01(self):
-        from datagraph.datasources import StringSource
 
-        data = """123    456    789
+def test_string_source_col_01(string_source) -> None:
+    data = """123    456    789
 234    100      111
 456    101   99
 -10\t55    66
 20    30    40    """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 5)
+    items = list(source.getRowsIterator())
+    assert len(items) == 5
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
-        self.assertEqual(items[2], ["456", "101", "99"])
-        self.assertEqual(items[3], ["-10", "55", "66"])
-        self.assertEqual(items[4], ["20", "30", "40"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
+    assert items[2] == ["456", "101", "99"]
+    assert items[3] == ["-10", "55", "66"]
+    assert items[4] == ["20", "30", "40"]
 
-    def testStringSource_col_02(self):
-        from datagraph.datasources import StringSource
 
-        data = """
+def test_string_source_col_02(string_source) -> None:
+    data = """
 123    456    789
 234    100      111
 456    101   99
@@ -553,106 +489,100 @@ class StringSourceTest(BaseOutWikerMixin, unittest.TestCase):
 
 
 """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 5)
+    items = list(source.getRowsIterator())
+    assert len(items) == 5
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
-        self.assertEqual(items[2], ["456", "101", "99"])
-        self.assertEqual(items[3], ["-10", "55", "66"])
-        self.assertEqual(items[4], ["20", "30", "40"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
+    assert items[2] == ["456", "101", "99"]
+    assert items[3] == ["-10", "55", "66"]
+    assert items[4] == ["20", "30", "40"]
 
-    def testStringSource_col_03(self):
-        from datagraph.datasources import StringSource
 
-        data = """123    456    789
+def test_string_source_col_03(string_source) -> None:
+    data = """123    456    789
 234    100      111
 456    101
 """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 2)
+    items = list(source.getRowsIterator())
+    assert len(items) == 2
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
 
-    def testStringSource_col_04(self):
-        from datagraph.datasources import StringSource
 
-        data = """123    456    789
+def test_string_source_col_04(string_source) -> None:
+    data = """123    456    789
 234    100      111
 456    101    99      78
 """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 2)
+    items = list(source.getRowsIterator())
+    assert len(items) == 2
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
 
-    def testStringSource_skiprows_01(self):
-        from datagraph.datasources import StringSource
 
-        data = """
+def test_string_source_skiprows_01(string_source) -> None:
+    data = """
 123    456    789
 234    100      111
 456    101    99
 """
-        source = StringSource(data)
+    source = string_source(data)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
 
-    def testStringSource_skiprows_02(self):
-        from datagraph.datasources import StringSource
 
-        data = """Абырвалг
+def test_string_source_skiprows_02(string_source) -> None:
+    data = """Абырвалг
 ----
 123    456    789
 234    100      111
 456    101    99
 """
-        source = StringSource(data, skiprows=2)
+    source = string_source(data, skiprows=2)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 3)
+    items = list(source.getRowsIterator())
+    assert len(items) == 3
 
-        self.assertEqual(items[0], ["123", "456", "789"])
-        self.assertEqual(items[1], ["234", "100", "111"])
+    assert items[0] == ["123", "456", "789"]
+    assert items[1] == ["234", "100", "111"]
 
-    def testStringSource_skiprows_03(self):
-        from datagraph.datasources import StringSource
 
-        data = """Абырвалг Абыр
+def test_string_source_skiprows_03(string_source) -> None:
+    data = """Абырвалг Абыр
 ----
 123    456    789
 234    100      111
 456    101    99
 """
-        source = StringSource(data, skiprows=0)
+    source = string_source(data, skiprows=0)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 1)
+    items = list(source.getRowsIterator())
+    assert len(items) == 1
 
-        self.assertEqual(items[0], ["Абырвалг", "Абыр"])
+    assert items[0] == ["Абырвалг", "Абыр"]
 
-    def testStringSource_skiprows_04(self):
-        from datagraph.datasources import StringSource
 
-        data = """Абырвалг Абыр
+def test_string_source_skiprows_04(string_source) -> None:
+    data = """Абырвалг Абыр
 ----
 123    456    789
 234    100      111
 456    101    99
 """
-        source = StringSource(data, skiprows=5)
+    source = string_source(data, skiprows=5)
 
-        items = list(source.getRowsIterator())
-        self.assertEqual(len(items), 0)
+    items = list(source.getRowsIterator())
+    assert len(items) == 0

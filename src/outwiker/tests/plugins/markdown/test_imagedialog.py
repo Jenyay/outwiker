@@ -1,124 +1,118 @@
-# -*- coding: utf-8 -*-
+"""Tests for the dialog inserting an image in the Markdown notation."""
 
-import unittest
+from collections.abc import Iterator
+from typing import Any
 
+import pytest
+
+from outwiker.app.gui.mainwindow import MainWindow
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.tester import Tester
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class MarkdownImageDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+@pytest.fixture
+def dialog(plugin_loader_gui: PluginsLoader, main_window: MainWindow) -> Iterator[Any]:
+    """Image dialog of the plugin, the OK button is pressed when it is shown."""
+    from markdown.images.imagedialog import ImageDialog
 
-        dirlist = ["plugins/markdown"]
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
+    dlg = ImageDialog(main_window)
 
-        from markdown.images.imagedialog import ImageDialog
+    Tester.dialogTester.clear()
+    Tester.dialogTester.appendOk()
 
-        self._dlg = ImageDialog(self.application.mainWindow)
-        Tester.dialogTester.appendOk()
+    yield dlg
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    dlg.Destroy()
+    Tester.dialogTester.clear()
 
-    def test_empty(self):
-        from markdown.images.imagedialogcontroller import ImageDialogController
 
-        selectedText = ""
-        attachList = []
-        controller = ImageDialogController(self._dlg, attachList, selectedText)
-        controller.showDialog()
+def _make_controller(dialog: Any, attach_list: list[str], selected_text: str) -> Any:
+    """Controller of the image dialog filled with the given parameters."""
+    from markdown.images.imagedialogcontroller import ImageDialogController
 
-        right_result = "![]()"
-        self.assertEqual(controller.result, right_result)
+    return ImageDialogController(dialog, attach_list, selected_text)
 
-    def test_comment_01(self):
-        from markdown.images.imagedialogcontroller import ImageDialogController
 
-        selectedText = "Комментарий"
-        attachList = []
+def _show_dialog(dialog: Any, attach_list: list[str], selected_text: str) -> Any:
+    """Show the image dialog and return its controller."""
+    controller = _make_controller(dialog, attach_list, selected_text)
+    controller.showDialog()
 
-        controller = ImageDialogController(self._dlg, attachList, selectedText)
-        controller.showDialog()
+    return controller
 
-        right_result = "![Комментарий]()"
-        self.assertEqual(controller.result, right_result)
 
-        self.assertEqual(self._dlg.comment, "Комментарий")
-        self.assertEqual(self._dlg.fileName, "")
-        self.assertEqual(self._dlg.filesList, [])
+def test_empty(dialog: Any) -> None:
+    """The empty selected text and the empty attachment list."""
+    controller = _show_dialog(dialog, [], "")
 
-    def test_comment_02(self):
-        from markdown.images.imagedialogcontroller import ImageDialogController
+    assert controller.result == "![]()"
 
-        selectedText = "__attach/image.png"
-        attachList = []
 
-        controller = ImageDialogController(self._dlg, attachList, selectedText)
-        controller.showDialog()
+def test_comment_01(dialog: Any) -> None:
+    """The selected text without the attached file becomes the comment."""
+    controller = _show_dialog(dialog, [], "Комментарий")
 
-        right_result = "![__attach/image.png]()"
-        self.assertEqual(controller.result, right_result)
+    assert controller.result == "![Комментарий]()"
 
-        self.assertEqual(self._dlg.comment, "__attach/image.png")
-        self.assertEqual(self._dlg.fileName, "")
-        self.assertEqual(self._dlg.filesList, [])
+    assert dialog.comment == "Комментарий"
+    assert dialog.fileName == ""
+    assert dialog.filesList == []
 
-    def test_attach_01(self):
-        from markdown.images.imagedialogcontroller import ImageDialogController
 
-        selectedText = "__attach/image.png"
-        attachList = ["image.png"]
+def test_comment_02(dialog: Any) -> None:
+    """The selected text is not treated as an attached file."""
+    controller = _show_dialog(dialog, [], "__attach/image.png")
 
-        controller = ImageDialogController(self._dlg, attachList, selectedText)
-        controller.showDialog()
+    assert controller.result == "![__attach/image.png]()"
 
-        right_result = "![](__attach/image.png)"
-        self.assertEqual(controller.result, right_result)
+    assert dialog.comment == "__attach/image.png"
+    assert dialog.fileName == ""
+    assert dialog.filesList == []
 
-        self.assertEqual(self._dlg.comment, "")
-        self.assertEqual(self._dlg.fileName, "__attach/image.png")
-        self.assertEqual(self._dlg.filesList, ["__attach/image.png"])
 
-    def test_attach_02(self):
-        from markdown.images.imagedialogcontroller import ImageDialogController
+def test_attach_01(dialog: Any) -> None:
+    """The selected text matching an attachment becomes the file name."""
+    controller = _show_dialog(dialog, ["image.png"], "__attach/image.png")
 
-        selectedText = "__attach/image.png"
-        attachList = ["qqq.jpg", "image.png", "image.gif"]
+    assert controller.result == "![](__attach/image.png)"
 
-        controller = ImageDialogController(self._dlg, attachList, selectedText)
-        controller.showDialog()
+    assert dialog.comment == ""
+    assert dialog.fileName == "__attach/image.png"
+    assert dialog.filesList == ["__attach/image.png"]
 
-        right_result = "![](__attach/image.png)"
-        self.assertEqual(controller.result, right_result)
 
-        self.assertEqual(self._dlg.comment, "")
-        self.assertEqual(self._dlg.fileName, "__attach/image.png")
-        self.assertEqual(
-            self._dlg.filesList,
-            ["__attach/image.gif", "__attach/image.png", "__attach/qqq.jpg"],
-        )
+def test_attach_02(dialog: Any) -> None:
+    """The attachment list is sorted and prefixed with the attach path."""
+    controller = _show_dialog(
+        dialog, ["qqq.jpg", "image.png", "image.gif"], "__attach/image.png"
+    )
 
-    def test_full_01(self):
-        from markdown.images.imagedialogcontroller import ImageDialogController
+    assert controller.result == "![](__attach/image.png)"
 
-        selectedText = "__attach/image.png"
-        attachList = ["qqq.jpg", "image.png", "image.gif"]
+    assert dialog.comment == ""
+    assert dialog.fileName == "__attach/image.png"
+    assert dialog.filesList == [
+        "__attach/image.gif",
+        "__attach/image.png",
+        "__attach/qqq.jpg",
+    ]
 
-        controller = ImageDialogController(self._dlg, attachList, selectedText)
-        self._dlg.comment = "Комментарий"
-        controller.showDialog()
 
-        right_result = "![Комментарий](__attach/image.png)"
-        self.assertEqual(controller.result, right_result)
+def test_full_01(dialog: Any) -> None:
+    """The comment and the attached file produce the full image link."""
+    controller = _make_controller(
+        dialog, ["qqq.jpg", "image.png", "image.gif"], "__attach/image.png"
+    )
 
-        self.assertEqual(self._dlg.comment, "Комментарий")
-        self.assertEqual(self._dlg.fileName, "__attach/image.png")
-        self.assertEqual(
-            self._dlg.filesList,
-            ["__attach/image.gif", "__attach/image.png", "__attach/qqq.jpg"],
-        )
+    dialog.comment = "Комментарий"
+    controller.showDialog()
+
+    assert controller.result == "![Комментарий](__attach/image.png)"
+
+    assert dialog.comment == "Комментарий"
+    assert dialog.fileName == "__attach/image.png"
+    assert dialog.filesList == [
+        "__attach/image.gif",
+        "__attach/image.png",
+        "__attach/qqq.jpg",
+    ]

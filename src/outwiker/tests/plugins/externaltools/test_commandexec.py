@@ -1,119 +1,108 @@
-# -*- coding: utf-8 -*-
+"""Tests for the (:exec:) command of the External Tools plugin."""
 
-import unittest
-from tempfile import mkdtemp
+import pytest
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.pluginsloader import PluginsLoader
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
-from outwiker.pages.wiki.wikipage import WikiPageFactory
+from outwiker.core.pluginsloader import PluginsLoader
+from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
 
 
-class CommandExecTest(unittest.TestCase):
-    def setUp(self):
-        self.maxDiff = None
-        self._application = Application()
+@pytest.fixture
+def parser(
+    application: Application,
+    plugin_loader: PluginsLoader,
+    single_wiki_page: WikiPage,
+) -> Parser:
+    """Wiki parser with the commands added by the External Tools plugin."""
+    return ParserFactory().make(single_wiki_page, application)
 
-        self.__createWiki()
-        self.testPage = self.wikiroot["Страница 1"]
 
-        dirlist = ["plugins/externaltools"]
+def test_plugin_load(plugin_loader: PluginsLoader):
+    assert len(plugin_loader) == 1
 
-        self.loader = PluginsLoader(self._application)
-        self.loader.load(dirlist)
 
-        self.factory = ParserFactory()
-        self.parser = self.factory.make(self.testPage, self._application)
+def test_empty(parser: Parser):
+    text = "(:exec:)(:execend:)"
+    validResult = ""
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-        self.wikiroot = createNotesTree(self.path)
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def tearDown(self):
-        removeDir(self.path)
-        self.loader.clear()
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
+def test_link_simple_01(parser: Parser):
+    text = """(:exec:)gvim(:execend:)"""
 
-    def testEmpty(self):
-        text = "(:exec:)(:execend:)"
-        validResult = ""
+    # <a href="exec://exec/?com1=gvim&title=gvim">gvim</a>
+    result = parser.toHtml(text)
+    assert 'href="exec://exec/?' in result
+    assert "com1=gvim" in result
+    assert "title=gvim" in result
+    assert ">gvim</a>" in result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
 
-    def testLinkSimple_01(self):
-        text = """(:exec:)gvim(:execend:)"""
-
-        # <a href="exec://exec/?com1=gvim&title=gvim">gvim</a>
-        result = self.parser.toHtml(text)
-        self.assertIn('href="exec://exec/?', result)
-        self.assertIn("com1=gvim", result)
-        self.assertIn("title=gvim", result)
-        self.assertIn(">gvim</a>", result)
-
-    def testLinkSimple_02(self):
-        text = """(:exec:)
+def test_link_simple_02(parser: Parser):
+    text = """(:exec:)
 
         gvim
 
 (:execend:)"""
 
-        # <a href="exec://exec/?com1=gvim&title=gvim">gvim</a>
-        result = self.parser.toHtml(text)
+    # <a href="exec://exec/?com1=gvim&title=gvim">gvim</a>
+    result = parser.toHtml(text)
 
-        self.assertIn('href="exec://exec/?', result)
-        self.assertIn("com1=gvim", result)
-        self.assertIn("title=gvim", result)
-        self.assertIn(">gvim</a>", result)
+    assert 'href="exec://exec/?' in result
+    assert "com1=gvim" in result
+    assert "title=gvim" in result
+    assert ">gvim</a>" in result
 
-    def testLinkSimple_03(self):
-        text = """(:exec:)
+
+def test_link_simple_03(parser: Parser):
+    text = """(:exec:)
 gvim -d "Первый файл.txt" "Второй файл.txt"
 (:execend:)"""
-        # <a href="exec://exec/?com1=gvim&com1=-d&com1=%D0%9F%D0%B5%D1%80%D0%B2%D1%8B%D0%B9+%D1%84%D0%B0%D0%B9%D0%BB.txt&com1=%D0%92%D1%82%D0%BE%D1%80%D0%BE%D0%B9+%D1%84%D0%B0%D0%B9%D0%BB.txt&title=gvim">gvim</a>
+    # <a href="exec://exec/?com1=gvim&com1=-d&com1=%D0%9F%D0%B5%D1%80%D0%B2%D1%8B%D0%B9+%D1%84%D0%B0%D0%B9%D0%BB.txt&com1=%D0%92%D1%82%D0%BE%D1%80%D0%BE%D0%B9+%D1%84%D0%B0%D0%B9%D0%BB.txt&title=gvim">gvim</a>
 
-        result = self.parser.toHtml(text)
+    result = parser.toHtml(text)
 
-        self.assertIn('href="exec://exec/?', result)
-        self.assertIn(
-            "com1=gvim&com1=-d&com1=%D0%9F%D0%B5%D1%80%D0%B2%D1%8B%D0%B9+%D1%84%D0%B0%D0%B9%D0%BB.txt&com1=%D0%92%D1%82%D0%BE%D1%80%D0%BE%D0%B9+%D1%84%D0%B0%D0%B9%D0%BB.txt",
-            result,
-        )
-        self.assertIn("title=gvim", result)
-        self.assertIn(">gvim</a>", result)
+    assert 'href="exec://exec/?' in result
+    assert (
+        "com1=gvim&com1=-d&com1=%D0%9F%D0%B5%D1%80%D0%B2%D1%8B%D0%B9+%D1%84%D0%B0%D0%B9%D0%BB.txt&com1=%D0%92%D1%82%D0%BE%D1%80%D0%BE%D0%B9+%D1%84%D0%B0%D0%B9%D0%BB.txt"
+        in result
+    )
+    assert "title=gvim" in result
+    assert ">gvim</a>" in result
 
-    def testLinkTitle_01(self):
-        text = """(:exec title="Запуск gvim":)gvim(:execend:)"""
 
-        # <a href="exec://exec/?com1=gvim&title=%D0%97%D0%B0%D0%BF%D1%83%D1%81%D0%BA">Запуск gvim</a>
-        result = self.parser.toHtml(text)
-        self.assertIn('href="exec://exec/?', result)
-        self.assertIn("com1=gvim", result)
-        self.assertIn("title=%D0%97%D0%B0%D0%BF%D1%83%D1%81%D0%BA", result)
-        self.assertIn(">Запуск gvim</a>", result)
+def test_link_title_01(parser: Parser):
+    text = """(:exec title="Запуск gvim":)gvim(:execend:)"""
 
-    def testButton_01(self):
-        text = """(:exec format="button":)gvim(:execend:)"""
+    # <a href="exec://exec/?com1=gvim&title=%D0%97%D0%B0%D0%BF%D1%83%D1%81%D0%BA">Запуск gvim</a>
+    result = parser.toHtml(text)
+    assert 'href="exec://exec/?' in result
+    assert "com1=gvim" in result
+    assert "title=%D0%97%D0%B0%D0%BF%D1%83%D1%81%D0%BA" in result
+    assert ">Запуск gvim</a>" in result
 
-        # exec://exec/?com1=gvim&title=gvim
-        result = self.parser.toHtml(text)
-        self.assertIn('location.href="exec://exec/?', result)
-        self.assertIn("com1=gvim", result)
-        self.assertIn("title=gvim", result)
-        self.assertIn("<button", result)
-        self.assertIn(">gvim</button>", result)
 
-    def testButton_02(self):
-        text = """(:exec format="button" title="Запуск":)gvim(:execend:)"""
+def test_button_01(parser: Parser):
+    text = """(:exec format="button":)gvim(:execend:)"""
 
-        result = self.parser.toHtml(text)
-        self.assertIn('location.href="exec://exec/?', result)
-        self.assertIn("com1=gvim", result)
-        self.assertIn("<button", result)
-        self.assertIn(">Запуск</button>", result)
+    # exec://exec/?com1=gvim&title=gvim
+    result = parser.toHtml(text)
+    assert 'location.href="exec://exec/?' in result
+    assert "com1=gvim" in result
+    assert "title=gvim" in result
+    assert "<button" in result
+    assert ">gvim</button>" in result
+
+
+def test_button_02(parser: Parser):
+    text = """(:exec format="button" title="Запуск":)gvim(:execend:)"""
+
+    result = parser.toHtml(text)
+    assert 'location.href="exec://exec/?' in result
+    assert "com1=gvim" in result
+    assert "<button" in result
+    assert ">Запуск</button>" in result

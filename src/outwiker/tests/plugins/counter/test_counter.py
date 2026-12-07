@@ -1,267 +1,281 @@
-# -*- coding: utf-8 -*-
+"""Tests for the (:counter:) command of the Counter plugin."""
 
-import unittest
-from tempfile import mkdtemp
+import pytest
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.pluginsloader import PluginsLoader
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
-from outwiker.pages.wiki.wikipage import WikiPageFactory
+from outwiker.core.pluginsloader import PluginsLoader
+from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
 
 
-class CounterTest(unittest.TestCase):
-    def setUp(self):
-        self.maxDiff = None
-        self._application = Application()
+@pytest.fixture
+def parser(
+    single_wiki_page: WikiPage,
+    application: Application,
+    plugin_loader: PluginsLoader,
+) -> Parser:
+    """Wiki parser with the commands added by the Counter plugin."""
+    return ParserFactory().make(single_wiki_page, application)
 
-        self.filesPath = "testdata/samplefiles/"
-        self.__createWiki()
 
-        dirlist = ["plugins/counter"]
+def test_plugin_load(plugin_loader: PluginsLoader):
+    assert len(plugin_loader) == 1
 
-        self.loader = PluginsLoader(self._application)
-        self.loader.load(dirlist)
 
-        self.factory = ParserFactory()
-        self.parser = self.factory.make(self.testPage, self._application)
+def test_counter_01(
+    parser: Parser,
+    single_wiki_page: WikiPage,
+    application: Application,
+):
+    text = "(:counter:)"
+    validResult = "1"
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        self.wikiroot = createNotesTree(self.path)
+    # Check that the counter is reset for a new parser
+    parser2 = ParserFactory().make(single_wiki_page, application)
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        self.testPage = self.wikiroot["Страница 1"]
+    result2 = parser2.toHtml(text)
+    assert result2 == validResult
 
-    def tearDown(self):
-        removeDir(self.path)
-        self.loader.clear()
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
+def test_counter_02(
+    parser: Parser,
+    single_wiki_page: WikiPage,
+    application: Application,
+):
+    text = "(:counter:) (:counter:)"
+    validResult = "1 2"
 
-    def testCounter_01(self):
-        text = "(:counter:)"
-        validResult = "1"
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    # Check that the counter is reset for a new parser
+    parser2 = ParserFactory().make(single_wiki_page, application)
 
-        # Проверим, что для нового парсера счетчик сбрасывается
-        parser2 = self.factory.make(self.testPage, self._application)
+    result2 = parser2.toHtml(text)
+    assert result2 == validResult
 
-        result2 = parser2.toHtml(text)
-        self.assertEqual(result2, validResult)
 
-    def testCounter_02(self):
-        text = "(:counter:) (:counter:)"
-        validResult = "1 2"
+def test_align_01(parser: Parser):
+    text = "%center%(:counter:)"
+    validResult = '<div align="center">1</div>'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        # Проверим, что для нового парсера счетчик сбрасывается
-        parser2 = self.factory.make(self.testPage, self._application)
 
-        result2 = parser2.toHtml(text)
-        self.assertEqual(result2, validResult)
+def test_align_02(parser: Parser):
+    text = "%center%Рисунок (:counter:)."
+    validResult = '<div align="center">Рисунок 1.</div>'
 
-    def testAlign_01(self):
-        text = "%center%(:counter:)"
-        validResult = '<div align="center">1</div>'
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
 
-    def testAlign_02(self):
-        text = "%center%Рисунок (:counter:)."
-        validResult = '<div align="center">Рисунок 1.</div>'
+def test_align_03(parser: Parser):
+    text = "%center%Рисунок (:counter:).\nqqq"
+    validResult = '<div align="center">Рисунок 1.\nqqq</div>'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testAlign_03(self):
-        text = "%center%Рисунок (:counter:).\nqqq"
-        validResult = '<div align="center">Рисунок 1.\nqqq</div>'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+def test_align_04(parser: Parser):
+    text = "%center%Рисунок (:counter:).\n\nqqq"
+    validResult = '<div align="center">Рисунок 1.</div>\n\nqqq'
 
-    def testAlign_04(self):
-        text = "%center%Рисунок (:counter:).\n\nqqq"
-        validResult = '<div align="center">Рисунок 1.</div>\n\nqqq'
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
 
-    def testAlign_05(self):
-        text = "%center%Рисунок (:counter:). (:counter:).\n\nqqq"
-        validResult = '<div align="center">Рисунок 1. 2.</div>\n\nqqq'
+def test_align_05(parser: Parser):
+    text = "%center%Рисунок (:counter:). (:counter:).\n\nqqq"
+    validResult = '<div align="center">Рисунок 1. 2.</div>\n\nqqq'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testName_01(self):
-        text = '(:counter name="Абырвалг":) (:counter name="Абырвалг":)'
-        validResult = "1 2"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+def test_name_01(parser: Parser):
+    text = '(:counter name="Абырвалг":) (:counter name="Абырвалг":)'
+    validResult = "1 2"
 
-    def testName_02(self):
-        text = '(:counter name="Абырвалг":) (:counter:)'
-        validResult = "1 1"
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
 
-    def testName_03(self):
-        text = '(:counter name="Абырвалг":) (:counter:) (:counter name="Абырвалг":)'
-        validResult = "1 1 2"
+def test_name_02(parser: Parser):
+    text = '(:counter name="Абырвалг":) (:counter:)'
+    validResult = "1 1"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testName_04(self):
-        text = '(:counter name="Абырвалг":) (:counter:) (:counter name="Абырвалг":) (:counter:)'
-        validResult = "1 1 2 2"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+def test_name_03(parser: Parser):
+    text = '(:counter name="Абырвалг":) (:counter:) (:counter name="Абырвалг":)'
+    validResult = "1 1 2"
 
-    def testName_05(self):
-        text = '(:counter name="Абырвалг":) (:counter name:) (:counter name="Абырвалг":) (:counter name:)'
-        validResult = "1 1 2 2"
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
 
-    def testName_06(self):
-        text = '(:counter name="Абырвалг":) (:counter name="":) (:counter name="Абырвалг":) (:counter name="":)'
-        validResult = "1 1 2 2"
+def test_name_04(parser: Parser):
+    text = '(:counter name="Абырвалг":) (:counter:) (:counter name="Абырвалг":) (:counter:)'
+    validResult = "1 1 2 2"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testName_07(self):
-        text = '(:counter name="Абырвалг":) (:counter name="Новый счетчик":) (:counter name="Абырвалг":) (:counter name="Новый счетчик":)'
-        validResult = "1 1 2 2"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+def test_name_05(parser: Parser):
+    text = '(:counter name="Абырвалг":) (:counter name:) (:counter name="Абырвалг":) (:counter name:)'
+    validResult = "1 1 2 2"
 
-    def testName_08(self):
-        text = '(:counter name=" Абырвалг":) (:counter name="Новый счетчик ":) (:counter name="Абырвалг":) (:counter name="Новый счетчик":)'
-        validResult = "1 1 2 2"
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
 
-    def testName_09(self):
-        text = '(:counter name="  Абырвалг":) (:counter name="Новый счетчик  ":) (:counter name=" Абырвалг ":) (:counter name="Новый счетчик ":)'
-        validResult = "1 1 2 2"
+def test_name_06(parser: Parser):
+    text = '(:counter name="Абырвалг":) (:counter name="":) (:counter name="Абырвалг":) (:counter name="":)'
+    validResult = "1 1 2 2"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testStart_01(self):
-        text = "(:counter:) (:counter:) (:counter start=1:) (:counter:)"
-        validResult = "1 2 1 2"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+def test_name_07(parser: Parser):
+    text = '(:counter name="Абырвалг":) (:counter name="Новый счетчик":) (:counter name="Абырвалг":) (:counter name="Новый счетчик":)'
+    validResult = "1 1 2 2"
 
-    def testStart_02(self):
-        text = "(:counter start=5:) (:counter:) (:counter:)"
-        validResult = "5 6 7"
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
 
-    def testStart_03(self):
-        text = "(:counter:) (:counter:) (:counter start=0:) (:counter:)"
-        validResult = "1 2 0 1"
+def test_name_08(parser: Parser):
+    text = '(:counter name=" Абырвалг":) (:counter name="Новый счетчик ":) (:counter name="Абырвалг":) (:counter name="Новый счетчик":)'
+    validResult = "1 1 2 2"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testStart_04(self):
-        text = '(:counter:) (:counter name="Абырвалг":) (:counter:) (:counter name="Абырвалг" start=10:) (:counter:)'
-        validResult = "1 1 2 10 3"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+def test_name_09(parser: Parser):
+    text = '(:counter name="  Абырвалг":) (:counter name="Новый счетчик  ":) (:counter name=" Абырвалг ":) (:counter name="Новый счетчик ":)'
+    validResult = "1 1 2 2"
 
-    def testStart_05(self):
-        text = '(:counter start="-1":) (:counter:) (:counter:) (:counter start=10:)'
-        validResult = "-1 0 1 10"
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
 
-    def testStart_06(self):
-        text = '(:counter start="абырвалг":) (:counter:) (:counter:)'
-        validResult = "1 2 3"
+def test_start_01(parser: Parser):
+    text = "(:counter:) (:counter:) (:counter start=1:) (:counter:)"
+    validResult = "1 2 1 2"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testStart_07(self):
-        text = '(:counter:) (:counter:) (:counter start="абырвалг":)'
-        validResult = "1 2 3"
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+def test_start_02(parser: Parser):
+    text = "(:counter start=5:) (:counter:) (:counter:)"
+    validResult = "5 6 7"
 
-    def testParent_01(self):
-        text = """(:counter name="level 1":)
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_start_03(parser: Parser):
+    text = "(:counter:) (:counter:) (:counter start=0:) (:counter:)"
+    validResult = "1 2 0 1"
+
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_start_04(parser: Parser):
+    text = '(:counter:) (:counter name="Абырвалг":) (:counter:) (:counter name="Абырвалг" start=10:) (:counter:)'
+    validResult = "1 1 2 10 3"
+
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_start_05(parser: Parser):
+    text = '(:counter start="-1":) (:counter:) (:counter:) (:counter start=10:)'
+    validResult = "-1 0 1 10"
+
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_start_06(parser: Parser):
+    text = '(:counter start="абырвалг":) (:counter:) (:counter:)'
+    validResult = "1 2 3"
+
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_start_07(parser: Parser):
+    text = '(:counter:) (:counter:) (:counter start="абырвалг":)'
+    validResult = "1 2 3"
+
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_parent_01(parser: Parser):
+    text = """(:counter name="level 1":)
 (:counter name="level 2" parent="level 1":)
 (:counter name="level 2" parent="level 1":)
 (:counter name="level 2" parent="level 1":)"""
 
-        validResult = """1
+    validResult = """1
 1.1
 1.2
 1.3"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testParent_02(self):
-        text = """(:counter name="level 1":)
+
+def test_parent_02(parser: Parser):
+    text = """(:counter name="level 1":)
 (:counter name="level 2" parent="level 1":)
 (:counter name="level 3" parent="level 2":)
 (:counter name="level 3" parent="level 2":)"""
 
-        validResult = """1
+    validResult = """1
 1.1
 1.1.1
 1.1.2"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testParent_03(self):
-        text = """(:counter name="level 1":)
+
+def test_parent_03(parser: Parser):
+    text = """(:counter name="level 1":)
 (:counter name="level 2" parent="level 1":)
 (:counter name="level 1":)
 (:counter name="level 2" parent="level 1":)
 (:counter name="level 2" parent="level 1":)"""
 
-        validResult = """1
+    validResult = """1
 1.1
 2
 2.1
 2.2"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testParent_04(self):
-        text = """(:counter name="level 1":)
+
+def test_parent_04(parser: Parser):
+    text = """(:counter name="level 1":)
 (:counter name="level 2" parent="level 1":)
 (:counter name="level 3" parent="level 2":)
 (:counter name="level 3" parent="level 2":)
@@ -275,7 +289,7 @@ class CounterTest(unittest.TestCase):
 (:counter name="level 3" parent="level 2":)
 (:counter name="level 3" parent="level 2":)"""
 
-        validResult = """1
+    validResult = """1
 1.1
 1.1.1
 1.1.2
@@ -289,41 +303,45 @@ class CounterTest(unittest.TestCase):
 2.1.1
 2.1.2"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testInvalidParent_01(self):
-        text = """(:counter name="level 1" parent="level 1":)"""
 
-        validResult = """1"""
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+def test_invalid_parent_01(parser: Parser):
+    text = """(:counter name="level 1" parent="level 1":)"""
 
-    def testInvalidParent_02(self):
-        text = """(:counter name="level 1":)
+    validResult = """1"""
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_invalid_parent_02(parser: Parser):
+    text = """(:counter name="level 1":)
 (:counter name="level 2" parent="level 1":)
 (:counter name="level 1" parent="level 2":)
 (:counter name="level 2" parent="level 1":)"""
 
-        validResult = """1
+    validResult = """1
 1.1
 1.1.1
 1.1.1.1"""
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testInvalidParent_03(self):
-        text = """(:counter name="level 1" parent="invalid":)
+
+def test_invalid_parent_03(parser: Parser):
+    text = """(:counter name="level 1" parent="invalid":)
 (:counter name="level 1" parent="invalid":)"""
 
-        validResult = """1
+    validResult = """1
 2"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testFull_01(self):
-        text = """Раздел (:counter name="level 1":)
+
+def test_full_01(parser: Parser):
+    text = """Раздел (:counter name="level 1":)
 Раздел (:counter name="level 1":)
 Раздел (:counter name="level 2" parent="level 1":)
 Раздел (:counter name="level 3" parent="level 2":)
@@ -342,7 +360,7 @@ class CounterTest(unittest.TestCase):
 Раздел (:counter name="level 2" parent="level 1":)
 Раздел (:counter name="level 2" parent="level 1":)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 2
 Раздел 2.1
 Раздел 2.1.1
@@ -361,11 +379,12 @@ class CounterTest(unittest.TestCase):
 Раздел 3.2
 Раздел 3.3"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testFull_02(self):
-        text = """Раздел (:counter:)
+
+def test_full_02(parser: Parser):
+    text = """Раздел (:counter:)
 Раздел (:counter:)
 Раздел (:counter name="level 2" parent="":)
 Раздел (:counter name="level 3" parent="level 2":)
@@ -384,7 +403,7 @@ class CounterTest(unittest.TestCase):
 Раздел (:counter name="level 2" parent="":)
 Раздел (:counter name="level 2" parent="":)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 2
 Раздел 2.1
 Раздел 2.1.1
@@ -403,167 +422,181 @@ class CounterTest(unittest.TestCase):
 Раздел 3.2
 Раздел 3.3"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testFull_03(self):
-        text = """Раздел (:counter name="level 1":)
+
+def test_full_03(parser: Parser):
+    text = """Раздел (:counter name="level 1":)
 Раздел (:counter name="level 2" parent="level 1":)
 Раздел (:counter name="level 2" parent="level 1":)
 Раздел (:counter name="level 2" parent="level 1" start=10:)
 Раздел (:counter name="level 2" parent="level 1":)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 1.1
 Раздел 1.2
 Раздел 1.10
 Раздел 1.11"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testFull_04(self):
-        text = """Раздел (:counter name="level 1":)
+
+def test_full_04(parser: Parser):
+    text = """Раздел (:counter name="level 1":)
 Раздел (:counter name="level 2" parent="level 1" start=10:)
 Раздел (:counter name="level 2" parent="level 1":)
 Раздел (:counter name="level 2" parent="level 1":)
 Раздел (:counter name="level 2" parent="level 1":)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 1.10
 Раздел 1.11
 Раздел 1.12
 Раздел 1.13"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testHide_01(self):
-        text = """(:counter hide:)"""
 
-        validResult = """"""
+def test_hide_01(parser: Parser):
+    text = """(:counter hide:)"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    validResult = """"""
 
-    def testHide_02(self):
-        text = """Раздел (:counter name="level 1":)
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_hide_02(parser: Parser):
+    text = """Раздел (:counter name="level 1":)
 Раздел (:counter name="level 2" parent="level 1":)
 Раздел (:counter name="level 2" parent="level 1" hide:)
 Раздел (:counter name="level 2" parent="level 1":)
 Раздел (:counter name="level 2" parent="level 1" start=10 hide:)
 Раздел (:counter name="level 2" parent="level 1":)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 1.1
 Раздел 
 Раздел 1.3
 Раздел 
 Раздел 1.11"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testHide_03(self):
-        text = """(:counter start=100 hide:)(:counter:)"""
 
-        validResult = """101"""
+def test_hide_03(parser: Parser):
+    text = """(:counter start=100 hide:)(:counter:)"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    validResult = """101"""
 
-    def testStep_01(self):
-        text = """(:counter:) (:counter step=2:)"""
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        validResult = """1 3"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+def test_step_01(parser: Parser):
+    text = """(:counter:) (:counter step=2:)"""
 
-    def testStep_02(self):
-        text = """(:counter step=2:)"""
+    validResult = """1 3"""
 
-        validResult = """2"""
+    result = parser.toHtml(text)
+    assert result == validResult
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
 
-    def testStep_03(self):
-        text = """(:counter step=2:) (:counter step=3:) (:counter step=4:)"""
+def test_step_02(parser: Parser):
+    text = """(:counter step=2:)"""
 
-        validResult = """2 5 9"""
+    validResult = """2"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testStep_04(self):
-        text = """Раздел (:counter name="level 1":)
+
+def test_step_03(parser: Parser):
+    text = """(:counter step=2:) (:counter step=3:) (:counter step=4:)"""
+
+    validResult = """2 5 9"""
+
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_step_04(parser: Parser):
+    text = """Раздел (:counter name="level 1":)
 Раздел (:counter name="level 2" parent="level 1" step=2:)
 Раздел (:counter name="level 2" parent="level 1" step=2:)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 1.2
 Раздел 1.4"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testStep_05(self):
-        text = """Раздел (:counter name="level 1":)
+
+def test_step_05(parser: Parser):
+    text = """Раздел (:counter name="level 1":)
 Раздел (:counter name="level 2" parent="level 1" start=10 step="100":)
 Раздел (:counter name="level 2" parent="level 1" step="100":)
 Раздел (:counter name="level 2" parent="level 1" step="100":)
 Раздел (:counter name="level 2" parent="level 1" step="100":)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 1.10
 Раздел 1.110
 Раздел 1.210
 Раздел 1.310"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testStep_06(self):
-        text = """Раздел (:counter name="level 1":)
+
+def test_step_06(parser: Parser):
+    text = """Раздел (:counter name="level 1":)
 Раздел (:counter name="level 2" parent="level 1" start=0:)
 Раздел (:counter name="level 2" parent="level 1" step=-100:)
 Раздел (:counter name="level 2" parent="level 1" step=-100:)
 Раздел (:counter name="level 2" parent="level 1" step=-100:)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 1.0
 Раздел 1.-100
 Раздел 1.-200
 Раздел 1.-300"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testStep_07(self):
-        text = """(:counter start=0 step=2:)"""
 
-        validResult = """0"""
+def test_step_07(parser: Parser):
+    text = """(:counter start=0 step=2:)"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    validResult = """0"""
 
-    def testSeparator_01(self):
-        text = """Раздел (:counter name="level 1":)
+    result = parser.toHtml(text)
+    assert result == validResult
+
+
+def test_separator_01(parser: Parser):
+    text = """Раздел (:counter name="level 1":)
 Раздел (:counter name="level 2" parent="level 1" separator="/":)
 Раздел (:counter name="level 2" parent="level 1" separator="/":)
 Раздел (:counter name="level 2" parent="level 1" separator="/":)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 1/1
 Раздел 1/2
 Раздел 1/3"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult
 
-    def testSeparator_02(self):
-        text = """Раздел (:counter:)
+
+def test_separator_02(parser: Parser):
+    text = """Раздел (:counter:)
 Раздел (:counter name="level 2" parent="" separator=":":)
 Раздел (:counter name="level 3" parent="level 2" separator="-":)
 Раздел (:counter name="level 3" parent="level 2" separator="-":)
@@ -571,7 +604,7 @@ class CounterTest(unittest.TestCase):
 Раздел (:counter name="level 2" parent="" separator=":":)
 Раздел (:counter name="level 2" parent="" separator="-":)"""
 
-        validResult = """Раздел 1
+    validResult = """Раздел 1
 Раздел 1:1
 Раздел 1:1-1
 Раздел 1:1-2
@@ -579,5 +612,5 @@ class CounterTest(unittest.TestCase):
 Раздел 1:2
 Раздел 1-3"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, validResult)
+    result = parser.toHtml(text)
+    assert result == validResult

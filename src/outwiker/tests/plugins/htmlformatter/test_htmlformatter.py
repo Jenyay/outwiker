@@ -1,32 +1,19 @@
-# -*- coding: utf-8 -*-
+"""Tests for the HtmlFormatter plugin."""
 
-import unittest
-
-from outwiker.core.pluginsloader import PluginsLoader
+from outwiker.core.application import Application
 from outwiker.core.htmlimproverfactory import HtmlImproverFactory
-from outwiker.tests.basetestcases import BaseOutWikerMixin
+from outwiker.core.pluginsloader import PluginsLoader
 
 
-class HtmlFormatterTest(unittest.TestCase, BaseOutWikerMixin):
-    """Тесты плагина HtmlFormatter"""
+def test_plugin_load(plugin_loader: PluginsLoader) -> None:
+    """The only plugin from the directory is loaded."""
+    assert len(plugin_loader) == 1
 
-    def setUp(self):
-        self.initApplication()
-        dirlist = ["plugins/htmlformatter"]
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
+def test_factory(application: Application, plugin_loader: PluginsLoader) -> None:
+    """The plugin registers the paragraph HTML improver."""
+    from htmlformatter.paragraphimprover import ParagraphHtmlImprover
 
-    def tearDown(self):
-        self.loader.clear()
-        self.destroyApplication()
+    factory = HtmlImproverFactory(application)
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
-
-    def testFactory(self):
-        from htmlformatter.paragraphimprover import ParagraphHtmlImprover
-
-        factory = HtmlImproverFactory(self.application)
-
-        self.assertEqual(type(factory["pimprover"]), ParagraphHtmlImprover)
+    assert type(factory["pimprover"]) == ParagraphHtmlImprover
