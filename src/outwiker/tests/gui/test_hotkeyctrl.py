@@ -1,73 +1,94 @@
-# -*- coding: utf-8 -*-
+"""Tests for the hot key control."""
 
-import unittest
+import pytest
 
+from outwiker.app.gui.mainwindow import MainWindow
 from outwiker.gui.controls.hotkeyctrl import HotkeyCtrl
 from outwiker.gui.hotkey import HotKey
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class HotkeyCtrlTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
+@pytest.fixture
+def ctrl(main_window: MainWindow) -> HotkeyCtrl:
+    return HotkeyCtrl(main_window)
 
-    def tearDown(self):
-        self.destroyApplication()
 
-    def test_empty(self):
-        ctrl = HotkeyCtrl(self.mainWindow)
-        self.assertEqual(ctrl.GetText(), "")
-        self.assertEqual(ctrl.GetValue(), None)
+def test_empty(ctrl: HotkeyCtrl) -> None:
+    """A new control contains no hot key."""
+    assert ctrl.GetText() == ""
+    assert ctrl.GetValue() is None
 
-    def test_none_01(self):
-        ctrl = HotkeyCtrl(self.mainWindow, -1, None)
-        self.assertEqual(ctrl.GetText(), "")
-        self.assertEqual(ctrl.GetValue(), None)
 
-    def test_none_02(self):
-        ctrl = HotkeyCtrl(self.mainWindow)
-        ctrl.SetValue(None)
-        self.assertEqual(ctrl.GetText(), "")
-        self.assertEqual(ctrl.GetValue(), None)
+def test_none_01(main_window: MainWindow) -> None:
+    """The control created without a hot key contains none."""
+    ctrl = HotkeyCtrl(main_window, -1, None)
 
-    def test_key_01(self):
-        hotkey = HotKey("X")
-        ctrl = HotkeyCtrl(self.mainWindow)
-        ctrl.SetValue(hotkey)
-        self.assertEqual(ctrl.GetText(), "X")
-        self.assertEqual(ctrl.GetValue(), hotkey)
+    assert ctrl.GetText() == ""
+    assert ctrl.GetValue() is None
 
-    def test_key_02(self):
-        hotkey = HotKey("X", ctrl=True)
-        ctrl = HotkeyCtrl(self.mainWindow)
-        ctrl.SetValue(hotkey)
-        self.assertEqual(ctrl.GetText(), "Ctrl+X")
-        self.assertEqual(ctrl.GetValue(), hotkey)
 
-    def test_key_03(self):
-        hotkey = HotKey("X", shift=True)
-        ctrl = HotkeyCtrl(self.mainWindow)
-        ctrl.SetValue(hotkey)
-        self.assertEqual(ctrl.GetText(), "Shift+X")
-        self.assertEqual(ctrl.GetValue(), hotkey)
+def test_none_02(ctrl: HotkeyCtrl) -> None:
+    """Setting None clears the hot key."""
+    ctrl.SetValue(None)
 
-    def test_key_04(self):
-        hotkey = HotKey("X", alt=True)
-        ctrl = HotkeyCtrl(self.mainWindow)
-        ctrl.SetValue(hotkey)
-        self.assertEqual(ctrl.GetText(), "Alt+X")
-        self.assertEqual(ctrl.GetValue(), hotkey)
+    assert ctrl.GetText() == ""
+    assert ctrl.GetValue() is None
 
-    def test_key_05(self):
-        hotkey = HotKey("X", ctrl=True, shift=True, alt=True)
-        ctrl = HotkeyCtrl(self.mainWindow)
-        ctrl.SetValue(hotkey)
-        self.assertEqual(ctrl.GetText(), "Ctrl+Shift+Alt+X")
-        self.assertEqual(ctrl.GetValue(), hotkey)
 
-    def test_key_06(self):
-        hotkey = HotKey("Home", ctrl=True, shift=True, alt=True)
-        ctrl = HotkeyCtrl(self.mainWindow)
-        ctrl.SetValue(hotkey)
-        self.assertEqual(ctrl.GetText(), "Ctrl+Shift+Alt+Home")
-        self.assertEqual(ctrl.GetValue(), hotkey)
+def test_key_01(ctrl: HotkeyCtrl) -> None:
+    """A key without the modifiers."""
+    hotkey = HotKey("X")
+
+    ctrl.SetValue(hotkey)
+
+    assert ctrl.GetText() == "X"
+    assert ctrl.GetValue() == hotkey
+
+
+def test_key_02(ctrl: HotkeyCtrl) -> None:
+    """The Ctrl modifier."""
+    hotkey = HotKey("X", ctrl=True)
+
+    ctrl.SetValue(hotkey)
+
+    assert ctrl.GetText() == "Ctrl+X"
+    assert ctrl.GetValue() == hotkey
+
+
+def test_key_03(ctrl: HotkeyCtrl) -> None:
+    """The Shift modifier."""
+    hotkey = HotKey("X", shift=True)
+
+    ctrl.SetValue(hotkey)
+
+    assert ctrl.GetText() == "Shift+X"
+    assert ctrl.GetValue() == hotkey
+
+
+def test_key_04(ctrl: HotkeyCtrl) -> None:
+    """The Alt modifier."""
+    hotkey = HotKey("X", alt=True)
+
+    ctrl.SetValue(hotkey)
+
+    assert ctrl.GetText() == "Alt+X"
+    assert ctrl.GetValue() == hotkey
+
+
+def test_key_05(ctrl: HotkeyCtrl) -> None:
+    """All the modifiers together."""
+    hotkey = HotKey("X", ctrl=True, shift=True, alt=True)
+
+    ctrl.SetValue(hotkey)
+
+    assert ctrl.GetText() == "Ctrl+Shift+Alt+X"
+    assert ctrl.GetValue() == hotkey
+
+
+def test_key_06(ctrl: HotkeyCtrl) -> None:
+    """The modifiers together with a named key."""
+    hotkey = HotKey("Home", ctrl=True, shift=True, alt=True)
+
+    ctrl.SetValue(hotkey)
+
+    assert ctrl.GetText() == "Ctrl+Shift+Alt+Home"
+    assert ctrl.GetValue() == hotkey

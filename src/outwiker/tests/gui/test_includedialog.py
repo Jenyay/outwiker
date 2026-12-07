@@ -1,188 +1,146 @@
-# -*- coding: utf-8 -*-
+"""Tests for the dialog inserting the (:include:) command."""
 
-import os.path
-import unittest
+from collections.abc import Callable, Iterator
 
-from outwiker.pages.wiki.actions.include import IncludeDialog, IncludeDialogController
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.core.attachment import Attachment
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.gui.tester import Tester
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.wiki.actions.include import IncludeDialog, IncludeDialogController
 
 
-class IncludeDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """
-    Тесты диалога для вставки команды (:include:)
-    """
+@pytest.fixture(autouse=True)
+def clear_dialog_tester() -> Iterator[None]:
+    Tester.dialogTester.clear()
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+    yield
 
-        self._dialog = IncludeDialog(self.application.mainWindow)
+    Tester.dialogTester.clear()
 
-        WikiPageFactory().create(self.wikiroot, "Викистраница", [])
-        self.testedPage = self.wikiroot["Викистраница"]
 
-        filesPath = "testdata/samplefiles/"
-        self.files = [
+@pytest.fixture
+def attached_page(
+    application: Application,
+    ow_application: OutWikerApplication,
+    page_with_attachments: Callable[[list[str]], WikiPage],
+) -> WikiPage:
+    """Wiki page with the attached files."""
+    return page_with_attachments(
+        [
             "accept.png",
             "add.png",
             "anchor.png",
             "файл с пробелами.tmp",
             "dir",
         ]
-        self.fullFilesPath = [os.path.join(filesPath, fname) for fname in self.files]
+    )
 
-        Attachment(self.testedPage).attach(self.fullFilesPath)
-        Tester.dialogTester.clear()
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+@pytest.fixture
+def dialog(main_window: MainWindow) -> IncludeDialog:
+    return IncludeDialog(main_window)
 
-    def testCancel(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
-        Tester.dialogTester.appendCancel()
-        result = controller.getDialogResult()
 
-        self.assertEqual(result, None)
+def _get_result(
+    dialog: IncludeDialog,
+    page: WikiPage,
+    attachment: str,
+    selected_encoding: int,
+    escape_html: bool,
+    parse_wiki: bool,
+) -> str | None:
+    """Show the dialog with the chosen parameters and return its result."""
+    controller = IncludeDialogController(dialog, page)
 
-    def test_01(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
+    Tester.dialogTester.appendOk()
+    dialog.selectedAttachment = attachment
+    dialog.selectedEncoding = selected_encoding
+    dialog.escapeHtml = escape_html
+    dialog.parseWiki = parse_wiki
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "accept.png"
-        self._dialog.selectedEncoding = 0
-        self._dialog.escapeHtml = False
-        self._dialog.parseWiki = False
+    return controller.getDialogResult()
 
-        result = controller.getDialogResult()
 
-        self.assertEqual(result, '(:include Attach:"accept.png":)')
+def test_cancel(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """Cancelling the dialog returns no command."""
+    controller = IncludeDialogController(dialog, attached_page)
+    Tester.dialogTester.appendCancel()
+    result = controller.getDialogResult()
 
-    def test_02(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
+    assert result is None
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "add.png"
-        self._dialog.selectedEncoding = 0
-        self._dialog.escapeHtml = False
-        self._dialog.parseWiki = False
 
-        result = controller.getDialogResult()
+def test_01(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """The default command for the first attachment."""
+    result = _get_result(dialog, attached_page, "accept.png", 0, False, False)
 
-        self.assertEqual(result, '(:include Attach:"add.png":)')
+    assert result == '(:include Attach:"accept.png":)'
 
-    def test_encoding_01(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "accept.png"
-        self._dialog.selectedEncoding = 1
-        self._dialog.escapeHtml = False
-        self._dialog.parseWiki = False
+def test_02(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """The default command for the second attachment."""
+    result = _get_result(dialog, attached_page, "add.png", 0, False, False)
 
-        result = controller.getDialogResult()
+    assert result == '(:include Attach:"add.png":)'
 
-        self.assertEqual(result, '(:include Attach:"accept.png" encoding="utf-16":)')
 
-    def test_encoding_02(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
+def test_encoding_01(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """The selected encoding is added to the command."""
+    result = _get_result(dialog, attached_page, "accept.png", 1, False, False)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "accept.png"
-        self._dialog.selectedEncoding = 6
-        self._dialog.escapeHtml = False
-        self._dialog.parseWiki = False
+    assert result == '(:include Attach:"accept.png" encoding="utf-16":)'
 
-        result = controller.getDialogResult()
 
-        self.assertEqual(
-            result, '(:include Attach:"accept.png" encoding="mac_cyrillic":)'
-        )
+def test_encoding_02(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """The mac_cyrillic encoding is added to the command."""
+    result = _get_result(dialog, attached_page, "accept.png", 6, False, False)
 
-    def test_encoding_04(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
+    assert result == '(:include Attach:"accept.png" encoding="mac_cyrillic":)'
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "accept.png"
-        self._dialog.selectedEncoding = 600
-        self._dialog.escapeHtml = False
-        self._dialog.parseWiki = False
 
-        result = controller.getDialogResult()
+def test_encoding_04(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """An invalid encoding index is ignored."""
+    result = _get_result(dialog, attached_page, "accept.png", 600, False, False)
 
-        self.assertEqual(result, '(:include Attach:"accept.png":)')
+    assert result == '(:include Attach:"accept.png":)'
 
-    def test_escapeHtml_01(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "accept.png"
-        self._dialog.selectedEncoding = 0
-        self._dialog.escapeHtml = True
-        self._dialog.parseWiki = False
+def test_escape_html_01(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """The htmlescape flag is added to the command."""
+    result = _get_result(dialog, attached_page, "accept.png", 0, True, False)
 
-        result = controller.getDialogResult()
+    assert result == '(:include Attach:"accept.png" htmlescape:)'
 
-        self.assertEqual(result, '(:include Attach:"accept.png" htmlescape:)')
 
-    def test_escapeHtml_02(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
+def test_escape_html_02(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """The htmlescape flag is added after the encoding."""
+    result = _get_result(dialog, attached_page, "accept.png", 1, True, False)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "accept.png"
-        self._dialog.selectedEncoding = 1
-        self._dialog.escapeHtml = True
-        self._dialog.parseWiki = False
+    assert result == '(:include Attach:"accept.png" encoding="utf-16" htmlescape:)'
 
-        result = controller.getDialogResult()
 
-        self.assertEqual(
-            result, '(:include Attach:"accept.png" encoding="utf-16" htmlescape:)'
-        )
+def test_wikiparse_01(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """The wikiparse flag is added to the command."""
+    result = _get_result(dialog, attached_page, "accept.png", 0, False, True)
 
-    def test_wikiparse_01(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
+    assert result == '(:include Attach:"accept.png" wikiparse:)'
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "accept.png"
-        self._dialog.selectedEncoding = 0
-        self._dialog.escapeHtml = False
-        self._dialog.parseWiki = True
 
-        result = controller.getDialogResult()
+def test_wikiparse_02(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """The wikiparse flag is added after the encoding."""
+    result = _get_result(dialog, attached_page, "accept.png", 1, False, True)
 
-        self.assertEqual(result, '(:include Attach:"accept.png" wikiparse:)')
+    assert result == '(:include Attach:"accept.png" encoding="utf-16" wikiparse:)'
 
-    def test_wikiparse_02(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "accept.png"
-        self._dialog.selectedEncoding = 1
-        self._dialog.escapeHtml = False
-        self._dialog.parseWiki = True
+def test_wikiparse_escapehtml(dialog: IncludeDialog, attached_page: WikiPage) -> None:
+    """Both flags are added after the encoding."""
+    result = _get_result(dialog, attached_page, "accept.png", 1, True, True)
 
-        result = controller.getDialogResult()
-
-        self.assertEqual(
-            result, '(:include Attach:"accept.png" encoding="utf-16" wikiparse:)'
-        )
-
-    def test_wikiparse_escapehtml(self):
-        controller = IncludeDialogController(self._dialog, self.testedPage)
-
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedAttachment = "accept.png"
-        self._dialog.selectedEncoding = 1
-        self._dialog.escapeHtml = True
-        self._dialog.parseWiki = True
-
-        result = controller.getDialogResult()
-
-        self.assertEqual(
-            result,
-            '(:include Attach:"accept.png" encoding="utf-16" htmlescape wikiparse:)',
-        )
+    assert (
+        result
+        == '(:include Attach:"accept.png" encoding="utf-16" htmlescape wikiparse:)'
+    )

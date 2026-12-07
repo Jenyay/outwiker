@@ -1,138 +1,184 @@
-# -*- coding: utf-8 -*-
+"""Tests for removing the pages through the application interface."""
 
-import unittest
+from collections.abc import Iterator
 
+import pytest
 import wx
 
-from outwiker.app.actions.removepage import RemovePageAction
 from outwiker.api.app.tree import removePage
+from outwiker.api.core.tree import WikiDocument
+from outwiker.app.actions.removepage import RemovePageAction
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
 from outwiker.gui.tester import Tester
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class RemovePageGuiTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """
-    Тесты удаления страниц через интерфейс
-    """
+@pytest.fixture
+def wikiroot_with_pages(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with the pages used in the removing tests."""
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+    return wikiroot
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+@pytest.fixture(autouse=True)
+def cleaner(application: Application, main_window: MainWindow) -> Iterator[None]:
+    """The queued dialogs and the error counter are reset around each test."""
+    Tester.dialogTester.clear()
+    main_window.toaster.counter.clear()
 
-    def testCommandRemove_01(self):
-        Tester.dialogTester.appendNo()
+    yield
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 1"]
+    application.selectedPage = None
+    application.wikiroot = None
+    Tester.dialogTester.clear()
+    main_window.toaster.counter.clear()
 
-        removePage(self.wikiroot["Страница 1"])
 
-        self.assertNotEqual(self.wikiroot["Страница 1"], None)
+def test_command_remove_01(
+    application: Application, wikiroot_with_pages: WikiDocument
+) -> None:
+    """The page is not removed when the user answers "No"."""
+    Tester.dialogTester.appendNo()
 
-    def testCommandRemove_02(self):
-        Tester.dialogTester.appendYes()
+    application.wikiroot = wikiroot_with_pages
+    application.selectedPage = wikiroot_with_pages["Страница 1"]
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 1"]
+    removePage(wikiroot_with_pages["Страница 1"])
 
-        removePage(self.wikiroot["Страница 1"])
+    assert wikiroot_with_pages["Страница 1"] is not None
 
-        self.assertEqual(self.wikiroot["Страница 1"], None)
 
-    def testCommandRemove_03(self):
-        Tester.dialogTester.appendYes()
+def test_command_remove_02(
+    application: Application, wikiroot_with_pages: WikiDocument
+) -> None:
+    """The selected page is removed when the user answers "Yes"."""
+    Tester.dialogTester.appendYes()
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
+    application.wikiroot = wikiroot_with_pages
+    application.selectedPage = wikiroot_with_pages["Страница 1"]
 
-        removePage(self.wikiroot["Страница 1"])
+    removePage(wikiroot_with_pages["Страница 1"])
 
-        self.assertEqual(self.wikiroot["Страница 1"], None)
+    assert wikiroot_with_pages["Страница 1"] is None
 
-    def testCommandRemove_04(self):
-        Tester.dialogTester.appendYes()
 
-        removePage(self.wikiroot["Страница 1"])
+def test_command_remove_03(
+    application: Application, wikiroot_with_pages: WikiDocument
+) -> None:
+    """The page is removed when no page is selected."""
+    Tester.dialogTester.appendYes()
 
-        self.assertEqual(self.wikiroot["Страница 1"], None)
+    application.wikiroot = wikiroot_with_pages
+    application.selectedPage = None
 
-    def testCommandRemove_05_ReadOnly(self):
+    removePage(wikiroot_with_pages["Страница 1"])
+
+    assert wikiroot_with_pages["Страница 1"] is None
+
+
+def test_command_remove_04(wikiroot_with_pages: WikiDocument) -> None:
+    """The page is removed when the wiki is not opened in the application."""
+    Tester.dialogTester.appendYes()
+
+    removePage(wikiroot_with_pages["Страница 1"])
+
+    assert wikiroot_with_pages["Страница 1"] is None
+
+
+def test_command_remove_05_readonly(wikiroot_with_pages: WikiDocument) -> None:
+    """A read-only page is not removed."""
+    Tester.dialogTester.appendOk()
+    wikiroot_with_pages["Страница 1"].readonly = True
+
+    removePage(wikiroot_with_pages["Страница 1"])
+
+    assert wikiroot_with_pages["Страница 1"] is not None
+
+
+def test_command_remove_06(wikiroot_with_pages: WikiDocument) -> None:
+    """A nested page is removed and its parent is kept."""
+    Tester.dialogTester.appendYes()
+
+    removePage(wikiroot_with_pages["Страница 2/Страница 3"])
+
+    assert wikiroot_with_pages["Страница 2/Страница 3"] is None
+    assert wikiroot_with_pages["Страница 2"] is not None
+
+
+def test_command_remove_08_root(
+    main_window: MainWindow, wikiroot_with_pages: WikiDocument
+) -> None:
+    """Removing the wiki root shows an error."""
+    # Tester.dialogTester.appendYes()
+
+    removePage(wikiroot_with_pages)
+
+    # assert Tester.dialogTester.count == 0
+    assert main_window.toaster.counter.showErrorCount == 1
+
+
+def test_command_remove_07_ioerror(
+    main_window: MainWindow, wikiroot_with_pages: WikiDocument
+) -> None:
+    """An error is shown when the page cannot be removed."""
+
+    def remove_before_remove(dialog) -> int:
+        wikiroot_with_pages["Страница 2/Страница 3"].remove()
+        # Report about the removing error
         Tester.dialogTester.appendOk()
-        self.wikiroot["Страница 1"].readonly = True
+        return wx.YES
 
-        removePage(self.wikiroot["Страница 1"])
+    Tester.dialogTester.append(remove_before_remove)
 
-        self.assertNotEqual(self.wikiroot["Страница 1"], None)
+    removePage(wikiroot_with_pages["Страница 2/Страница 3"])
 
-    def testCommandRemove_06(self):
-        Tester.dialogTester.appendYes()
+    # Make sure that all the messages were shown
+    assert main_window.toaster.counter.showErrorCount == 1
 
-        removePage(self.wikiroot["Страница 2/Страница 3"])
 
-        self.assertEqual(self.wikiroot["Страница 2/Страница 3"], None)
-        self.assertNotEqual(self.wikiroot["Страница 2"], None)
+def test_action_remove_page_01(
+    application: Application, wikiroot_with_pages: WikiDocument
+) -> None:
+    """The action does nothing when no page is selected."""
+    application.wikiroot = wikiroot_with_pages
+    application.selectedPage = None
 
-    def testCommandRemove_08_root(self):
-        # Tester.dialogTester.appendYes()
-        self.application.mainWindow.toaster.counter.clear()
+    application.actionController.getAction(RemovePageAction.stringId).run(None)
 
-        removePage(self.wikiroot)
+    assert wikiroot_with_pages["Страница 1"] is not None
+    assert wikiroot_with_pages["Страница 2"] is not None
 
-        # self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self.application.mainWindow.toaster.counter.showErrorCount, 1)
 
-    def testCommandRemove_07_IOError(self):
-        def removeBeforeRemove(dialog):
-            self.wikiroot["Страница 2/Страница 3"].remove()
-            # Для сообщения об ошибке удаления
-            Tester.dialogTester.appendOk()
-            return wx.YES
+def test_action_remove_page_02(
+    application: Application, wikiroot_with_pages: WikiDocument
+) -> None:
+    """The action removes the selected root page."""
+    Tester.dialogTester.appendYes()
 
-        self.application.mainWindow.toaster.counter.clear()
-        Tester.dialogTester.append(removeBeforeRemove)
+    application.wikiroot = wikiroot_with_pages
+    application.selectedPage = wikiroot_with_pages["Страница 1"]
 
-        removePage(self.wikiroot["Страница 2/Страница 3"])
+    application.actionController.getAction(RemovePageAction.stringId).run(None)
 
-        # Убедимся, что были показаны все сообщения
-        self.assertEqual(self.application.mainWindow.toaster.counter.showErrorCount, 1)
+    assert wikiroot_with_pages["Страница 1"] is None
+    assert wikiroot_with_pages["Страница 2"] is not None
 
-    def testActionRemovePage_01(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
 
-        self.application.actionController.getAction(RemovePageAction.stringId).run(None)
+def test_action_remove_page_03(
+    application: Application, wikiroot_with_pages: WikiDocument
+) -> None:
+    """The action removes the selected nested page."""
+    Tester.dialogTester.appendYes()
 
-        self.assertNotEqual(self.wikiroot["Страница 1"], None)
-        self.assertNotEqual(self.wikiroot["Страница 2"], None)
+    application.wikiroot = wikiroot_with_pages
+    application.selectedPage = wikiroot_with_pages["Страница 2/Страница 3"]
 
-    def testActionRemovePage_02(self):
-        Tester.dialogTester.appendYes()
+    application.actionController.getAction(RemovePageAction.stringId).run(None)
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 1"]
-
-        self.application.actionController.getAction(RemovePageAction.stringId).run(None)
-
-        self.assertEqual(self.wikiroot["Страница 1"], None)
-        self.assertNotEqual(self.wikiroot["Страница 2"], None)
-
-    def testActionRemovePage_03(self):
-        Tester.dialogTester.appendYes()
-
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 2/Страница 3"]
-
-        self.application.actionController.getAction(RemovePageAction.stringId).run(None)
-
-        self.assertEqual(self.wikiroot["Страница 2/Страница 3"], None)
-        self.assertNotEqual(self.wikiroot["Страница 2"], None)
+    assert wikiroot_with_pages["Страница 2/Страница 3"] is None
+    assert wikiroot_with_pages["Страница 2"] is not None

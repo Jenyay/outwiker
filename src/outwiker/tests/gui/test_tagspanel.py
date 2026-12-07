@@ -1,151 +1,19 @@
-# -*- coding: utf-8 -*-
+"""Tests for the controller of the tags panel."""
 
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Iterator
 
-from outwiker.api.core.tree import createNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiDocument
 from outwiker.app.gui.tagspanelcontroller import TagsPanelController
 from outwiker.core.application import Application
 from outwiker.core.tagslist import TagsList
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class TagsPanelTest(unittest.TestCase):
-    def setUp(self):
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+class FakeTagsPanel:
+    """Tags panel stub storing the tags and the marks."""
 
-        self.wikiroot = createNotesTree(self.path)
-
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", ["тег 1"])
-        factory.create(self.wikiroot, "Страница 2", ["тег 1", "тег 2"])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", ["тег 3"])
-        factory.create(self.wikiroot["Страница 2/Страница 3"], "Страница 4", [])
-        factory.create(self.wikiroot["Страница 1"], "Страница 5", ["тег 4", "тег 1"])
-
-    def tearDown(self):
-        removeDir(self.path)
-
-    def testCreateTagsPanelController(self):
-        application = Application()
-        application.wikiroot = self.wikiroot
-        panel = FakeTagsPanel()
-
-        self.assertEqual(panel.tags, [])
-
-        TagsPanelController(panel, application)
-
-        self.assertTrue("тег 1" in panel.tags)
-        self.assertTrue("тег 2" in panel.tags)
-        self.assertTrue("тег 3" in panel.tags)
-        self.assertTrue("тег 4" in panel.tags)
-
-        self.assertEqual(panel.marks, [])
-
-    def testSelectPage1(self):
-        application = Application()
-        application.wikiroot = self.wikiroot
-        panel = FakeTagsPanel()
-        TagsPanelController(panel, application)
-
-        self.wikiroot.selectedPage = self.wikiroot["Страница 1"]
-        self.assertTrue("тег 1" in panel.marks)
-
-        self.wikiroot.selectedPage = self.wikiroot["Страница 2/Страница 3"]
-        self.assertTrue("тег 3" in panel.marks)
-
-        self.wikiroot.selectedPage = self.wikiroot["Страница 1/Страница 5"]
-        self.assertTrue("тег 1" in panel.marks)
-        self.assertTrue("тег 4" in panel.marks)
-
-        self.wikiroot.selectedPage = None
-        self.assertEqual(panel.marks, [])
-
-    def testSelectPage2(self):
-        application = Application()
-        application.wikiroot = self.wikiroot
-        panel = FakeTagsPanel()
-        TagsPanelController(panel, application)
-
-        self.wikiroot.selectedPage = self.wikiroot["Страница 1"]
-        self.assertTrue("тег 1" in panel.marks)
-
-        application.wikiroot = None
-        self.assertEqual(panel.marks, [])
-
-    def testTagsChange(self):
-        application = Application()
-        application.wikiroot = self.wikiroot
-        panel = FakeTagsPanel()
-        TagsPanelController(panel, application)
-
-        self.wikiroot.selectedPage = self.wikiroot["Страница 1"]
-        self.assertTrue("тег 1" in panel.marks)
-
-        self.wikiroot["Страница 1"].tags = ["тег 1", "тег 2", "тег 666"]
-        self.assertTrue("тег 1" in panel.marks)
-        self.assertTrue("тег 2" in panel.marks)
-        self.assertTrue("тег 666" in panel.marks)
-
-    def testChangeTags(self):
-        application = Application()
-        application.wikiroot = self.wikiroot
-        panel = FakeTagsPanel()
-        TagsPanelController(panel, application)
-
-        self.wikiroot["Страница 2"].tags = ["бла-бла-бла"]
-
-        self.assertTrue("тег 1" in panel.tags)
-        self.assertTrue("тег 2" not in panel.tags)
-        self.assertTrue("тег 3" in panel.tags)
-        self.assertTrue("тег 4" in panel.tags)
-        self.assertTrue("бла-бла-бла" in panel.tags)
-
-    def testPageRemove(self):
-        application = Application()
-        application.wikiroot = self.wikiroot
-
-        panel = FakeTagsPanel()
-        TagsPanelController(panel, application)
-
-        self.wikiroot["Страница 2"].remove()
-
-        self.assertTrue("тег 1" in panel.tags)
-        self.assertTrue("тег 2" not in panel.tags)
-        self.assertTrue("тег 3" not in panel.tags)
-        self.assertTrue("тег 4" in panel.tags)
-
-    def testPageCreate(self):
-        application = Application()
-        application.wikiroot = self.wikiroot
-
-        panel = FakeTagsPanel()
-        TagsPanelController(panel, application)
-
-        TextPageFactory().create(self.wikiroot, "Страница 10", ["тег 10"])
-
-        self.assertTrue("тег 10" in panel.tags)
-        self.assertTrue("тег 1" in panel.tags)
-        self.assertTrue("тег 2" in panel.tags)
-        self.assertTrue("тег 3" in panel.tags)
-        self.assertTrue("тег 4" in panel.tags)
-
-    def testClear(self):
-        application = Application()
-        application.wikiroot = self.wikiroot
-
-        panel = FakeTagsPanel()
-        TagsPanelController(panel, application)
-
-        self.assertTrue(len(panel.tags) > 0)
-
-        application.wikiroot = None
-
-        self.assertTrue(len(panel.tags) == 0)
-
-
-class FakeTagsPanel(object):
     def __init__(self):
         self.tags = []
         self.marks = []
@@ -183,3 +51,141 @@ class FakeTagsPanel(object):
 
     def SetForegroundColour(self, colour):
         pass
+
+
+@pytest.fixture
+def tags_wiki(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with the pages carrying different tags."""
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", ["тег 1"])
+    factory.create(wikiroot, "Страница 2", ["тег 1", "тег 2"])
+    factory.create(wikiroot["Страница 2"], "Страница 3", ["тег 3"])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    factory.create(wikiroot["Страница 1"], "Страница 5", ["тег 4", "тег 1"])
+
+    return wikiroot
+
+
+@pytest.fixture
+def opened_wiki(
+    application: Application, tags_wiki: WikiDocument
+) -> Iterator[WikiDocument]:
+    """
+    Wiki opened in the application without the selected page.
+
+    The application is shared between the tests of the module, so the wiki is
+    closed on teardown.
+    """
+    application.wikiroot = tags_wiki
+
+    yield tags_wiki
+
+    application.wikiroot = None
+
+
+def test_create_tags_panel_controller(
+    application: Application, opened_wiki: WikiDocument
+):
+    panel = FakeTagsPanel()
+
+    assert panel.tags == []
+
+    TagsPanelController(panel, application)
+
+    assert "тег 1" in panel.tags
+    assert "тег 2" in panel.tags
+    assert "тег 3" in panel.tags
+    assert "тег 4" in panel.tags
+
+    assert panel.marks == []
+
+
+def test_select_page_1(application: Application, opened_wiki: WikiDocument):
+    panel = FakeTagsPanel()
+    TagsPanelController(panel, application)
+
+    opened_wiki.selectedPage = opened_wiki["Страница 1"]
+    assert "тег 1" in panel.marks
+
+    opened_wiki.selectedPage = opened_wiki["Страница 2/Страница 3"]
+    assert "тег 3" in panel.marks
+
+    opened_wiki.selectedPage = opened_wiki["Страница 1/Страница 5"]
+    assert "тег 1" in panel.marks
+    assert "тег 4" in panel.marks
+
+    opened_wiki.selectedPage = None
+    assert panel.marks == []
+
+
+def test_select_page_2(application: Application, opened_wiki: WikiDocument):
+    panel = FakeTagsPanel()
+    TagsPanelController(panel, application)
+
+    opened_wiki.selectedPage = opened_wiki["Страница 1"]
+    assert "тег 1" in panel.marks
+
+    application.wikiroot = None
+    assert panel.marks == []
+
+
+def test_tags_change(application: Application, opened_wiki: WikiDocument):
+    panel = FakeTagsPanel()
+    TagsPanelController(panel, application)
+
+    opened_wiki.selectedPage = opened_wiki["Страница 1"]
+    assert "тег 1" in panel.marks
+
+    opened_wiki["Страница 1"].tags = ["тег 1", "тег 2", "тег 666"]
+    assert "тег 1" in panel.marks
+    assert "тег 2" in panel.marks
+    assert "тег 666" in panel.marks
+
+
+def test_change_tags(application: Application, opened_wiki: WikiDocument):
+    panel = FakeTagsPanel()
+    TagsPanelController(panel, application)
+
+    opened_wiki["Страница 2"].tags = ["бла-бла-бла"]
+
+    assert "тег 1" in panel.tags
+    assert "тег 2" not in panel.tags
+    assert "тег 3" in panel.tags
+    assert "тег 4" in panel.tags
+    assert "бла-бла-бла" in panel.tags
+
+
+def test_page_remove(application: Application, opened_wiki: WikiDocument):
+    panel = FakeTagsPanel()
+    TagsPanelController(panel, application)
+
+    opened_wiki["Страница 2"].remove()
+
+    assert "тег 1" in panel.tags
+    assert "тег 2" not in panel.tags
+    assert "тег 3" not in panel.tags
+    assert "тег 4" in panel.tags
+
+
+def test_page_create(application: Application, opened_wiki: WikiDocument):
+    panel = FakeTagsPanel()
+    TagsPanelController(panel, application)
+
+    TextPageFactory().create(opened_wiki, "Страница 10", ["тег 10"])
+
+    assert "тег 10" in panel.tags
+    assert "тег 1" in panel.tags
+    assert "тег 2" in panel.tags
+    assert "тег 3" in panel.tags
+    assert "тег 4" in panel.tags
+
+
+def test_clear(application: Application, opened_wiki: WikiDocument):
+    panel = FakeTagsPanel()
+    TagsPanelController(panel, application)
+
+    assert len(panel.tags) > 0
+
+    application.wikiroot = None
+
+    assert len(panel.tags) == 0

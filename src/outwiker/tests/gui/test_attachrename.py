@@ -1,102 +1,124 @@
-# -*- coding: utf-8 -*-
+"""Tests for renaming the attached files."""
 
-import os.path
-import unittest
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
 
 from outwiker.api.app.attachment import renameAttach
+from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.gui.tester import Tester, getButtonId
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class AttachRenameTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture(autouse=True)
+def clear_dialog_tester() -> Iterator[None]:
+    """Dialog tester without the planned results before and after the test."""
+    Tester.dialogTester.clear()
+
+    yield
+
+    Tester.dialogTester.clear()
+
+
+@pytest.fixture
+def attached_page(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+    samplefiles_path: Path,
+) -> Iterator[WikiPage]:
     """
-    Tests for attachment rename
+    Nested page with the attached files opened in the application.
+
+    The application is shared between the tests of the module, so the wiki is
+    closed on teardown.
     """
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+    page = wikiroot["Страница 2/Страница 3"]
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
+    files = ["accept.png", "add.png"]
+    full_files_path = [str(samplefiles_path / fname) for fname in files]
+    Attachment(page).attach(full_files_path)
 
-        self.page = self.wikiroot["Страница 2/Страница 3"]
+    application.wikiroot = wikiroot
+    application.wikiroot.selectedPage = page
 
-        filesPath = "testdata/samplefiles/"
-        self.files = ["accept.png", "add.png"]
-        self.fullFilesPath = [os.path.join(filesPath, fname) for fname in self.files]
+    yield page
 
-        attach = Attachment(self.page)
-        attach.attach(self.fullFilesPath)
+    application.selectedPage = None
+    application.wikiroot = None
 
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.selectedPage = self.page
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+def test_rename_ok(main_window: MainWindow, attached_page: WikiPage) -> None:
+    """The file is renamed."""
+    fname_src = "accept.png"
+    fname_new = "accept_renamed.png"
 
-    def testRenameOk(self):
-        window = self.mainWindow
-        page = self.page
-        fname_src = "accept.png"
-        fname_new = "accept_renamed.png"
+    renameAttach(main_window, attached_page, fname_src, fname_new)
+    attach = Attachment(attached_page)
 
-        renameAttach(window, page, fname_src, fname_new)
-        attach = Attachment(self.page)
-        self.assertNotIn(fname_src, attach.getAttachRelative())
-        self.assertIn(fname_new, attach.getAttachRelative())
+    assert fname_src not in attach.getAttachRelative()
+    assert fname_new in attach.getAttachRelative()
 
-    def testRenameSelf(self):
-        window = self.mainWindow
-        page = self.page
-        fname = "accept.png"
 
-        renameAttach(window, page, fname, fname)
-        attach = Attachment(self.page)
-        self.assertIn(fname, attach.getAttachRelative())
+def test_rename_self(main_window: MainWindow, attached_page: WikiPage) -> None:
+    """Renaming the file to the same name keeps it."""
+    fname = "accept.png"
 
-    def testRenameCancelId(self):
-        window = self.mainWindow
-        page = self.page
-        fname_src = "accept.png"
-        fname_new = "add.png"
+    renameAttach(main_window, attached_page, fname, fname)
+    attach = Attachment(attached_page)
 
-        Tester.dialogTester.appendCancel()
+    assert fname in attach.getAttachRelative()
 
-        renameAttach(window, page, fname_src, fname_new)
-        attach = Attachment(self.page)
-        self.assertIn(fname_src, attach.getAttachRelative())
-        self.assertIn(fname_new, attach.getAttachRelative())
 
-    def testRenameCancelButton(self):
-        window = self.mainWindow
-        page = self.page
-        fname_src = "accept.png"
-        fname_new = "add.png"
+def test_rename_cancel_id(main_window: MainWindow, attached_page: WikiPage) -> None:
+    """Cancelling the dialog by the dialog identifier keeps both files."""
+    fname_src = "accept.png"
+    fname_new = "add.png"
 
-        Tester.dialogTester.append(getButtonId, "cancel")
+    Tester.dialogTester.appendCancel()
 
-        renameAttach(window, page, fname_src, fname_new)
-        attach = Attachment(self.page)
-        self.assertIn(fname_src, attach.getAttachRelative())
-        self.assertIn(fname_new, attach.getAttachRelative())
+    renameAttach(main_window, attached_page, fname_src, fname_new)
+    attach = Attachment(attached_page)
 
-    def testRenameOverwrite(self):
-        window = self.mainWindow
-        page = self.page
-        fname_src = "accept.png"
-        fname_new = "add.png"
+    assert fname_src in attach.getAttachRelative()
+    assert fname_new in attach.getAttachRelative()
 
-        Tester.dialogTester.append(getButtonId, "overwrite")
 
-        renameAttach(window, page, fname_src, fname_new)
-        attach = Attachment(self.page)
-        attach_list = attach.getAttachRelative()
-        self.assertNotIn(fname_src, attach_list)
-        self.assertIn(fname_new, attach_list)
-        self.assertEqual(1, len(attach_list))
+def test_rename_cancel_button(main_window: MainWindow, attached_page: WikiPage) -> None:
+    """Pressing the cancel button keeps both files."""
+    fname_src = "accept.png"
+    fname_new = "add.png"
+
+    Tester.dialogTester.append(getButtonId, "cancel")
+
+    renameAttach(main_window, attached_page, fname_src, fname_new)
+    attach = Attachment(attached_page)
+
+    assert fname_src in attach.getAttachRelative()
+    assert fname_new in attach.getAttachRelative()
+
+
+def test_rename_overwrite(main_window: MainWindow, attached_page: WikiPage) -> None:
+    """Overwriting the existing file replaces it."""
+    fname_src = "accept.png"
+    fname_new = "add.png"
+
+    Tester.dialogTester.append(getButtonId, "overwrite")
+
+    renameAttach(main_window, attached_page, fname_src, fname_new)
+    attach = Attachment(attached_page)
+    attach_list = attach.getAttachRelative()
+
+    assert fname_src not in attach_list
+    assert fname_new in attach_list
+    assert len(attach_list) == 1

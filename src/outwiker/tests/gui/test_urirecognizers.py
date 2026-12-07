@@ -1,11 +1,63 @@
-# -*- coding: utf-8 -*-
+"""Tests for the recognizers of the links inside the HTML page."""
 
+from collections.abc import Iterator
 from pathlib import Path
-import unittest
+
+import pytest
 
 import outwiker.gui.urirecognizers as ur
+from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.core.application import Application
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerMixin
+
+
+@pytest.fixture
+def wiki(application: Application, wikiroot: WikiDocument) -> Iterator[WikiDocument]:
+    """
+    Wiki with two root pages and a subpage, the first root page is selected.
+
+    The application is shared between the tests of the module, so the wiki is
+    closed on teardown.
+    """
+    page_1 = TextPageFactory().create(wikiroot, "Страница 1", [])
+    TextPageFactory().create(wikiroot, "Страница 2", [])
+    TextPageFactory().create(page_1, "Подстраница 1", [])
+
+    application.wikiroot = wikiroot
+    application.selectedPage = page_1
+
+    yield wikiroot
+
+    application.selectedPage = None
+    application.wikiroot = None
+
+
+@pytest.fixture
+def page_1(wiki: WikiDocument) -> WikiPage:
+    """Selected root page of the wiki."""
+    return wiki["Страница 1"]
+
+
+@pytest.fixture
+def page_2(wiki: WikiDocument) -> WikiPage:
+    """Second root page of the wiki."""
+    return wiki["Страница 2"]
+
+
+@pytest.fixture
+def page_1_1(page_1: WikiPage) -> WikiPage:
+    """Subpage of the selected page."""
+    return page_1["Подстраница 1"]
+
+
+def _get_base_path_ie(page: WikiPage) -> str:
+    """Path to the HTML file of the page as the IE browser sees it."""
+    return str(Path(page.path, "__content.html")).replace("\\", "/")
+
+
+def _get_base_path_webkit(page: WikiPage) -> str:
+    """Path to the page directory as the WebKit browser sees it."""
+    return page.path
 
 
 def test_recognize_url_http():
@@ -18,7 +70,6 @@ def test_recognize_url_http():
 
 def test_recognize_url_https():
     href = "https://jenyay.net"
-    basepath = ""
     recognizer = ur.URLRecognizer("")
 
     result = recognizer.recognize(href)
@@ -237,203 +288,257 @@ def test_recognize_file_webkit_relative_path():
     assert result == str(Path(basepath, href).resolve())
 
 
-class PageRecognizerTest(unittest.TestCase, BaseOutWikerMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.application.wikiroot = self.wikiroot
-        self.page_1 = TextPageFactory().create(self.wikiroot, "Страница 1", [])
-        self.page_2 = TextPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.page_1_1 = TextPageFactory().create(self.page_1, "Подстраница 1", [])
+def test_page_protocol_webkit_none(application: Application, page_1: WikiPage) -> None:
+    """The WebKit recognizer ignores the link to an unknown page."""
+    href = "page://invalid"
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
 
-        self.page_1_uid = self.page_1.getUid()
-        self.page_2_uid = self.page_2.getUid()
+    result = recognizer.recognize(href)
+    assert result is None
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.page_1
 
-    def _getBasePathIE(self, page) -> str:
-        return str(Path(page.path, "__content.html")).replace("\\", "/")
+def test_page_protocol_ie_none(application: Application, page_1: WikiPage) -> None:
+    """The IE recognizer ignores the link to an unknown page."""
+    href = "page://invalid"
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
 
-    def _getBasePathWebKit(self, page) -> str:
-        return page.path
+    result = recognizer.recognize(href)
+    assert result is None
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
 
-    def test_page_protocol_webkit_none(self):
-        href = "page://invalid"
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
+def test_page_protocol_webkit_01(
+    application: Application, page_1: WikiPage, page_2: WikiPage
+) -> None:
+    """The WebKit recognizer finds the page by its uid."""
+    href = "page://" + page_2.getUid()
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
 
-        result = recognizer.recognize(href)
-        assert result is None
+    result = recognizer.recognize(href)
+    assert result == page_2
 
-    def test_page_protocol_ie_none(self):
-        href = "page://invalid"
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
 
-        result = recognizer.recognize(href)
-        assert result is None
+def test_page_protocol_ie_01(
+    application: Application, page_1: WikiPage, page_2: WikiPage
+) -> None:
+    """The IE recognizer finds the page by its uid."""
+    href = "page://" + page_2.getUid()
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
 
-    def test_page_protocol_webkit_01(self):
-        href = "page://" + self.page_2_uid
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
+    result = recognizer.recognize(href)
+    assert result == page_2
 
-        result = recognizer.recognize(href)
-        assert result == self.page_2
 
-    def test_page_protocol_ie_01(self):
-        href = "page://" + self.page_2_uid
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
+def test_page_protocol_webkit_02(
+    application: Application, page_1: WikiPage, page_2: WikiPage
+) -> None:
+    """The WebKit recognizer finds the root page by its title."""
+    href = "page://" + page_2.title
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_2
+    result = recognizer.recognize(href)
+    assert result == page_2
 
-    def test_page_protocol_webkit_02(self):
-        href = "page://" + self.page_2.title
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_2
+def test_page_protocol_ie_02(
+    application: Application, page_1: WikiPage, page_2: WikiPage
+) -> None:
+    """The IE recognizer finds the root page by its title."""
+    basepath = _get_base_path_ie(page_1)
+    href = "page://" + page_2.title
+    recognizer = ur.PageRecognizerIE(basepath, application)
 
-    def test_page_protocol_ie_02(self):
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        href = "page://" + self.page_2.title
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
+    result = recognizer.recognize(href)
+    assert result == page_2
 
-        result = recognizer.recognize(href)
-        assert result == self.page_2
 
-    def test_page_protocol_webkit_03(self):
-        href = "page://" + self.page_1_1.title
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
+def test_page_protocol_webkit_03(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The WebKit recognizer finds the subpage by its title."""
+    href = "page://" + page_1_1.title
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
+    result = recognizer.recognize(href)
+    assert result == page_1_1
 
-    def test_page_protocol_ie_03(self):
-        href = "page://" + self.page_1_1.title
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
+def test_page_protocol_ie_03(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The IE recognizer finds the subpage by its title."""
+    href = "page://" + page_1_1.title
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
 
-    def test_page_protocol_webkit_04(self):
-        href = "page://{}/{}".format(self.page_1.title, self.page_1_1.title)
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
+    result = recognizer.recognize(href)
+    assert result == page_1_1
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
 
-    def test_page_protocol_ie_04(self):
-        href = "page://{}/{}".format(self.page_1.title, self.page_1_1.title)
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
+def test_page_protocol_webkit_04(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The WebKit recognizer finds the subpage by the path of the titles."""
+    href = f"page://{page_1.title}/{page_1_1.title}"
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
+    result = recognizer.recognize(href)
+    assert result == page_1_1
 
-    def test_page_path_webkit_none(self):
-        href = "invalid page"
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
 
-        result = recognizer.recognize(href)
-        assert result is None
+def test_page_protocol_ie_04(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The IE recognizer finds the subpage by the path of the titles."""
+    href = f"page://{page_1.title}/{page_1_1.title}"
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
 
-    def test_page_path_ie_none(self):
-        href = "invalid page"
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
+    result = recognizer.recognize(href)
+    assert result == page_1_1
 
-        result = recognizer.recognize(href)
-        assert result is None
 
-    def test_page_path_webkit_01(self):
-        href = self.page_2.subpath
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
+def test_page_path_webkit_none(application: Application, page_1: WikiPage) -> None:
+    """The WebKit recognizer ignores a link that is not a page path."""
+    href = "invalid page"
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_2
+    result = recognizer.recognize(href)
+    assert result is None
 
-    def test_page_path_ie_01(self):
-        href = self.page_2.subpath
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_2
+def test_page_path_ie_none(application: Application, page_1: WikiPage) -> None:
+    """The IE recognizer ignores a link that is not a page path."""
+    href = "invalid page"
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
 
-    def test_page_path_webkit_02(self):
-        href = "/" + self.page_2.subpath
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
+    result = recognizer.recognize(href)
+    assert result is None
 
-        result = recognizer.recognize(href)
-        assert result == self.page_2
 
-    def test_page_path_ie_02(self):
-        href = "/" + self.page_2.subpath
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
+def test_page_path_webkit_01(
+    application: Application, page_1: WikiPage, page_2: WikiPage
+) -> None:
+    """The WebKit recognizer finds the root page by its subpath."""
+    href = page_2.subpath
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_2
+    result = recognizer.recognize(href)
+    assert result == page_2
 
-    def test_page_path_webkit_03(self):
-        href = self.page_1_1.subpath
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
+def test_page_path_ie_01(
+    application: Application, page_1: WikiPage, page_2: WikiPage
+) -> None:
+    """The IE recognizer finds the root page by its subpath."""
+    href = page_2.subpath
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
 
-    def test_page_path_ie_03(self):
-        href = self.page_1_1.subpath
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
+    result = recognizer.recognize(href)
+    assert result == page_2
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
 
-    def test_page_path_webkit_04(self):
-        href = "/" + self.page_1_1.subpath
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
+def test_page_path_webkit_02(
+    application: Application, page_1: WikiPage, page_2: WikiPage
+) -> None:
+    """The WebKit recognizer finds the root page by the subpath with a slash."""
+    href = "/" + page_2.subpath
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
+    result = recognizer.recognize(href)
+    assert result == page_2
 
-    def test_page_path_ie_04(self):
-        href = "/" + self.page_1_1.subpath
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
+def test_page_path_ie_02(
+    application: Application, page_1: WikiPage, page_2: WikiPage
+) -> None:
+    """The IE recognizer finds the root page by the subpath with a slash."""
+    href = "/" + page_2.subpath
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
 
-    def test_page_path_webkit_05(self):
-        href = self.page_1_1.title
-        basepath = self._getBasePathWebKit(self.application.selectedPage)
-        recognizer = ur.PageRecognizerWebKit(basepath, self.application)
+    result = recognizer.recognize(href)
+    assert result == page_2
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
 
-    def test_page_path_ie_05(self):
-        href = self.page_1_1.title
-        basepath = self._getBasePathIE(self.application.selectedPage)
-        recognizer = ur.PageRecognizerIE(basepath, self.application)
+def test_page_path_webkit_03(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The WebKit recognizer finds the subpage by its subpath."""
+    href = page_1_1.subpath
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
 
-        result = recognizer.recognize(href)
-        assert result == self.page_1_1
+    result = recognizer.recognize(href)
+    assert result == page_1_1
+
+
+def test_page_path_ie_03(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The IE recognizer finds the subpage by its subpath."""
+    href = page_1_1.subpath
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
+
+    result = recognizer.recognize(href)
+    assert result == page_1_1
+
+
+def test_page_path_webkit_04(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The WebKit recognizer finds the subpage by the subpath with a slash."""
+    href = "/" + page_1_1.subpath
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
+
+    result = recognizer.recognize(href)
+    assert result == page_1_1
+
+
+def test_page_path_ie_04(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The IE recognizer finds the subpage by the subpath with a slash."""
+    href = "/" + page_1_1.subpath
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
+
+    result = recognizer.recognize(href)
+    assert result == page_1_1
+
+
+def test_page_path_webkit_05(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The WebKit recognizer finds the subpage relative to the selected page."""
+    href = page_1_1.title
+    basepath = _get_base_path_webkit(page_1)
+    recognizer = ur.PageRecognizerWebKit(basepath, application)
+
+    result = recognizer.recognize(href)
+    assert result == page_1_1
+
+
+def test_page_path_ie_05(
+    application: Application, page_1: WikiPage, page_1_1: WikiPage
+) -> None:
+    """The IE recognizer finds the subpage relative to the selected page."""
+    href = page_1_1.title
+    basepath = _get_base_path_ie(page_1)
+    recognizer = ur.PageRecognizerIE(basepath, application)
+
+    result = recognizer.recognize(href)
+    assert result == page_1_1

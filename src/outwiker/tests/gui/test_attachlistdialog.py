@@ -1,183 +1,166 @@
-# -*- coding: utf-8 -*-
+"""Tests for the dialog inserting the (:attachlist:) command."""
 
-import unittest
-from pathlib import Path
+from collections.abc import Iterator
 
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
+from outwiker.gui.tester import Tester
+from outwiker.pages.text.textpage import TextPageFactory
 from outwiker.pages.wiki.actions.attachlist import (
     AttachListDialog,
     AttachListDialogController,
 )
-from outwiker.gui.tester import Tester
-from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class AttachListDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture(autouse=True)
+def clear_dialog_tester() -> Iterator[None]:
+    """Dialog tester without the planned results before and after the test."""
+    Tester.dialogTester.clear()
+
+    yield
+
+    Tester.dialogTester.clear()
+
+
+@pytest.fixture
+def page(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiPage]:
     """
-    Тесты диалога для вставки команды (:attachlist:)
+    Page opened in the application.
+
+    The application is shared between the tests of the module, so the wiki is
+    closed on teardown.
     """
+    page = TextPageFactory().create(wikiroot, "Страница 1", [])
 
-    def setUp(self):
-        self.initApplication()
-        self.files_path = Path("testdata/samplefiles/")
+    application.wikiroot = wikiroot
+    application.selectedPage = page
 
-        self.wikiroot = self.createWiki()
-        factory = TextPageFactory()
-        self.page = factory.create(self.wikiroot, "Страница 1", [])
+    yield page
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.page
+    application.selectedPage = None
+    application.wikiroot = None
 
-        self._dialog = AttachListDialog(self.application.mainWindow, self.page)
-        Tester.dialogTester.clear()
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+@pytest.fixture
+def dialog(main_window: MainWindow, page: WikiPage) -> AttachListDialog:
+    return AttachListDialog(main_window, page)
 
-    def testCancel(self):
-        controller = AttachListDialogController(self._dialog)
 
-        Tester.dialogTester.appendCancel()
-        result = controller.getDialogResult()
+def _get_result(
+    dialog: AttachListDialog,
+    selected_sort: int,
+    is_descend: bool,
+    subdir: str | None = None,
+) -> str | None:
+    """Show the dialog with the chosen sorting and return its result."""
+    controller = AttachListDialogController(dialog)
 
-        self.assertEqual(result, None)
+    Tester.dialogTester.appendOk()
+    dialog.selectedSort = selected_sort
+    dialog.isDescend = is_descend
+    if subdir is not None:
+        dialog.subdir = subdir
 
-    def testSortByName(self):
-        controller = AttachListDialogController(self._dialog)
+    return controller.getDialogResult()
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 0
-        self._dialog.isDescend = False
 
-        result = controller.getDialogResult()
+def test_cancel(dialog: AttachListDialog) -> None:
+    """Cancelling the dialog returns no command."""
+    controller = AttachListDialogController(dialog)
 
-        self.assertEqual(result, "(:attachlist sort=name:)")
+    Tester.dialogTester.appendCancel()
+    result = controller.getDialogResult()
 
-    def testSortByNameDescend(self):
-        controller = AttachListDialogController(self._dialog)
+    assert result is None
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 0
-        self._dialog.isDescend = True
 
-        result = controller.getDialogResult()
+def test_sort_by_name(dialog: AttachListDialog) -> None:
+    """Sorting by name in the ascending order."""
+    result = _get_result(dialog, 0, False)
 
-        self.assertEqual(result, "(:attachlist sort=descendname:)")
+    assert result == "(:attachlist sort=name:)"
 
-    def testSortByExt(self):
-        controller = AttachListDialogController(self._dialog)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 1
-        self._dialog.isDescend = False
+def test_sort_by_name_descend(dialog: AttachListDialog) -> None:
+    """Sorting by name in the descending order."""
+    result = _get_result(dialog, 0, True)
 
-        result = controller.getDialogResult()
+    assert result == "(:attachlist sort=descendname:)"
 
-        self.assertEqual(result, "(:attachlist sort=ext:)")
 
-    def testSortByExtDescend(self):
-        controller = AttachListDialogController(self._dialog)
+def test_sort_by_ext(dialog: AttachListDialog) -> None:
+    """Sorting by extension in the ascending order."""
+    result = _get_result(dialog, 1, False)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 1
-        self._dialog.isDescend = True
+    assert result == "(:attachlist sort=ext:)"
 
-        result = controller.getDialogResult()
 
-        self.assertEqual(result, "(:attachlist sort=descendext:)")
+def test_sort_by_ext_descend(dialog: AttachListDialog) -> None:
+    """Sorting by extension in the descending order."""
+    result = _get_result(dialog, 1, True)
 
-    def testSortBySize(self):
-        controller = AttachListDialogController(self._dialog)
+    assert result == "(:attachlist sort=descendext:)"
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 2
-        self._dialog.isDescend = False
 
-        result = controller.getDialogResult()
+def test_sort_by_size(dialog: AttachListDialog) -> None:
+    """Sorting by size in the ascending order."""
+    result = _get_result(dialog, 2, False)
 
-        self.assertEqual(result, "(:attachlist sort=size:)")
+    assert result == "(:attachlist sort=size:)"
 
-    def testSortBySizeDescend(self):
-        controller = AttachListDialogController(self._dialog)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 2
-        self._dialog.isDescend = True
+def test_sort_by_size_descend(dialog: AttachListDialog) -> None:
+    """Sorting by size in the descending order."""
+    result = _get_result(dialog, 2, True)
 
-        result = controller.getDialogResult()
+    assert result == "(:attachlist sort=descendsize:)"
 
-        self.assertEqual(result, "(:attachlist sort=descendsize:)")
 
-    def testSortByDate(self):
-        controller = AttachListDialogController(self._dialog)
+def test_sort_by_date(dialog: AttachListDialog) -> None:
+    """Sorting by date in the ascending order."""
+    result = _get_result(dialog, 3, False)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 3
-        self._dialog.isDescend = False
+    assert result == "(:attachlist sort=date:)"
 
-        result = controller.getDialogResult()
 
-        self.assertEqual(result, "(:attachlist sort=date:)")
+def test_sort_by_date_descend(dialog: AttachListDialog) -> None:
+    """Sorting by date in the descending order."""
+    result = _get_result(dialog, 3, True)
 
-    def testSortByDateDescend(self):
-        controller = AttachListDialogController(self._dialog)
+    assert result == "(:attachlist sort=descenddate:)"
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 3
-        self._dialog.isDescend = True
 
-        result = controller.getDialogResult()
+def test_sort_by_name_subdir_dot(dialog: AttachListDialog) -> None:
+    """The current directory (dot) is not added to the command."""
+    result = _get_result(dialog, 0, False, subdir=".")
 
-        self.assertEqual(result, "(:attachlist sort=descenddate:)")
+    assert result == "(:attachlist sort=name:)"
 
-    def testSortByNameSubdirDot(self):
-        controller = AttachListDialogController(self._dialog)
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 0
-        self._dialog.isDescend = False
-        self._dialog.subdir = "."
+def test_sort_by_name_subdir_01(dialog: AttachListDialog) -> None:
+    """The subdirectory is added to the command."""
+    result = _get_result(dialog, 0, False, subdir="subdir_1")
 
-        result = controller.getDialogResult()
+    assert result == '(:attachlist sort=name subdir="subdir_1":)'
 
-        self.assertEqual(result, "(:attachlist sort=name:)")
 
-    def testSortByNameSubdir_01(self):
-        controller = AttachListDialogController(self._dialog)
-        subdir = "subdir_1"
+def test_sort_by_name_subdir_02(dialog: AttachListDialog) -> None:
+    """The nested subdirectories are added to the command."""
+    result = _get_result(dialog, 0, False, subdir="subdir_1/subdir_2")
 
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 0
-        self._dialog.isDescend = False
-        self._dialog.subdir = subdir
+    assert result == '(:attachlist sort=name subdir="subdir_1/subdir_2":)'
 
-        result = controller.getDialogResult()
 
-        self.assertEqual(result, '(:attachlist sort=name subdir="subdir_1":)')
+def test_sort_by_name_subdir_03(dialog: AttachListDialog) -> None:
+    """The subdirectories with the back slashes are added as is."""
+    result = _get_result(dialog, 0, False, subdir="subdir_1\\subdir_2")
 
-    def testSortByNameSubdir_02(self):
-        controller = AttachListDialogController(self._dialog)
-        subdir = "subdir_1/subdir_2"
-
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 0
-        self._dialog.isDescend = False
-        self._dialog.subdir = subdir
-
-        result = controller.getDialogResult()
-
-        self.assertEqual(result, '(:attachlist sort=name subdir="subdir_1/subdir_2":)')
-
-    def testSortByNameSubdir_03(self):
-        controller = AttachListDialogController(self._dialog)
-        subdir = "subdir_1\\subdir_2"
-
-        Tester.dialogTester.appendOk()
-        self._dialog.selectedSort = 0
-        self._dialog.isDescend = False
-        self._dialog.subdir = subdir
-
-        result = controller.getDialogResult()
-
-        self.assertEqual(result, '(:attachlist sort=name subdir="subdir_1\\subdir_2":)')
+    assert result == '(:attachlist sort=name subdir="subdir_1\\subdir_2":)'
