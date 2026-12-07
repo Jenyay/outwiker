@@ -1,135 +1,218 @@
-# -*- coding: utf-8 -*-
+"""Tests for the action inserting the current date."""
 
+from collections.abc import Iterator
 from datetime import datetime
-import unittest
 
+import pytest
 import wx
 
-from outwiker.gui.tester import Tester
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.actions.polyactionsid import CURRENT_DATE
+from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
+from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.guiconfig import GeneralGuiConfig
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.gui.tester import Tester
+from outwiker.pages.html.htmlpage import HtmlPageFactory
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class InsertDateTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture(autouse=True)
+def clear_dialog_tester() -> Iterator[None]:
+    """Dialog tester without the planned results before and after the test."""
+    Tester.dialogTester.clear()
+
+    yield
+
+    Tester.dialogTester.clear()
+
+
+@pytest.fixture
+def action_controller(ow_application: OutWikerApplication) -> ActionController:
     """
-    Tests for a inserting of the current date
+    Controller of the main window with all the actions registered.
+
+    The tests take the actions from the registry, so the main window has to be
+    created before the controller is read.
     """
+    controller = ow_application.application.actionController
+    assert controller is not None
+    return controller
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
 
-        WikiPageFactory().create(self.wikiroot, "Викистраница", [])
-        HtmlPageFactory().create(self.wikiroot, "HTML", [])
+@pytest.fixture
+def wiki(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """
+    Wiki with the empty wiki page and HTML page, the wiki page is selected.
 
-        self._wikipage = self.wikiroot["Викистраница"]
-        self._wikipage.content = ""
+    The application state is reset on teardown.
+    """
+    WikiPageFactory().create(wikiroot, "Викистраница", [])
+    HtmlPageFactory().create(wikiroot, "HTML", [])
 
-        self._htmlpage = self.wikiroot["Викистраница"]
-        self._htmlpage.content = ""
+    wikiroot["Викистраница"].content = ""
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self._wikipage
+    application.wikiroot = wikiroot
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    yield wikiroot
 
-    def _setFormat_01(self, dialog):
-        dialog.Value = "%d; %m; %Y"
-        return wx.ID_OK
+    application.selectedPage = None
+    application.wikiroot = None
 
-    def _setFormat_02_cancel(self, dialog):
-        dialog.Value = "%d; %m; %Y"
-        return wx.ID_CANCEL
 
-    def _setFormat_03_empty(self, dialog):
-        dialog.Value = ""
-        return wx.ID_OK
+@pytest.fixture
+def wiki_page(wiki: WikiDocument) -> WikiPage:
+    """Wiki page where the date command is inserted."""
+    return wiki["Викистраница"]
 
-    def testInsertDate_01_wiki(self):
-        Tester.dialogTester.append(self._setFormat_01)
 
-        self.application.actionController.getAction(CURRENT_DATE).run(None)
+@pytest.fixture
+def html_page(wiki: WikiDocument) -> WikiPage:
+    """
+    Page checked by the HTML test.
+    """
+    return wiki["HTML"]
 
-        # For saving current page
-        self.application.selectedPage = None
-        self.application.selectedPage = self._wikipage
 
-        rightResult = datetime.now().strftime("%d; %m; %Y")
+def _set_format_semicolon(dialog) -> int:
+    """Set the date format with the semicolons."""
+    dialog.Value = "%d; %m; %Y"
+    return wx.ID_OK
 
-        self.assertEqual(self._wikipage.content, rightResult)
-        self.assertEqual(Tester.dialogTester.count, 0)
 
-    def testInsertDate_01_html(self):
-        Tester.dialogTester.append(self._setFormat_01)
+def _set_format_cancel(dialog) -> int:
+    """Set the date format and cancel the dialog."""
+    dialog.Value = "%d; %m; %Y"
+    return wx.ID_CANCEL
 
-        self.application.actionController.getAction(CURRENT_DATE).run(None)
 
-        # For saving current page
-        self.application.selectedPage = None
-        self.application.selectedPage = self._htmlpage
+def _set_format_empty(dialog) -> int:
+    """Set the empty date format."""
+    dialog.Value = ""
+    return wx.ID_OK
 
-        rightResult = datetime.now().strftime("%d; %m; %Y")
 
-        self.assertEqual(self._htmlpage.content, rightResult)
-        self.assertEqual(Tester.dialogTester.count, 0)
+def _save_page(application: Application, page: WikiPage) -> None:
+    """Switch the page away and back to save its content."""
+    application.selectedPage = None
+    application.selectedPage = page
 
-    def testInsertDate_02_cancel(self):
-        Tester.dialogTester.append(self._setFormat_02_cancel)
 
-        self.application.actionController.getAction(CURRENT_DATE).run(None)
+def test_insert_date_01_wiki(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page,
+) -> None:
+    """The current date with the format from the dialog is inserted into the wiki page."""
+    application.selectedPage = wiki_page
+    Tester.dialogTester.append(_set_format_semicolon)
 
-        # For saving current page
-        self.application.selectedPage = None
-        self.application.selectedPage = self._wikipage
+    action_controller.getAction(CURRENT_DATE).run(None)
 
-        self.assertEqual(self._wikipage.content, "")
-        self.assertEqual(Tester.dialogTester.count, 0)
+    _save_page(application, wiki_page)
 
-    def testInsertDate_03_empty(self):
-        Tester.dialogTester.append(self._setFormat_03_empty)
+    right_result = datetime.now().strftime("%d; %m; %Y")
 
-        self.application.actionController.getAction(CURRENT_DATE).run(None)
+    assert wiki_page.content == right_result
+    assert Tester.dialogTester.count == 0
 
-        # For saving current page
-        self.application.selectedPage = None
-        self.application.selectedPage = self._wikipage
 
-        self.assertEqual(self._wikipage.content, "")
-        self.assertEqual(Tester.dialogTester.count, 0)
+def test_insert_date_01_html(
+    application: Application,
+    action_controller: ActionController,
+    html_page,
+) -> None:
+    """The current date with the format from the dialog is inserted into the HTML page."""
+    application.selectedPage = html_page
 
-    def testConfig_01(self):
-        config = GeneralGuiConfig(self.application.config)
-        config.recentDateTimeFormat.value = "%d - %m - %Y"
-        Tester.dialogTester.appendOk()
+    Tester.dialogTester.append(_set_format_semicolon)
 
-        self.application.actionController.getAction(CURRENT_DATE).run(None)
+    action_controller.getAction(CURRENT_DATE).run(None)
 
-        # For saving current page
-        self.application.selectedPage = None
-        self.application.selectedPage = self._wikipage
+    _save_page(application, html_page)
 
-        rightResult = datetime.now().strftime("%d - %m - %Y")
+    right_result = datetime.now().strftime("%d; %m; %Y")
 
-        self.assertEqual(self._wikipage.content, rightResult)
-        self.assertEqual(Tester.dialogTester.count, 0)
+    assert html_page.content == right_result
+    assert Tester.dialogTester.count == 0
 
-    def testConfig_02_ignore(self):
-        config = GeneralGuiConfig(self.application.config)
-        config.recentDateTimeFormat.value = "%d - %m - %Y"
-        Tester.dialogTester.append(self._setFormat_01)
 
-        self.application.actionController.getAction(CURRENT_DATE).run(None)
+def test_insert_date_02_cancel(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page,
+) -> None:
+    """The date is not inserted when the dialog is cancelled."""
+    application.selectedPage = wiki_page
+    Tester.dialogTester.append(_set_format_cancel)
 
-        # For saving current page
-        self.application.selectedPage = None
-        self.application.selectedPage = self._wikipage
+    action_controller.getAction(CURRENT_DATE).run(None)
 
-        rightResult = datetime.now().strftime("%d; %m; %Y")
+    _save_page(application, wiki_page)
 
-        self.assertEqual(self._wikipage.content, rightResult)
-        self.assertEqual(Tester.dialogTester.count, 0)
+    assert wiki_page.content == ""
+    assert Tester.dialogTester.count == 0
+
+
+def test_insert_date_03_empty(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page,
+) -> None:
+    """The date is not inserted for the empty format."""
+    application.selectedPage = wiki_page
+    Tester.dialogTester.append(_set_format_empty)
+
+    action_controller.getAction(CURRENT_DATE).run(None)
+
+    _save_page(application, wiki_page)
+
+    assert wiki_page.content == ""
+    assert Tester.dialogTester.count == 0
+
+
+def test_config_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page,
+) -> None:
+    """The date format stored in the config is used by default."""
+    config = GeneralGuiConfig(application.config)
+    config.recentDateTimeFormat.value = "%d - %m - %Y"
+    application.selectedPage = wiki_page
+    Tester.dialogTester.appendOk()
+
+    action_controller.getAction(CURRENT_DATE).run(None)
+
+    _save_page(application, wiki_page)
+
+    right_result = datetime.now().strftime("%d - %m - %Y")
+
+    assert wiki_page.content == right_result
+    assert Tester.dialogTester.count == 0
+
+
+def test_config_02_ignore(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page,
+) -> None:
+    """The format from the dialog overrides the config value."""
+    config = GeneralGuiConfig(application.config)
+    config.recentDateTimeFormat.value = "%d - %m - %Y"
+    application.selectedPage = wiki_page
+    Tester.dialogTester.append(_set_format_semicolon)
+
+    action_controller.getAction(CURRENT_DATE).run(None)
+
+    _save_page(application, wiki_page)
+
+    right_result = datetime.now().strftime("%d; %m; %Y")
+
+    assert wiki_page.content == right_result
+    assert Tester.dialogTester.count == 0

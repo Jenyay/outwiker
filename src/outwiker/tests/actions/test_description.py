@@ -1,23 +1,14 @@
-# -*- coding: utf-8 -*-
+"""Tests for the titles and the descriptions of the actions."""
 
-import unittest
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
-
-class DescriptionActionTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """
-    Tests for search empty title and description of actions
-    """
-
-    def setUp(self):
-        self.initApplication()
-
-    def tearDown(self):
-        self.destroyApplication()
-
-    def testDescriptions(self):
-        for stringId in self.application.actionController.getActionsStrId():
-            action = self.application.actionController.getAction(stringId)
-            self.assertNotEqual(len(action.title), 0, type(action))
-            self.assertNotEqual(len(action.description), 0, type(action))
+def test_descriptions(
+    application: Application, ow_application: OutWikerApplication
+) -> None:
+    """All the actions have a non-empty title and description."""
+    for string_id in application.actionController.getActionsStrId():
+        action = application.actionController.getAction(string_id)
+        assert len(action.title) != 0, type(action)
+        assert len(action.description) != 0, type(action)

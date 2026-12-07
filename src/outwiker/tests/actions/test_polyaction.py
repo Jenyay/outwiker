@@ -1,105 +1,132 @@
-# -*- coding: utf-8 -*-
+"""Tests for the PolyAction class."""
 
-import unittest
+from collections.abc import Iterator
 
-from outwiker.gui.polyaction import PolyAction
+import pytest
+
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
 from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.hotkey import HotKey
+from outwiker.gui.polyaction import PolyAction
 from outwiker.gui.theme import Theme
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class PolyActionTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """Тестирование класса PolyAction"""
+class ActionCounter:
+    """Counter incremented by the polyaction callbacks."""
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.actionController = ActionController(
-            self.mainWindow, self.application.config, Theme()
-        )
-        self.application.config.remove_section(self.actionController.configSection)
+    def __init__(self) -> None:
+        self.value = 0
 
-        self._actionVal = 0
+    def add_one(self, params) -> None:
+        self.value += 1
 
-    def tearDown(self):
-        self.application.config.remove_section(self.actionController.configSection)
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    def add_two(self, params) -> None:
+        self.value += 2
 
-    def _addActionVal(self, params):
-        self._actionVal += 1
+    def add(self, param) -> None:
+        self.value += param
 
-    def _addActionVal2(self, params):
-        self._actionVal += 2
 
-    def _addParams(self, param):
-        self._actionVal += param
+@pytest.fixture
+def counter() -> ActionCounter:
+    """Counter of the polyaction calls."""
+    return ActionCounter()
 
-    def testEmpty(self):
-        strid = "test_id"
-        title = "title"
-        description = "description"
-        hotkey = HotKey("F1")
 
-        polyaction = PolyAction(self.application, strid, title, description)
-        self.actionController.register(polyaction, hotkey)
+@pytest.fixture
+def action_controller(
+    application: Application, main_window: MainWindow
+) -> Iterator[ActionController]:
+    """
+    Separate action controller with the removed configuration section.
 
-        self.assertEqual(self.actionController.getAction(strid).title, title)
-        self.assertEqual(
-            self.actionController.getAction(strid).description, description
-        )
+    The configuration section is removed before and after the test.
+    """
+    controller = ActionController(main_window, application.config, Theme())
+    application.config.remove_section(controller.configSection)
 
-        polyaction.run(None)
+    yield controller
 
-    def testPolymorph(self):
-        strid = "test_id"
-        title = "title"
-        description = "description"
-        polyaction = PolyAction(self.application, strid, title, description)
+    application.config.remove_section(controller.configSection)
 
-        polyaction.run(None)
-        self.assertEqual(self._actionVal, 0)
 
-        polyaction.setFunc(self._addActionVal)
-        polyaction.run(None)
-        self.assertEqual(self._actionVal, 1)
+def test_empty(application: Application, action_controller: ActionController) -> None:
+    """A registered polyaction returns its title and description."""
+    strid = "test_id"
+    title = "title"
+    description = "description"
+    hotkey = HotKey("F1")
 
-        polyaction.run(None)
-        self.assertEqual(self._actionVal, 2)
+    polyaction = PolyAction(application, strid, title, description)
+    action_controller.register(polyaction, hotkey)
 
-        self._actionVal = 0
-        polyaction.setFunc(self._addActionVal2)
-        polyaction.run(0)
-        self.assertEqual(self._actionVal, 2)
+    assert action_controller.getAction(strid).title == title
+    assert action_controller.getAction(strid).description == description
 
-        polyaction.setFunc(None)
-        polyaction.run(0)
-        self.assertEqual(self._actionVal, 2)
+    polyaction.run(None)
 
-    def testPolymorphParam1(self):
-        strid = "test_id"
-        title = "title"
-        description = "description"
-        polyaction = PolyAction(self.application, strid, title, description)
 
-        polyaction.run(None)
-        self.assertEqual(self._actionVal, 0)
+def test_polymorph(application: Application) -> None:
+    """The polyaction calls the function set by setFunc()."""
+    strid = "test_id"
+    title = "title"
+    description = "description"
+    polyaction = PolyAction(application, strid, title, description)
+    counter = ActionCounter()
 
-        polyaction.setFunc(self._addParams)
-        polyaction.run(5)
-        self.assertEqual(self._actionVal, 5)
+    polyaction.run(None)
+    assert counter.value == 0
 
-    def testPolymorphParam2(self):
-        strid = "test_id"
-        title = "title"
-        description = "description"
-        polyaction = PolyAction(self.application, strid, title, description)
-        self.actionController.register(polyaction, None)
+    polyaction.setFunc(counter.add_one)
+    polyaction.run(None)
+    assert counter.value == 1
 
-        self.actionController.getAction(strid).run(None)
-        self.assertEqual(self._actionVal, 0)
+    polyaction.run(None)
+    assert counter.value == 2
 
-        self.actionController.getAction(strid).setFunc(self._addParams)
-        self.actionController.getAction(strid).run(5)
-        self.assertEqual(self._actionVal, 5)
+    counter.value = 0
+    polyaction.setFunc(counter.add_two)
+    polyaction.run(0)
+    assert counter.value == 2
+
+    polyaction.setFunc(None)
+    polyaction.run(0)
+    assert counter.value == 2
+
+
+def test_polymorph_param_1(application: Application) -> None:
+    """The parameter passed to run() is passed to the callback."""
+    strid = "test_id"
+    title = "title"
+    description = "description"
+    polyaction = PolyAction(application, strid, title, description)
+
+    counter = ActionCounter()
+    polyaction.run(None)
+    assert counter.value == 0
+
+    polyaction.setFunc(counter.add)
+    polyaction.run(5)
+    assert counter.value == 5
+
+
+def test_polymorph_param_2(
+    application: Application,
+    action_controller: ActionController,
+) -> None:
+    """The callback is set through the registered action."""
+    strid = "test_id"
+    title = "title"
+    description = "description"
+    counter = ActionCounter()
+
+    polyaction = PolyAction(application, strid, title, description)
+    action_controller.register(polyaction, None)
+
+    action_controller.getAction(strid).run(None)
+    assert counter.value == 0
+
+    action_controller.getAction(strid).setFunc(counter.add)
+    action_controller.getAction(strid).run(5)
+    assert counter.value == 5

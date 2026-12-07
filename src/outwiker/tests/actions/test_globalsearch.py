@@ -1,66 +1,100 @@
-# -*- coding: utf-8 -*-
+"""Tests for the action searching all the pages of the wiki."""
 
-import unittest
+from collections.abc import Iterator
 
+import pytest
+
+from outwiker.api.core.tree import WikiDocument
 from outwiker.app.actions.globalsearch import GlobalSearchAction
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
+from outwiker.gui.actioncontroller import ActionController
 
 
-class GlobalSearchActionTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture
+def action_controller(ow_application: OutWikerApplication) -> ActionController:
     """
-    Tests for GlobalSearchAction
+    Controller of the main window with all the actions registered.
+
+    The tests take the actions from the registry, so the main window has to be
+    created before the controller is read.
     """
+    controller = ow_application.application.actionController
+    assert controller is not None
+    return controller
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+@pytest.fixture
+def wiki(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """
+    Empty wiki opened in the application without the selected page.
 
-    def testNoneWiki(self):
-        self.application.wikiroot = None
-        self.application.actionController.getAction(GlobalSearchAction.stringId).run(
-            None
-        )
+    The errors counter is reset before the test and the application state is
+    reset on teardown.
+    """
+    main_window.toaster.counter.clear()
 
-    def testEmptyWiki(self):
-        self.application.wikiroot = self.wikiroot
+    application.wikiroot = wikiroot
+    application.selectedPage = None
 
-        self.assertEqual(len(self.application.wikiroot.children), 0)
-        self.application.actionController.getAction(GlobalSearchAction.stringId).run(
-            None
-        )
+    yield wikiroot
 
-        self.assertEqual(len(self.application.wikiroot.children), 1)
-        self.assertEqual(
-            self.application.selectedPage, self.application.wikiroot.children[0]
-        )
+    application.selectedPage = None
+    application.wikiroot = None
 
-    def testReadOnly(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.wikiroot.readonly = True
 
-        self.application.mainWindow.toaster.counter.clear()
+def test_none_wiki(
+    application: Application, action_controller: ActionController
+) -> None:
+    """The action does not fail when the wiki is not opened."""
+    application.wikiroot = None
+    action_controller.getAction(GlobalSearchAction.stringId).run(None)
 
-        self.application.actionController.getAction(GlobalSearchAction.stringId).run(
-            None
-        )
 
-        self.assertEqual(len(self.application.wikiroot.children), 0)
-        self.assertEqual(self.application.mainWindow.toaster.counter.showErrorCount, 1)
+def test_empty_wiki(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The search page is created in an empty wiki and becomes selected."""
+    assert len(application.wikiroot.children) == 0
 
-    def testExecSeveralTimes(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.actionController.getAction(GlobalSearchAction.stringId).run(
-            None
-        )
-        self.application.actionController.getAction(GlobalSearchAction.stringId).run(
-            None
-        )
-        self.application.actionController.getAction(GlobalSearchAction.stringId).run(
-            None
-        )
+    action_controller.getAction(GlobalSearchAction.stringId).run(None)
 
-        self.assertEqual(len(self.application.wikiroot.children), 1)
+    assert len(application.wikiroot.children) == 1
+    assert application.selectedPage == application.wikiroot.children[0]
+
+
+def test_read_only(
+    application: Application,
+    action_controller: ActionController,
+    main_window: MainWindow,
+    wiki: WikiDocument,
+) -> None:
+    """The search page is not created in a readonly wiki."""
+    application.wikiroot.readonly = True
+
+    main_window.toaster.counter.clear()
+
+    action_controller.getAction(GlobalSearchAction.stringId).run(None)
+
+    assert len(application.wikiroot.children) == 0
+    assert main_window.toaster.counter.showErrorCount == 1
+
+
+def test_exec_several_times(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The repeated runs do not create several search pages."""
+    action_controller.getAction(GlobalSearchAction.stringId).run(None)
+    action_controller.getAction(GlobalSearchAction.stringId).run(None)
+    action_controller.getAction(GlobalSearchAction.stringId).run(None)
+
+    assert len(application.wikiroot.children) == 1

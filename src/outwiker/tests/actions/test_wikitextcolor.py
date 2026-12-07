@@ -1,136 +1,195 @@
-# -*- coding: utf-8 -*-
+"""Tests for the action setting the text color of the wiki page."""
 
-import unittest
+from collections.abc import Iterator
 
+import pytest
 import wx
 
 from outwiker.actions.polyactionsid import TEXT_COLOR_STR_ID
+from outwiker.api.core.tree import WikiDocument
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
+from outwiker.gui.actioncontroller import ActionController
+from outwiker.gui.guiconfig import GeneralGuiConfig
 from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class WikiTextColorActionTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.actionController = self.application.actionController
-        self.action = self.application.actionController.getAction(TEXT_COLOR_STR_ID)
+@pytest.fixture(autouse=True)
+def clear_dialog_tester() -> Iterator[None]:
+    """Dialog tester without the planned results before and after the test."""
+    Tester.dialogTester.clear()
 
-        WikiPageFactory().create(self.wikiroot, "wiki", [])
-        self.testedPage = self.wikiroot["wiki"]
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.testedPage
+    yield
 
-        self.editor = self.application.mainWindow.pagePanel.pageView.codeEditor
-        Tester.dialogTester.clear()
+    Tester.dialogTester.clear()
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-        Tester.dialogTester.clear()
 
-    def test_empty_editor_set_color_named(self):
-        def dialog_func(dialog):
-            colordata = wx.ColourData()
-            colordata.SetColour(wx.RED)
-            dialog.SetDataForTest(colordata)
-            return wx.ID_OK
+@pytest.fixture
+def action_controller(
+    application: Application, main_window: MainWindow
+) -> ActionController:
+    """Controller of the application actions."""
+    controller = application.actionController
+    assert controller is not None
+    return controller
 
-        Tester.dialogTester.append(dialog_func)
-        self.action.run(None)
 
-        result_right = """%red%
+@pytest.fixture
+def wiki(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """
+    Wiki with a single page opened in the application.
+
+    The recent colors are reset to the default. The application state is
+    reset on teardown.
+    """
+    config = GeneralGuiConfig(application.config)
+    config.recentTextColors.remove_option()
+
+    WikiPageFactory().create(wikiroot, "wiki", [])
+    application.wikiroot = wikiroot
+    application.selectedPage = wikiroot["wiki"]
+
+    yield wikiroot
+
+    application.selectedPage = None
+    application.wikiroot = None
+
+
+def _get_code_editor(application: Application):
+    """Code editor of the opened page."""
+    return application.mainWindow.pagePanel.pageView.codeEditor
+
+
+def _get_action(application: Application):
+    """Action setting the text color."""
+    return application.actionController.getAction(TEXT_COLOR_STR_ID)
+
+
+def test_empty_editor_set_color_named(
+    application: Application, wiki: WikiDocument
+) -> None:
+    """Apply a named color to an empty editor."""
+
+    def dialog_func(dialog):
+        colordata = wx.ColourData()
+        colordata.SetColour(wx.RED)
+        dialog.SetDataForTest(colordata)
+        return wx.ID_OK
+
+    Tester.dialogTester.append(dialog_func)
+    _get_action(application).run(None)
+
+    result_right = """%red%
 
 %%"""
-        result = self.editor.GetText()
+    result = _get_code_editor(application).GetText()
 
-        self.assertEqual(result, result_right)
+    assert result == result_right
 
-    def test_empty_editor_set_color(self):
-        def dialog_func(dialog):
-            colordata = wx.ColourData()
-            colordata.SetColour(wx.Colour(10, 20, 30))
-            dialog.SetDataForTest(colordata)
-            return wx.ID_OK
 
-        Tester.dialogTester.append(dialog_func)
-        self.action.run(None)
+def test_empty_editor_set_color(application: Application, wiki: WikiDocument) -> None:
+    """Apply a custom color to an empty editor."""
 
-        result_right = """%#0a141e%
+    def dialog_func(dialog):
+        colordata = wx.ColourData()
+        colordata.SetColour(wx.Colour(10, 20, 30))
+        dialog.SetDataForTest(colordata)
+        return wx.ID_OK
+
+    Tester.dialogTester.append(dialog_func)
+    _get_action(application).run(None)
+
+    result_right = """%#0a141e%
 
 %%"""
-        result = self.editor.GetText()
+    result = _get_code_editor(application).GetText()
 
-        self.assertEqual(result, result_right)
+    assert result == result_right
 
-    def test_incapsulate_inline(self):
-        def dialog_func(dialog):
-            colordata = wx.ColourData()
-            colordata.SetColour(wx.BLUE)
-            dialog.SetDataForTest(colordata)
-            return wx.ID_OK
 
-        Tester.dialogTester.append(dialog_func)
+def test_incapsulate_inline(application: Application, wiki: WikiDocument) -> None:
+    """Wrap a part of a line with a color."""
 
-        text = "Блок текста бла-бла-бла"
-        self.editor.SetText(text)
-        self.editor.SetSelection(5, 11)
-        self.action.run(None)
+    def dialog_func(dialog):
+        colordata = wx.ColourData()
+        colordata.SetColour(wx.BLUE)
+        dialog.SetDataForTest(colordata)
+        return wx.ID_OK
 
-        result_right = "Блок %blue%текста%% бла-бла-бла"
-        result = self.editor.GetText()
+    Tester.dialogTester.append(dialog_func)
 
-        self.assertEqual(result, result_right)
+    text = "Блок текста бла-бла-бла"
+    editor = _get_code_editor(application)
+    editor.SetText(text)
+    editor.SetSelection(5, 11)
+    _get_action(application).run(None)
 
-    def test_incapsulate_block_01(self):
-        def dialog_func(dialog):
-            colordata = wx.ColourData()
-            colordata.SetColour(wx.BLUE)
-            dialog.SetDataForTest(colordata)
-            return wx.ID_OK
+    result_right = "Блок %blue%текста%% бла-бла-бла"
+    result = editor.GetText()
 
-        Tester.dialogTester.append(dialog_func)
+    assert result == result_right
 
-        text = """Блок текста
+
+def test_incapsulate_block_01(application: Application, wiki: WikiDocument) -> None:
+    """Wrap a part of a block of text with a color."""
+
+    def dialog_func(dialog):
+        colordata = wx.ColourData()
+        colordata.SetColour(wx.BLUE)
+        dialog.SetDataForTest(colordata)
+        return wx.ID_OK
+
+    Tester.dialogTester.append(dialog_func)
+
+    text = """Блок текста
 Бла-бла-бла
 
 Еще текст"""
-        self.editor.SetText(text)
-        self.editor.SetSelection(12, 23)
-        self.action.run(None)
+    editor = _get_code_editor(application)
+    editor.SetText(text)
+    editor.SetSelection(12, 23)
+    _get_action(application).run(None)
 
-        result_right = """Блок текста
+    result_right = """Блок текста
 %blue%
 Бла-бла-бла
 %%
 
 Еще текст"""
-        result = self.editor.GetText()
+    result = editor.GetText()
 
-        self.assertEqual(result, result_right)
+    assert result == result_right
 
-    def test_incapsulate_block_02(self):
-        def dialog_func(dialog):
-            colordata = wx.ColourData()
-            colordata.SetColour(wx.BLUE)
-            dialog.SetDataForTest(colordata)
-            return wx.ID_OK
 
-        Tester.dialogTester.append(dialog_func)
+def test_incapsulate_block_02(application: Application, wiki: WikiDocument) -> None:
+    """Wrap a part of a block of text, keeping the following line."""
 
-        text = """Блок текста
+    def dialog_func(dialog):
+        colordata = wx.ColourData()
+        colordata.SetColour(wx.BLUE)
+        dialog.SetDataForTest(colordata)
+        return wx.ID_OK
+
+    Tester.dialogTester.append(dialog_func)
+
+    text = """Блок текста
 Бла-бла-бла
 Еще текст"""
-        self.editor.SetText(text)
-        self.editor.SetSelection(12, 23)
-        self.action.run(None)
+    editor = _get_code_editor(application)
+    editor.SetText(text)
+    editor.SetSelection(12, 23)
+    _get_action(application).run(None)
 
-        result_right = """Блок текста
+    result_right = """Блок текста
 %blue%
 Бла-бла-бла
 %%
 Еще текст"""
-        result = self.editor.GetText()
+    result = editor.GetText()
 
-        self.assertEqual(result, result_right)
+    assert result == result_right

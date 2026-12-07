@@ -1,113 +1,162 @@
-# -*- coding: utf-8 -*-
+"""Tests for the action setting the style name of the wiki page text."""
 
-import unittest
+from collections.abc import Iterator
 
+import pytest
 import wx
 
+from outwiker.api.core.tree import WikiDocument
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
+from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.tester import Tester
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 from outwiker.pages.wiki.actions.wikistyle import WikiStyleOnlyAction
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class WikiStyleNameActionTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.actionController = self.application.actionController
-        self.action = self.application.actionController.getAction(
-            WikiStyleOnlyAction.stringId
-        )
+@pytest.fixture(autouse=True)
+def clear_dialog_tester() -> Iterator[None]:
+    """Dialog tester without the planned results before and after the test."""
+    Tester.dialogTester.clear()
 
-        WikiPageFactory().create(self.wikiroot, "wiki", [])
-        self.testedPage = self.wikiroot["wiki"]
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.testedPage
+    yield
 
-        self.editor = self.application.mainWindow.pagePanel.pageView.codeEditor
-        Tester.dialogTester.clear()
+    Tester.dialogTester.clear()
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-        Tester.dialogTester.clear()
 
-    def test_empty_editor_set_style_name(self):
-        def dialog_func(dialog):
-            dialog.SetDataForTest("test-style")
-            return wx.ID_OK
+@pytest.fixture
+def action_controller(
+    application: Application, main_window: MainWindow
+) -> ActionController:
+    """Controller of the application actions."""
+    controller = application.actionController
+    assert controller is not None
+    return controller
 
-        Tester.dialogTester.append(dialog_func)
-        self.action.run(None)
 
-        result_right = """%test-style%
+@pytest.fixture
+def wiki(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """
+    Wiki with a single page opened in the application.
+
+    The application state is reset on teardown.
+    """
+    WikiPageFactory().create(wikiroot, "wiki", [])
+    application.wikiroot = wikiroot
+    application.selectedPage = wikiroot["wiki"]
+
+    yield wikiroot
+
+    application.selectedPage = None
+    application.wikiroot = None
+
+
+def _get_code_editor(application: Application):
+    """Code editor of the opened page."""
+    return application.mainWindow.pagePanel.pageView.codeEditor
+
+
+def _get_action(application: Application):
+    """Action setting the style name."""
+    return application.actionController.getAction(WikiStyleOnlyAction.stringId)
+
+
+def test_empty_editor_set_style_name(
+    application: Application, wiki: WikiDocument
+) -> None:
+    """Apply a style to an empty editor."""
+
+    def dialog_func(dialog):
+        dialog.SetDataForTest("test-style")
+        return wx.ID_OK
+
+    Tester.dialogTester.append(dialog_func)
+    _get_action(application).run(None)
+
+    result_right = """%test-style%
 
 %%"""
-        result = self.editor.GetText()
+    result = _get_code_editor(application).GetText()
 
-        self.assertEqual(result, result_right)
+    assert result == result_right
 
-    def test_incapsulate_inline(self):
-        def dialog_func(dialog):
-            dialog.SetDataForTest("test-style")
-            return wx.ID_OK
 
-        Tester.dialogTester.append(dialog_func)
+def test_incapsulate_inline(application: Application, wiki: WikiDocument) -> None:
+    """Wrap a part of a line with a style."""
 
-        text = "Блок текста бла-бла-бла"
-        self.editor.SetText(text)
-        self.editor.SetSelection(5, 11)
-        self.action.run(None)
+    def dialog_func(dialog):
+        dialog.SetDataForTest("test-style")
+        return wx.ID_OK
 
-        result_right = "Блок %test-style%текста%% бла-бла-бла"
-        result = self.editor.GetText()
+    Tester.dialogTester.append(dialog_func)
 
-        self.assertEqual(result, result_right)
+    text = "Блок текста бла-бла-бла"
+    editor = _get_code_editor(application)
+    editor.SetText(text)
+    editor.SetSelection(5, 11)
+    _get_action(application).run(None)
 
-    def test_incapsulate_block_01(self):
-        def dialog_func(dialog):
-            dialog.SetDataForTest("test-style")
-            return wx.ID_OK
+    result_right = "Блок %test-style%текста%% бла-бла-бла"
+    result = editor.GetText()
 
-        Tester.dialogTester.append(dialog_func)
+    assert result == result_right
 
-        text = """Блок текста
+
+def test_incapsulate_block_01(application: Application, wiki: WikiDocument) -> None:
+    """Wrap a part of a block of text with a style."""
+
+    def dialog_func(dialog):
+        dialog.SetDataForTest("test-style")
+        return wx.ID_OK
+
+    Tester.dialogTester.append(dialog_func)
+
+    text = """Блок текста
 Бла-бла-бла
 
 Еще текст"""
-        self.editor.SetText(text)
-        self.editor.SetSelection(12, 23)
-        self.action.run(None)
+    editor = _get_code_editor(application)
+    editor.SetText(text)
+    editor.SetSelection(12, 23)
+    _get_action(application).run(None)
 
-        result_right = """Блок текста
+    result_right = """Блок текста
 %test-style%
 Бла-бла-бла
 %%
 
 Еще текст"""
-        result = self.editor.GetText()
+    result = editor.GetText()
 
-        self.assertEqual(result, result_right)
+    assert result == result_right
 
-    def test_incapsulate_block_02(self):
-        def dialog_func(dialog):
-            dialog.SetDataForTest("test-style")
-            return wx.ID_OK
 
-        Tester.dialogTester.append(dialog_func)
+def test_incapsulate_block_02(application: Application, wiki: WikiDocument) -> None:
+    """Wrap a part of a block of text, keeping the following line."""
 
-        text = """Блок текста
+    def dialog_func(dialog):
+        dialog.SetDataForTest("test-style")
+        return wx.ID_OK
+
+    Tester.dialogTester.append(dialog_func)
+
+    text = """Блок текста
 Бла-бла-бла
 Еще текст"""
-        self.editor.SetText(text)
-        self.editor.SetSelection(12, 23)
-        self.action.run(None)
+    editor = _get_code_editor(application)
+    editor.SetText(text)
+    editor.SetSelection(12, 23)
+    _get_action(application).run(None)
 
-        result_right = """Блок текста
+    result_right = """Блок текста
 %test-style%
 Бла-бла-бла
 %%
 Еще текст"""
-        result = self.editor.GetText()
+    result = editor.GetText()
 
-        self.assertEqual(result, result_right)
+    assert result == result_right

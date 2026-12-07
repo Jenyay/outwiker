@@ -1,107 +1,127 @@
-# -*- coding=utf-8 -*-
+"""Tests for the action creating a subdirectory in the attachments."""
 
-import unittest
+from collections.abc import Iterator
 from pathlib import Path
 
-from outwiker.app.actions.attachcreatesubdir import AttachCreateSubdirAction
+import pytest
+
 from outwiker.api.app.attachment import getDefaultSubdirName
+from outwiker.app.actions.attachcreatesubdir import AttachCreateSubdirAction
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
+from outwiker.core.tree import WikiDocument, WikiPage
+from outwiker.gui.actioncontroller import ActionController
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class AttachCreateSubdirTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture
+def action_controller(ow_application: OutWikerApplication) -> ActionController:
     """
-    Tests for the AttachCreateSubdirAction action
+    Controller of the main window with all the actions registered.
+
+    The tests take the actions from the registry, so the main window has to be
+    created before the controller is read.
     """
+    controller = ow_application.application.actionController
+    assert controller is not None
+    return controller
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
 
-        self.page = TextPageFactory().create(self.wikiroot, "page", [])
+@pytest.fixture
+def page(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiPage]:
+    """Text page opened and selected in the application."""
+    test_page = TextPageFactory().create(wikiroot, "page", [])
+    application.wikiroot = wikiroot
+    application.selectedPage = test_page
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.page
+    yield test_page
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    application.selectedPage = None
+    application.wikiroot = None
 
-    def _getAction(self):
-        return self.application.actionController.getAction(
-            AttachCreateSubdirAction.stringId
-        )
 
-    def testSingleRun(self):
-        action = self._getAction()
-        attach = Attachment(self.page)
+def test_single_run(action_controller: ActionController, page: WikiPage) -> None:
+    """The action creates the default subdirectory in the attachments."""
+    action = action_controller.getAction(AttachCreateSubdirAction.stringId)
+    attach = Attachment(page)
 
-        action.run(None)
+    action.run(None)
 
-        root = Path(attach.getAttachPath(create=False))
-        new_subdir = root / getDefaultSubdirName()
+    root = Path(attach.getAttachPath(create=False))
+    new_subdir = root / getDefaultSubdirName()
 
-        self.assertTrue(root.exists())
-        self.assertTrue(new_subdir.exists())
-        self.assertTrue(new_subdir.is_dir())
+    assert root.exists()
+    assert new_subdir.exists()
+    assert new_subdir.is_dir()
 
-    def testSingleSubdirRun(self):
-        subdir = "subdir"
-        action = self._getAction()
-        attach = Attachment(self.page)
-        attach.createSubdir(subdir)
-        self.page.currentAttachSubdir = subdir
 
-        action.run(None)
+def test_single_subdir_run(action_controller: ActionController, page: WikiPage) -> None:
+    """The subdirectory is created inside the current attachment subdirectory."""
+    subdir = "subdir"
+    action = action_controller.getAction(AttachCreateSubdirAction.stringId)
+    attach = Attachment(page)
+    attach.createSubdir(subdir)
+    page.currentAttachSubdir = subdir
 
-        root = Path(attach.getAttachPath(create=False))
-        new_subdir = root / subdir / getDefaultSubdirName()
+    action.run(None)
 
-        self.assertTrue(new_subdir.exists())
-        self.assertTrue(new_subdir.is_dir())
+    root = Path(attach.getAttachPath(create=False))
+    new_subdir = root / subdir / getDefaultSubdirName()
 
-    def testRepeatRun(self):
-        action = self._getAction()
-        attach = Attachment(self.page)
+    assert new_subdir.exists()
+    assert new_subdir.is_dir()
 
-        action.run(None)
-        action.run(None)
-        action.run(None)
 
-        root = Path(attach.getAttachPath(create=False))
-        new_subdir_1 = root / getDefaultSubdirName()
-        new_subdir_2 = root / (getDefaultSubdirName() + " (1)")
-        new_subdir_3 = root / (getDefaultSubdirName() + " (2)")
+def test_repeat_run(action_controller: ActionController, page: WikiPage) -> None:
+    """The repeated runs create the subdirectories with the unique names."""
+    action = action_controller.getAction(AttachCreateSubdirAction.stringId)
+    attach = Attachment(page)
 
-        self.assertTrue(root.exists())
-        self.assertTrue(new_subdir_1.exists())
-        self.assertTrue(new_subdir_1.is_dir())
+    action.run(None)
+    action.run(None)
+    action.run(None)
 
-        self.assertTrue(new_subdir_2.exists())
-        self.assertTrue(new_subdir_2.is_dir())
+    root = Path(attach.getAttachPath(create=False))
+    new_subdir_1 = root / getDefaultSubdirName()
+    new_subdir_2 = root / (getDefaultSubdirName() + " (1)")
+    new_subdir_3 = root / (getDefaultSubdirName() + " (2)")
 
-        self.assertTrue(new_subdir_3.exists())
-        self.assertTrue(new_subdir_3.is_dir())
+    assert root.exists()
+    assert new_subdir_1.exists()
+    assert new_subdir_1.is_dir()
 
-    def testFileExists(self):
-        # Attached file has same name as new subdir
-        action = self._getAction()
-        attach = Attachment(self.page)
+    assert new_subdir_2.exists()
+    assert new_subdir_2.is_dir()
 
-        root = Path(attach.getAttachPath(create=True))
-        fname = root / getDefaultSubdirName()
-        with open(fname, "w"):
-            pass
+    assert new_subdir_3.exists()
+    assert new_subdir_3.is_dir()
 
-        action.run(None)
 
-        new_subdir = root / (getDefaultSubdirName() + " (1)")
+def test_file_exists(action_controller: ActionController, page: WikiPage) -> None:
+    """The attached file has the same name as the new subdirectory."""
+    action = action_controller.getAction(AttachCreateSubdirAction.stringId)
+    attach = Attachment(page)
 
-        self.assertTrue(new_subdir.exists())
-        self.assertTrue(new_subdir.is_dir())
+    root = Path(attach.getAttachPath(create=True))
+    fname = root / getDefaultSubdirName()
+    with open(fname, "w"):
+        pass
 
-    def testReadonly(self):
-        self.page.readonly = True
-        action = self._getAction()
-        action.run(None)
+    action.run(None)
+
+    new_subdir = root / (getDefaultSubdirName() + " (1)")
+
+    assert new_subdir.exists()
+    assert new_subdir.is_dir()
+
+
+def test_readonly(action_controller: ActionController, page: WikiPage) -> None:
+    """The action does nothing for a readonly page."""
+    page.readonly = True
+    action = action_controller.getAction(AttachCreateSubdirAction.stringId)
+    action.run(None)

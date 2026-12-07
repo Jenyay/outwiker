@@ -1,259 +1,273 @@
-# -*- coding: utf-8 -*-
+"""Tests for the action applying a style to the page branch."""
 
-import os.path
-import unittest
+from collections.abc import Iterator
+from pathlib import Path
 
+import pytest
 import wx
 
-from outwiker.api.core.tree import getPageHtmlPath
+from outwiker.api.core.tree import WikiDocument, WikiPage, getPageHtmlPath
 from outwiker.app.actions.applystyle import SetStyleToBranchAction
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
+from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.tester import Tester
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.text.textpage import TextPageFactory
 from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.pages.search.searchpage import SearchPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.text.textpage import TextPageFactory
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class ApplyStyleActionTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture(autouse=True)
+def clear_dialog_tester() -> Iterator[None]:
+    """Dialog tester without the planned results before and after the test."""
+    Tester.dialogTester.clear()
+
+    yield
+
+    Tester.dialogTester.clear()
+
+
+@pytest.fixture
+def action_controller(ow_application: OutWikerApplication) -> ActionController:
     """
-    Tests for SetStyleToBranchAction
+    Controller of the main window with all the actions registered.
+
+    The tests take the actions from the registry, so the main window has to be
+    created before the controller is read.
     """
+    controller = ow_application.application.actionController
+    assert controller is not None
+    return controller
 
-    styleFile = "__style.html"
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+@pytest.fixture
+def wiki(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """
+    Empty wiki opened in the application without the selected page.
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    The application state is reset on teardown.
+    """
+    application.wikiroot = wikiroot
+    application.selectedPage = None
 
-    def __selectSecond(self, dialog):
-        dialog.stylesCombo.SetSelection(1)
-        return wx.ID_OK
+    yield wikiroot
 
-    def __selectDefault(self, dialog):
-        dialog.stylesCombo.SetSelection(0)
-        return wx.ID_OK
+    application.selectedPage = None
+    application.wikiroot = None
 
-    def testEmptyWiki(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
-        Tester.dialogTester.append(self.__selectSecond)
 
-        path = os.path.join(self.wikiroot.path, self.styleFile)
+def _style_path(page: WikiPage | WikiDocument) -> Path:
+    """Path of the style file created in the page directory."""
+    return Path(page.path) / "__style.html"
 
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
-        self.assertFalse(os.path.exists(path))
 
-    def testNoneWiki(self):
-        self.application.wikiroot = None
+def _select_second(dialog) -> int:
+    """Select the second style in the dialog."""
+    dialog.stylesCombo.SetSelection(1)
+    return wx.ID_OK
 
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
 
-    def testSingle_01(self):
-        WikiPageFactory().create(self.wikiroot, "Викистраница", [])
-        page = self.wikiroot["Викистраница"]
-        path = os.path.join(page.path, self.styleFile)
+def _select_default(dialog) -> int:
+    """Select the default style in the dialog."""
+    dialog.stylesCombo.SetSelection(0)
+    return wx.ID_OK
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
 
-        Tester.dialogTester.append(self.__selectSecond)
+def test_empty_wiki(action_controller: ActionController, wiki: WikiDocument) -> None:
+    """The style is not created for an empty wiki."""
+    Tester.dialogTester.append(_select_second)
 
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertTrue(os.path.exists(path))
-        self.assertTrue(os.path.exists(getPageHtmlPath(page)))
+    assert not _style_path(wiki).exists()
 
-    def testSingle_02(self):
-        WikiPageFactory().create(self.wikiroot, "Викистраница", [])
-        page = self.wikiroot["Викистраница"]
-        path = os.path.join(page.path, self.styleFile)
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = page
+def test_none_wiki(
+    application: Application, action_controller: ActionController
+) -> None:
+    """The action does not fail when the wiki is not opened."""
+    application.wikiroot = None
 
-        Tester.dialogTester.append(self.__selectSecond)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertTrue(os.path.exists(path))
-        self.assertTrue(os.path.exists(getPageHtmlPath(page)))
+def test_single_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The style is applied to all the pages when no page is selected."""
+    WikiPageFactory().create(wiki, "Викистраница", [])
+    page = wiki["Викистраница"]
 
-    def testSingle_03(self):
-        WikiPageFactory().create(self.wikiroot, "Викистраница", [])
-        page = self.wikiroot["Викистраница"]
-        path = os.path.join(page.path, self.styleFile)
+    Tester.dialogTester.append(_select_second)
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        Tester.dialogTester.append(self.__selectDefault)
+    assert Tester.dialogTester.count == 0
+    assert _style_path(page).exists()
+    assert Path(getPageHtmlPath(page)).exists()
 
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertFalse(os.path.exists(path))
+def test_single_02(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The style is applied to the selected page."""
+    WikiPageFactory().create(wiki, "Викистраница", [])
+    page = wiki["Викистраница"]
 
-    def testSingle_04(self):
-        WikiPageFactory().create(self.wikiroot, "Викистраница", [])
-        page = self.wikiroot["Викистраница"]
-        path = os.path.join(page.path, self.styleFile)
+    application.selectedPage = page
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = page
+    Tester.dialogTester.append(_select_second)
 
-        Tester.dialogTester.append(self.__selectSecond)
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertTrue(os.path.exists(path))
-        self.assertTrue(os.path.exists(getPageHtmlPath(page)))
+    assert Tester.dialogTester.count == 0
+    assert _style_path(page).exists()
+    assert Path(getPageHtmlPath(page)).exists()
 
-        Tester.dialogTester.append(self.__selectDefault)
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertFalse(os.path.exists(path))
+def test_single_03(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The default style does not create the style file."""
+    WikiPageFactory().create(wiki, "Викистраница", [])
+    page = wiki["Викистраница"]
 
-    def testMulti_01(self):
-        WikiPageFactory().create(self.wikiroot, "Викистраница 1", [])
-        WikiPageFactory().create(self.wikiroot, "Викистраница 2", [])
+    Tester.dialogTester.append(_select_default)
 
-        fname_1 = os.path.join(self.wikiroot["Викистраница 1"].path, self.styleFile)
-        fname_2 = os.path.join(self.wikiroot["Викистраница 2"].path, self.styleFile)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
+    assert Tester.dialogTester.count == 0
+    assert not _style_path(page).exists()
 
-        Tester.dialogTester.append(self.__selectSecond)
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
 
-        self.assertTrue(os.path.exists(fname_1))
-        self.assertTrue(os.path.exists(fname_2))
-        self.assertTrue(
-            os.path.exists(getPageHtmlPath(self.wikiroot["Викистраница 1"]))
-        )
-        self.assertTrue(
-            os.path.exists(getPageHtmlPath(self.wikiroot["Викистраница 2"]))
-        )
+def test_single_04(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The applied style can be removed by selecting the default style."""
+    WikiPageFactory().create(wiki, "Викистраница", [])
+    page = wiki["Викистраница"]
 
-    def testMulti_02(self):
-        WikiPageFactory().create(self.wikiroot, "Викистраница 1", [])
-        WikiPageFactory().create(self.wikiroot["Викистраница 1"], "Викистраница 2", [])
+    application.selectedPage = page
 
-        fname_1 = os.path.join(self.wikiroot["Викистраница 1"].path, self.styleFile)
-        fname_2 = os.path.join(
-            self.wikiroot["Викистраница 1/Викистраница 2"].path, self.styleFile
-        )
+    Tester.dialogTester.append(_select_second)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
+    assert Tester.dialogTester.count == 0
+    assert _style_path(page).exists()
+    assert Path(getPageHtmlPath(page)).exists()
 
-        Tester.dialogTester.append(self.__selectSecond)
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
+    Tester.dialogTester.append(_select_default)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        self.assertTrue(os.path.exists(fname_1))
-        self.assertTrue(os.path.exists(fname_2))
-        self.assertTrue(
-            os.path.exists(getPageHtmlPath(self.wikiroot["Викистраница 1"]))
-        )
-        self.assertTrue(
-            os.path.exists(
-                getPageHtmlPath(self.wikiroot["Викистраница 1/Викистраница 2"])
-            )
-        )
+    assert Tester.dialogTester.count == 0
+    assert not _style_path(page).exists()
 
-    def testMulti_03(self):
-        WikiPageFactory().create(self.wikiroot, "Викистраница 1", [])
-        WikiPageFactory().create(self.wikiroot["Викистраница 1"], "Викистраница 2", [])
 
-        fname_1 = os.path.join(self.wikiroot["Викистраница 1"].path, self.styleFile)
-        fname_2 = os.path.join(
-            self.wikiroot["Викистраница 1/Викистраница 2"].path, self.styleFile
-        )
+def test_multi_01(action_controller: ActionController, wiki: WikiDocument) -> None:
+    """The style is applied to all the root pages."""
+    WikiPageFactory().create(wiki, "Викистраница 1", [])
+    WikiPageFactory().create(wiki, "Викистраница 2", [])
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Викистраница 1"]
+    page_1 = wiki["Викистраница 1"]
+    page_2 = wiki["Викистраница 2"]
 
-        Tester.dialogTester.append(self.__selectSecond)
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
+    Tester.dialogTester.append(_select_second)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        self.assertTrue(os.path.exists(fname_1))
-        self.assertTrue(os.path.exists(fname_2))
-        self.assertTrue(
-            os.path.exists(getPageHtmlPath(self.wikiroot["Викистраница 1"]))
-        )
-        self.assertTrue(
-            os.path.exists(
-                getPageHtmlPath(self.wikiroot["Викистраница 1/Викистраница 2"])
-            )
-        )
+    assert _style_path(page_1).exists()
+    assert _style_path(page_2).exists()
+    assert Path(getPageHtmlPath(page_1)).exists()
+    assert Path(getPageHtmlPath(page_2)).exists()
 
-    def testMulti_04(self):
-        WikiPageFactory().create(self.wikiroot, "Викистраница 1", [])
-        WikiPageFactory().create(self.wikiroot, "Викистраница 2", [])
 
-        fname_1 = os.path.join(self.wikiroot["Викистраница 1"].path, self.styleFile)
-        fname_2 = os.path.join(self.wikiroot["Викистраница 2"].path, self.styleFile)
+def test_multi_02(action_controller: ActionController, wiki: WikiDocument) -> None:
+    """The style is applied to the child pages too."""
+    WikiPageFactory().create(wiki, "Викистраница 1", [])
+    WikiPageFactory().create(wiki["Викистраница 1"], "Викистраница 2", [])
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Викистраница 1"]
+    page_1 = wiki["Викистраница 1"]
+    page_2 = wiki["Викистраница 1/Викистраница 2"]
 
-        Tester.dialogTester.append(self.__selectSecond)
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
+    Tester.dialogTester.append(_select_second)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        self.assertTrue(os.path.exists(fname_1))
-        self.assertFalse(os.path.exists(fname_2))
-        self.assertTrue(
-            os.path.exists(getPageHtmlPath(self.wikiroot["Викистраница 1"]))
-        )
+    assert _style_path(page_1).exists()
+    assert _style_path(page_2).exists()
+    assert Path(getPageHtmlPath(page_1)).exists()
+    assert Path(getPageHtmlPath(page_2)).exists()
 
-    def testMultitype_01(self):
-        WikiPageFactory().create(self.wikiroot, "Викистраница", [])
-        page = self.wikiroot["Викистраница"]
-        path = os.path.join(page.path, self.styleFile)
 
-        TextPageFactory().create(page, "Текстовая страница", [])
-        SearchPageFactory().create(page, "Страница поиска", [])
-        HtmlPageFactory().create(page, "HTML-страница", [])
+def test_multi_03(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The style is applied to the branch of the selected page."""
+    WikiPageFactory().create(wiki, "Викистраница 1", [])
+    WikiPageFactory().create(wiki["Викистраница 1"], "Викистраница 2", [])
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
+    page_1 = wiki["Викистраница 1"]
+    page_2 = wiki["Викистраница 1/Викистраница 2"]
 
-        Tester.dialogTester.append(self.__selectSecond)
+    application.selectedPage = page_1
 
-        self.application.actionController.getAction(
-            SetStyleToBranchAction.stringId
-        ).run(None)
+    Tester.dialogTester.append(_select_second)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertTrue(os.path.exists(path))
-        self.assertTrue(os.path.exists(getPageHtmlPath(page)))
+    assert _style_path(page_1).exists()
+    assert _style_path(page_2).exists()
+    assert Path(getPageHtmlPath(page_1)).exists()
+    assert Path(getPageHtmlPath(page_2)).exists()
+
+
+def test_multi_04(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The style is not applied to the siblings of the selected page."""
+    WikiPageFactory().create(wiki, "Викистраница 1", [])
+    WikiPageFactory().create(wiki, "Викистраница 2", [])
+
+    page_1 = wiki["Викистраница 1"]
+    page_2 = wiki["Викистраница 2"]
+
+    application.selectedPage = page_1
+
+    Tester.dialogTester.append(_select_second)
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
+
+    assert _style_path(page_1).exists()
+    assert not _style_path(page_2).exists()
+    assert Path(getPageHtmlPath(page_1)).exists()
+
+
+def test_multitype_01(action_controller: ActionController, wiki: WikiDocument) -> None:
+    """The style is applied to the pages of all the types."""
+    WikiPageFactory().create(wiki, "Викистраница", [])
+    page = wiki["Викистраница"]
+
+    TextPageFactory().create(page, "Текстовая страница", [])
+    SearchPageFactory().create(page, "Страница поиска", [])
+    HtmlPageFactory().create(page, "HTML-страница", [])
+
+    Tester.dialogTester.append(_select_second)
+
+    action_controller.getAction(SetStyleToBranchAction.stringId).run(None)
+
+    assert Tester.dialogTester.count == 0
+    assert _style_path(page).exists()
+    assert Path(getPageHtmlPath(page)).exists()

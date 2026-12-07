@@ -1,142 +1,183 @@
-# -*- coding: utf-8 -*-
+"""Tests for the actions moving the selected page up and down."""
 
-import unittest
+from collections.abc import Iterator
 
-from outwiker.app.actions.movepageup import MovePageUpAction
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.app.actions.movepagedown import MovePageDownAction
+from outwiker.app.actions.movepageup import MovePageUpAction
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
+from outwiker.gui.actioncontroller import ActionController
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class MovePageUpDownActionTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture
+def main_window(ow_application_factory) -> MainWindow:
+    """Main window with the pages tree panel created."""
+    ow_application = ow_application_factory(createTreePanel=True)
+    window = ow_application.getMainWindow()
+    assert window is not None
+    return window
+
+
+@pytest.fixture
+def action_controller(
+    application: Application, main_window: MainWindow
+) -> ActionController:
     """
-    Tests for MovePageUpAction and MovePageDownAction
+    Controller of the main window with all the actions registered.
+
+    The main window is requested to create it with the pages tree panel before
+    the actions are read.
     """
+    controller = application.actionController
+    assert controller is not None
+    return controller
 
-    def setUp(self):
-        self.initApplication(createTreePanel=True)
-        self.wikiroot = self.createWiki()
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+@pytest.fixture
+def wiki(
+    application: Application,
+    main_window: MainWindow,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """
+    Empty wiki opened in the application without the selected page.
 
-    def testNoneWiki(self):
-        self.application.wikiroot = None
+    The errors counter is reset before the test and the application state is
+    reset on teardown.
+    """
+    main_window.toaster.counter.clear()
 
-        self.application.actionController.getAction(MovePageUpAction.stringId).run(None)
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
+    application.wikiroot = wikiroot
+    application.selectedPage = None
 
-        self.assertEqual(self.application.mainWindow.toaster.counter.showErrorCount, 2)
+    yield wikiroot
 
-    def testEmpty(self):
-        self.application.wikiroot = self.wikiroot
+    application.selectedPage = None
+    application.wikiroot = None
 
-        self.application.actionController.getAction(MovePageUpAction.stringId).run(None)
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
 
-    def testMove_01(self):
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
+def _create_two_pages(wiki: WikiDocument) -> tuple[WikiPage, WikiPage]:
+    """Create two root pages and return them."""
+    WikiPageFactory().create(wiki, "Страница 1", [])
+    WikiPageFactory().create(wiki, "Страница 2", [])
+    return wiki["Страница 1"], wiki["Страница 2"]
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
 
-        self.application.actionController.getAction(MovePageUpAction.stringId).run(None)
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
+def _run_action(action_controller: ActionController, action_str: str) -> None:
+    """Run the action with the given identifier."""
+    action_controller.getAction(action_str).run(None)
 
-    def testMove_02(self):
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 1"]
+def test_none_wiki(
+    application: Application,
+    action_controller: ActionController,
+    main_window: MainWindow,
+) -> None:
+    """The errors are shown when the wiki is not opened."""
+    application.wikiroot = None
 
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
-        self.assertTrue(
-            self.wikiroot["Страница 1"].order > self.wikiroot["Страница 2"].order
-        )
+    _run_action(action_controller, MovePageUpAction.stringId)
+    _run_action(action_controller, MovePageDownAction.stringId)
 
-        self.application.actionController.getAction(MovePageUpAction.stringId).run(None)
-        self.assertTrue(
-            self.wikiroot["Страница 1"].order < self.wikiroot["Страница 2"].order
-        )
+    assert main_window.toaster.counter.showErrorCount == 2
 
-    def testMove_03(self):
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 1"]
+def test_empty(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """Moving the pages in an empty wiki does not fail."""
+    _run_action(action_controller, MovePageUpAction.stringId)
+    _run_action(action_controller, MovePageDownAction.stringId)
 
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
-        self.assertTrue(
-            self.wikiroot["Страница 1"].order > self.wikiroot["Страница 2"].order
-        )
 
-        self.application.actionController.getAction(MovePageUpAction.stringId).run(None)
-        self.assertTrue(
-            self.wikiroot["Страница 1"].order < self.wikiroot["Страница 2"].order
-        )
+def test_move_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """Moving the pages without the selected page does not fail."""
+    _create_two_pages(wiki)
 
-    def testMove_04(self):
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
+    _run_action(action_controller, MovePageUpAction.stringId)
+    _run_action(action_controller, MovePageDownAction.stringId)
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 1"]
 
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
-        self.assertTrue(
-            self.wikiroot["Страница 1"].order > self.wikiroot["Страница 2"].order
-        )
+def test_move_02(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The selected page is moved down and up."""
+    page_1, page_2 = _create_two_pages(wiki)
+    application.selectedPage = page_1
 
-        self.application.actionController.getAction(MovePageUpAction.stringId).run(None)
-        self.application.actionController.getAction(MovePageUpAction.stringId).run(None)
-        self.application.actionController.getAction(MovePageUpAction.stringId).run(None)
-        self.assertTrue(
-            self.wikiroot["Страница 1"].order < self.wikiroot["Страница 2"].order
-        )
+    _run_action(action_controller, MovePageDownAction.stringId)
+    assert page_1.order > page_2.order
 
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
-        self.assertTrue(
-            self.wikiroot["Страница 1"].order > self.wikiroot["Страница 2"].order
-        )
+    _run_action(action_controller, MovePageUpAction.stringId)
+    assert page_1.order < page_2.order
 
-    def testMoveReadonly_01(self):
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["Страница 1"]
-        self.wikiroot["Страница 1"].readonly = True
+def test_move_03(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The page is not moved down below the last sibling."""
+    page_1, page_2 = _create_two_pages(wiki)
+    application.selectedPage = page_1
 
-        self.application.mainWindow.toaster.counter.clear()
-        self.application.actionController.getAction(MovePageDownAction.stringId).run(
-            None
-        )
-        self.assertEqual(self.application.mainWindow.toaster.counter.showErrorCount, 1)
+    _run_action(action_controller, MovePageDownAction.stringId)
+    _run_action(action_controller, MovePageDownAction.stringId)
+    _run_action(action_controller, MovePageDownAction.stringId)
+    assert page_1.order > page_2.order
 
-        self.application.mainWindow.toaster.counter.clear()
-        self.application.actionController.getAction(MovePageUpAction.stringId).run(None)
-        self.assertEqual(self.application.mainWindow.toaster.counter.showErrorCount, 1)
+    _run_action(action_controller, MovePageUpAction.stringId)
+    assert page_1.order < page_2.order
+
+
+def test_move_04(
+    application: Application,
+    action_controller: ActionController,
+    wiki: WikiDocument,
+) -> None:
+    """The page is not moved up above the first sibling."""
+    page_1, page_2 = _create_two_pages(wiki)
+    application.selectedPage = page_1
+
+    _run_action(action_controller, MovePageDownAction.stringId)
+    assert page_1.order > page_2.order
+
+    _run_action(action_controller, MovePageUpAction.stringId)
+    _run_action(action_controller, MovePageUpAction.stringId)
+    _run_action(action_controller, MovePageUpAction.stringId)
+    assert page_1.order < page_2.order
+
+    _run_action(action_controller, MovePageDownAction.stringId)
+    assert page_1.order > page_2.order
+
+
+def test_move_readonly_01(
+    application: Application,
+    action_controller: ActionController,
+    main_window: MainWindow,
+    wiki: WikiDocument,
+) -> None:
+    """The errors are shown when a readonly page is moved."""
+    page_1, _page_2 = _create_two_pages(wiki)
+    application.selectedPage = page_1
+    page_1.readonly = True
+
+    main_window.toaster.counter.clear()
+    _run_action(action_controller, MovePageDownAction.stringId)
+    assert main_window.toaster.counter.showErrorCount == 1
+
+    main_window.toaster.counter.clear()
+    _run_action(action_controller, MovePageUpAction.stringId)
+    assert main_window.toaster.counter.showErrorCount == 1

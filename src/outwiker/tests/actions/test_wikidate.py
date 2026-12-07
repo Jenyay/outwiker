@@ -1,186 +1,253 @@
-# -*- coding: utf-8 -*-
+"""Tests for the actions inserting the (:crdate:) and (:eddate:) commands."""
 
-import unittest
+from collections.abc import Iterator
 
+import pytest
 import wx
 
+from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
+from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.tester import Tester
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 from outwiker.pages.wiki.actions.dates import (
     WikiDateCreationAction,
     WikiDateEditionAction,
 )
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class WikiDateActionTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture(autouse=True)
+def clear_dialog_tester() -> Iterator[None]:
+    """Dialog tester without the planned results before and after the test."""
+    Tester.dialogTester.clear()
+
+    yield
+
+    Tester.dialogTester.clear()
+
+
+@pytest.fixture
+def action_controller(
+    application: Application, main_window: MainWindow
+) -> ActionController:
+    """Controller of the application actions."""
+    controller = application.actionController
+    assert controller is not None
+    return controller
+
+
+@pytest.fixture
+def wiki_page(
+    application: Application, main_window: MainWindow, wikiroot: WikiDocument
+) -> Iterator[WikiPage]:
     """
-    Tests for a inserting commands (:crdate:) and (:eddate:)
+    Wiki with the empty wiki page opened in the application.
+
+    The application state is reset on teardown.
     """
+    page = WikiPageFactory().create(wikiroot, "Викистраница", [])
+    page.content = ""
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+    application.wikiroot = wikiroot
 
-        WikiPageFactory().create(self.wikiroot, "Викистраница", [])
+    yield page
 
-        self._wikipage = self.wikiroot["Викистраница"]
-        self._wikipage.content = ""
+    application.selectedPage = None
+    application.wikiroot = None
 
-        self.application.wikiroot = self.wikiroot
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+def _save_page(application: Application, page: WikiPage) -> None:
+    """Switch the page away and back to save its content."""
+    application.selectedPage = None
+    application.selectedPage = page
 
-    def _savePage(self):
-        self.application.selectedPage = None
-        self.application.selectedPage = self._wikipage
 
-    def _setFormat(self, dialog):
-        dialog.Value = "%d - %m - %Y"
-        return wx.ID_OK
+def _set_format(dialog) -> int:
+    """Set the date format in the dialog."""
+    dialog.Value = "%d - %m - %Y"
+    return wx.ID_OK
 
-    def testCancelCrdate(self):
-        Tester.dialogTester.appendCancel()
-        self.application.selectedPage = self._wikipage
-        self.application.actionController.getAction(
-            WikiDateCreationAction.stringId
-        ).run(None)
 
-        self._savePage()
+def test_cancel_crdate(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:crdate:) command is not inserted when the dialog is cancelled."""
+    Tester.dialogTester.appendCancel()
+    application.selectedPage = wiki_page
+    action_controller.getAction(WikiDateCreationAction.stringId).run(None)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, "")
+    _save_page(application, wiki_page)
 
-    def testCancelEddate(self):
-        Tester.dialogTester.appendCancel()
-        self.application.selectedPage = self._wikipage
-        self.application.actionController.getAction(WikiDateEditionAction.stringId).run(
-            None
-        )
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == ""
 
-        self._savePage()
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, "")
+def test_cancel_eddate(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:eddate:) command is not inserted when the dialog is cancelled."""
+    Tester.dialogTester.appendCancel()
+    application.selectedPage = wiki_page
+    action_controller.getAction(WikiDateEditionAction.stringId).run(None)
 
-    def testEmptyCrdate_01(self):
-        Tester.dialogTester.appendOk()
-        self.application.selectedPage = self._wikipage
-        self.application.actionController.getAction(
-            WikiDateCreationAction.stringId
-        ).run(None)
+    _save_page(application, wiki_page)
 
-        self._savePage()
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == ""
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, "(:crdate:)")
 
-    def testEmptyEddate_01(self):
-        Tester.dialogTester.appendOk()
-        self.application.selectedPage = self._wikipage
-        self.application.actionController.getAction(WikiDateEditionAction.stringId).run(
-            None
-        )
+def test_empty_crdate_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:crdate:) command without the format is inserted."""
+    Tester.dialogTester.appendOk()
+    application.selectedPage = wiki_page
+    action_controller.getAction(WikiDateCreationAction.stringId).run(None)
 
-        self._savePage()
+    _save_page(application, wiki_page)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, "(:eddate:)")
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == "(:crdate:)"
 
-    def testSetFormatCrdate_01(self):
-        Tester.dialogTester.append(self._setFormat)
-        self.application.selectedPage = self._wikipage
-        self.application.actionController.getAction(
-            WikiDateCreationAction.stringId
-        ).run(None)
 
-        self._savePage()
+def test_empty_eddate_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:eddate:) command without the format is inserted."""
+    Tester.dialogTester.appendOk()
+    application.selectedPage = wiki_page
+    action_controller.getAction(WikiDateEditionAction.stringId).run(None)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, '(:crdate format="%d - %m - %Y":)')
+    _save_page(application, wiki_page)
 
-    def testSetFormatEddate_01(self):
-        Tester.dialogTester.append(self._setFormat)
-        self.application.selectedPage = self._wikipage
-        self.application.actionController.getAction(WikiDateEditionAction.stringId).run(
-            None
-        )
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == "(:eddate:)"
 
-        self._savePage()
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, '(:eddate format="%d - %m - %Y":)')
+def test_set_format_crdate_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:crdate:) command with the format from the dialog is inserted."""
+    Tester.dialogTester.append(_set_format)
+    application.selectedPage = wiki_page
+    action_controller.getAction(WikiDateCreationAction.stringId).run(None)
 
-    def testAppendCrdate_01(self):
-        Tester.dialogTester.appendOk()
-        text = "Абырвалг "
-        self._wikipage.content = text
+    _save_page(application, wiki_page)
 
-        self.application.selectedPage = self._wikipage
-        self.application.mainWindow.pagePanel.pageView.codeEditor.SetSelection(
-            len(text), len(text)
-        )
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == '(:crdate format="%d - %m - %Y":)'
 
-        self.application.actionController.getAction(
-            WikiDateCreationAction.stringId
-        ).run(None)
 
-        self._savePage()
+def test_set_format_eddate_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:eddate:) command with the format from the dialog is inserted."""
+    Tester.dialogTester.append(_set_format)
+    application.selectedPage = wiki_page
+    action_controller.getAction(WikiDateEditionAction.stringId).run(None)
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, "Абырвалг (:crdate:)")
+    _save_page(application, wiki_page)
 
-    def testAppendEddate_01(self):
-        Tester.dialogTester.appendOk()
-        text = "Абырвалг "
-        self._wikipage.content = text
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == '(:eddate format="%d - %m - %Y":)'
 
-        self.application.selectedPage = self._wikipage
-        self.application.mainWindow.pagePanel.pageView.codeEditor.SetSelection(
-            len(text), len(text)
-        )
 
-        self.application.actionController.getAction(WikiDateEditionAction.stringId).run(
-            None
-        )
+def test_append_crdate_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:crdate:) command is appended to the end of the text."""
+    Tester.dialogTester.appendOk()
+    text = "Абырвалг "
+    wiki_page.content = text
 
-        self._savePage()
+    application.selectedPage = wiki_page
+    application.mainWindow.pagePanel.pageView.codeEditor.SetSelection(
+        len(text), len(text)
+    )
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, "Абырвалг (:eddate:)")
+    action_controller.getAction(WikiDateCreationAction.stringId).run(None)
 
-    def testReplaceCrdate_01(self):
-        Tester.dialogTester.appendOk()
-        text = "ЫЫЫ Абырвалг"
-        self._wikipage.content = text
+    _save_page(application, wiki_page)
 
-        self.application.selectedPage = self._wikipage
-        self.application.mainWindow.pagePanel.pageView.codeEditor.SetSelection(0, 3)
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == "Абырвалг (:crdate:)"
 
-        self.application.actionController.getAction(
-            WikiDateCreationAction.stringId
-        ).run(None)
 
-        self._savePage()
+def test_append_eddate_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:eddate:) command is appended to the end of the text."""
+    Tester.dialogTester.appendOk()
+    text = "Абырвалг "
+    wiki_page.content = text
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, "(:crdate:) Абырвалг")
+    application.selectedPage = wiki_page
+    application.mainWindow.pagePanel.pageView.codeEditor.SetSelection(
+        len(text), len(text)
+    )
 
-    def testReplaceEddate_01(self):
-        Tester.dialogTester.appendOk()
-        text = "ЫЫЫ Абырвалг"
-        self._wikipage.content = text
+    action_controller.getAction(WikiDateEditionAction.stringId).run(None)
 
-        self.application.selectedPage = self._wikipage
-        self.application.mainWindow.pagePanel.pageView.codeEditor.SetSelection(0, 3)
+    _save_page(application, wiki_page)
 
-        self.application.actionController.getAction(WikiDateEditionAction.stringId).run(
-            None
-        )
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == "Абырвалг (:eddate:)"
 
-        self._savePage()
 
-        self.assertEqual(Tester.dialogTester.count, 0)
-        self.assertEqual(self._wikipage.content, "(:eddate:) Абырвалг")
+def test_replace_crdate_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:crdate:) command replaces the selected text."""
+    Tester.dialogTester.appendOk()
+    text = "ЫЫЫ Абырвалг"
+    wiki_page.content = text
+
+    application.selectedPage = wiki_page
+    application.mainWindow.pagePanel.pageView.codeEditor.SetSelection(0, 3)
+
+    action_controller.getAction(WikiDateCreationAction.stringId).run(None)
+
+    _save_page(application, wiki_page)
+
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == "(:crdate:) Абырвалг"
+
+
+def test_replace_eddate_01(
+    application: Application,
+    action_controller: ActionController,
+    wiki_page: WikiPage,
+) -> None:
+    """The (:eddate:) command replaces the selected text."""
+    Tester.dialogTester.appendOk()
+    text = "ЫЫЫ Абырвалг"
+    wiki_page.content = text
+
+    application.selectedPage = wiki_page
+    application.mainWindow.pagePanel.pageView.codeEditor.SetSelection(0, 3)
+
+    action_controller.getAction(WikiDateEditionAction.stringId).run(None)
+
+    _save_page(application, wiki_page)
+
+    assert Tester.dialogTester.count == 0
+    assert wiki_page.content == "(:eddate:) Абырвалг"
