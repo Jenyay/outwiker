@@ -1,1319 +1,1167 @@
-# -*- coding: utf-8 -*-
+"""Tests for the links in the wiki notation."""
 
-import re
-import os
 import html
-import unittest
-from tempfile import mkdtemp
+import re
+from collections.abc import Iterator
+from pathlib import Path
 from urllib.parse import quote
 
-from outwiker.api.core.tree import createNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.core.defines import PAGE_ATTACH_DIR
+from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class ParserLinkTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self.filesPath = "testdata/samplefiles/"
+@pytest.fixture
+def page(
+    wikiroot: WikiDocument,
+    application: Application,
+    samplefiles_path: Path,
+) -> Iterator[WikiPage]:
+    """Page "Страница 2" with subpages and attachments used by the link tests."""
+    factory = WikiPageFactory()
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot["Страница 2"], "Страница 4", [])
 
-        self.url1 = "http://example.com"
-        self.url2 = (
-            "http://jenyay.net/Photo/Nature?action=imgtpl&G=1&upname=tsaritsyno_01.jpg"
-        )
-        self.urlimage = "http://example.com/image.png"
+    page = wikiroot["Страница 2"]
 
-        self._invalid_page_links = ["Отсутствующая страница 1", "/Отсутствующая страница 1", "/Страница 2/Отсутствующая страница 3"]
-        self._page_links = ["Страница 2", "/Страница 2", "Страница 2/Страница 3", "/Страница 2/Страница 3"]
-        self.pageComments = ["Комментарий 1", "Комментарий 2", "Комментарий 3"]
+    filenames = [
+        "accept.png",
+        "filename.tmp",
+        "файл с пробелами.tmp",
+        "картинка с пробелами.png",
+        "dir",
+    ]
+    Attachment(page).attach(
+        [str(samplefiles_path / filename) for filename in filenames]
+    )
+    application.wikiroot = wikiroot
 
-        self._createWiki()
+    yield page
 
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self._application)
+    application.wikiroot = None
 
-    def _createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
 
-        self.wikiroot = createNotesTree(self.path)
+@pytest.fixture
+def parser(application: Application, page: WikiPage) -> Parser:
+    """Wiki parser of the page used by the link tests."""
+    return ParserFactory().make(page, application)
 
-        factory = WikiPageFactory()
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 4", [])
 
-        self.testPage = self.wikiroot["Страница 2"]
+@pytest.fixture
+def url1() -> str:
+    """URL used by the tests."""
+    return "http://example.com"
 
-        files = [
-            "accept.png",
-            "filename.tmp",
-            "файл с пробелами.tmp",
-            "картинка с пробелами.png",
-            "dir",
-        ]
 
-        fullFilesPath = [os.path.join(self.filesPath, fname) for fname in files]
+@pytest.fixture
+def url2() -> str:
+    """URL with parameters used by the tests."""
+    return "http://jenyay.net/Photo/Nature?action=imgtpl&G=1&upname=tsaritsyno_01.jpg"
 
-        # Прикрепим к двум страницам файлы
-        Attachment(self.testPage).attach(fullFilesPath)
-        self._application.wikiroot = self.wikiroot
 
-    def tearDown(self):
-        self._application.wikiroot = None
-        removeDir(self.path)
+@pytest.fixture
+def urlimage() -> str:
+    """URL of the image used by the tests."""
+    return "http://example.com/image.png"
 
-    def testUrl1(self):
-        text = "бла-бла-бла \n{} бла-бла-бла\nбла-бла-бла".format(self.url1)
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url1, self.url1
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+@pytest.fixture
+def invalid_page_links() -> list[str]:
+    """Links to the not existing pages."""
+    return [
+        "Отсутствующая страница 1",
+        "/Отсутствующая страница 1",
+        "/Страница 2/Отсутствующая страница 3",
+    ]
 
-    def testUrl2(self):
-        text = "бла-бла-бла \ntest {} бла-бла-бла\nбла-бла-бла".format(self.url2)
-        result = 'бла-бла-бла \ntest <a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, self.url2
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+@pytest.fixture
+def page_links() -> list[str]:
+    """Links to the existing pages."""
+    return [
+        "Страница 2",
+        "/Страница 2",
+        "Страница 2/Страница 3",
+        "/Страница 2/Страница 3",
+    ]
 
-    def testLink1(self):
-        text = "бла-бла-бла \n[[{}]] бла-бла-бла\nбла-бла-бла".format(self.url1)
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url1, self.url1
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+@pytest.fixture
+def page_comments() -> list[str]:
+    """Comments of the links used by the tests."""
+    return ["Комментарий 1", "Комментарий 2", "Комментарий 3"]
 
-    def testLink2(self):
-        text = "бла-бла-бла \n[[{}]] бла-бла-бла\nбла-бла-бла".format(self.url2)
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, html.escape(self.url2)
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_url1(parser: Parser, url1: str) -> None:
+    text = f"бла-бла-бла \n{url1} бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url1}">{url1}</a> бла-бла-бла\nбла-бла-бла'
 
-    def testLink3(self):
-        url = "http://jenyay.net/social/feed.png"
+    assert parser.toHtml(text) == result
 
-        text = "бла-бла-бла \n[[{}]] бла-бла-бла\nбла-бла-бла".format(url)
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            url, url
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_url2(parser: Parser, url2: str) -> None:
+    text = f"бла-бла-бла \ntest {url2} бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \ntest <a class="ow-wiki" href="{url2}">{url2}</a> бла-бла-бла\nбла-бла-бла'
 
-    def testLink4(self):
-        text = "[[http://rapidshare.com/#!download|514l34|373912473|ansys_hfss_12.1_with_fix.part1.rar|100431 | Ссылко]]"
-        result = '<a class="ow-wiki" href="http://rapidshare.com/#!download|514l34|373912473|ansys_hfss_12.1_with_fix.part1.rar|100431">Ссылко</a>'
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testLink5(self):
-        text = "[[Ссылко -> http://rapidshare.com/#!download|514l34|373912473|ansys_hfss_12.1_with_fix.part1.rar|100431]]"
-        result = '<a class="ow-wiki" href="http://rapidshare.com/#!download|514l34|373912473|ansys_hfss_12.1_with_fix.part1.rar|100431">Ссылко</a>'
+def test_link1(parser: Parser, url1: str) -> None:
+    text = f"бла-бла-бла \n[[{url1}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url1}">{url1}</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testLink6(self):
-        text = "[[\\t -> http://www.example.com]]"
-        result = '<a class="ow-wiki" href="http://www.example.com">\\t</a>'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_link2(parser: Parser, url2: str) -> None:
+    text = f"бла-бла-бла \n[[{url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}">{html.escape(url2)}</a> бла-бла-бла\nбла-бла-бла'
 
-    def testLink7(self):
-        text = "[[http://www.example.com | \\t]]"
-        result = '<a class="ow-wiki" href="http://www.example.com">\\t</a>'
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testLink8(self):
-        text = "[[\\t]]"
-        result = '<a class="ow-wiki ow-link-page ow-link-page-error" href="page://{link}">\\t</a>'.format(link=quote("\\t"))
+def test_link3(parser: Parser) -> None:
+    url = "http://jenyay.net/social/feed.png"
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    text = f"бла-бла-бла \n[[{url}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{url}</a> бла-бла-бла\nбла-бла-бла'
 
-    def testCommentLink1(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | {}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testCommentLink2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_link4(parser: Parser) -> None:
+    text = "[[http://rapidshare.com/#!download|514l34|373912473|ansys_hfss_12.1_with_fix.part1.rar|100431 | Ссылко]]"
+    result = '<a class="ow-wiki" href="http://rapidshare.com/#!download|514l34|373912473|ansys_hfss_12.1_with_fix.part1.rar|100431">Ссылко</a>'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testCommentLink3(self):
-        comment = "Ссылко с '''полужирным''' текстом"
-        text = "бла-бла-бла \n[[{} | {}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, "Ссылко с <b>полужирным</b> текстом"
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_link5(parser: Parser) -> None:
+    text = "[[Ссылко -> http://rapidshare.com/#!download|514l34|373912473|ansys_hfss_12.1_with_fix.part1.rar|100431]]"
+    result = '<a class="ow-wiki" href="http://rapidshare.com/#!download|514l34|373912473|ansys_hfss_12.1_with_fix.part1.rar|100431">Ссылко</a>'
 
-    def testCommentLink4(self):
-        comment = "Ссылко с '''полужирным''' текстом"
-        text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, "Ссылко с <b>полужирным</b> текстом"
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testCommentLink5(self):
-        text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url1, self.url1
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url1, self.url1
-        )
+def test_link6(parser: Parser) -> None:
+    text = "[[\\t -> http://www.example.com]]"
+    result = '<a class="ow-wiki" href="http://www.example.com">\\t</a>'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testCommentLink6(self):
-        text = "бла-бла-бла \n[[Комментарий с <, > и & -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url1
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">Комментарий с &lt;, &gt; и &amp;</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url1
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_link7(parser: Parser) -> None:
+    text = "[[http://www.example.com | \\t]]"
+    result = '<a class="ow-wiki" href="http://www.example.com">\\t</a>'
 
-    def testCommentLink7(self):
-        text = "бла-бла-бла \n[[{} | Комментарий с <, > и &]] бла-бла-бла\nбла-бла-бла".format(
-            self.url1
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">Комментарий с &lt;, &gt; и &amp;</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url1
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testStrikeLink1(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{{-{}-}} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><strike>{}</strike></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_link8(parser: Parser) -> None:
+    text = "[[\\t]]"
+    result = '<a class="ow-wiki ow-link-page ow-link-page-error" href="page://{link}">\\t</a>'.format(
+        link=quote("\\t")
+    )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testStrikeLink2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | {{-{}-}}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><strike>{}</strike></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testEmptyPageLinks(self):
-        for link in self._page_links:
-            text = "бла-бла-бла \n[[{}]] бла-бла-бла\nбла-бла-бла".format(link)
-            expected = 'бла-бла-бла \n<a class="ow-wiki ow-link-page" href="page://{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-                quote(link), link
-            )
-
-            result = self.parser.toHtml(text)
-
-            self.assertEqual(result, expected)
-
-    def testEmptyInvalidPageLinks(self):
-        for link in self._invalid_page_links:
-            text = "бла-бла-бла \n[[{}]] бла-бла-бла\nбла-бла-бла".format(link)
-            expected = 'бла-бла-бла \n<a class="ow-wiki ow-link-page ow-link-page-error" href="page://{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-                quote(link), link
-            )
-
-            result = self.parser.toHtml(text)
-
-            self.assertEqual(result, expected)
-
-    def testAnchor1(self):
-        """
-        Проверка создания якорей
-        """
-        text = "бла-бла-бла \n[[#anchor]] бла-бла-бла\nбла-бла-бла"
-        result = 'бла-бла-бла \n<a id="anchor"></a> бла-бла-бла\nбла-бла-бла'
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testAnchor2(self):
-        """
-        Проверка создания якорей
-        """
-        text = "бла-бла-бла \n[[#якорь]] бла-бла-бла\nбла-бла-бла"
-        result = 'бла-бла-бла \n<a id="якорь"></a> бла-бла-бла\nбла-бла-бла'
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testNoFormatLinks1(self):
-        for link in self._invalid_page_links:
-            text = "бла-бла-бла \n[[{} | [='''ля-ля-ля'''=] ]] бла-бла-бла\nбла-бла-бла".format(
-                link
-            )
-            result = "бла-бла-бла \n<a class=\"ow-wiki ow-link-page ow-link-page-error\" href=\"page://{}\">'''ля-ля-ля'''</a> бла-бла-бла\nбла-бла-бла".format(
-                quote(link)
-            )
-
-            self.assertEqual(self.parser.toHtml(text), result)
-
-    def testNoFormatLinks2(self):
-        for link in self._invalid_page_links:
-            text = "бла-бла-бла \n[[[='''ля-ля-ля'''=] -> {}]] бла-бла-бла\nбла-бла-бла".format(
-                link
-            )
-            result = "бла-бла-бла \n<a class=\"ow-wiki ow-link-page ow-link-page-error\" href=\"page://{}\">'''ля-ля-ля'''</a> бла-бла-бла\nбла-бла-бла".format(
-                quote(link)
-            )
-
-            self.assertEqual(self.parser.toHtml(text), result)
-
-    def testPageLinksWithPipeComment(self):
-        for link, comment in zip(self._page_links, self.pageComments):
-            text = "бла-бла-бла \n[[{} | {}]] бла-бла-бла\nбла-бла-бла".format(
-                link, comment
-            )
-            result = 'бла-бла-бла \n<a class="ow-wiki ow-link-page" href="page://{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-                quote(link), comment
-            )
-
-            self.assertEqual(self.parser.toHtml(text), result)
-
-    def testInvalidPageLinksWithPipeComment(self):
-        for link, comment in zip(self._invalid_page_links, self.pageComments):
-            text = "бла-бла-бла \n[[{} | {}]] бла-бла-бла\nбла-бла-бла".format(
-                link, comment
-            )
-            result = 'бла-бла-бла \n<a class="ow-wiki ow-link-page ow-link-page-error" href="page://{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-                quote(link), comment
-            )
-
-            self.assertEqual(self.parser.toHtml(text), result)
-
-    def testPageLinksWithArrowComment(self):
-        for link, comment in zip(self._page_links, self.pageComments):
-            text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-                comment, link
-            )
-            result = 'бла-бла-бла \n<a class="ow-wiki ow-link-page" href="page://{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-                quote(link), comment
-            )
-
-            self.assertEqual(self.parser.toHtml(text), result)
-
-    def testInvalidPageLinksWithArrowComment(self):
-        for link, comment in zip(self._invalid_page_links, self.pageComments):
-            text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-                comment, link
-            )
-            result = 'бла-бла-бла \n<a class="ow-wiki ow-link-page ow-link-page-error" href="page://{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-                quote(link), comment
-            )
-
-            self.assertEqual(self.parser.toHtml(text), result)
-
-    def testLinkSubscript1(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | '_{}_']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><sub>{}</sub></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_comment_link1(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | {comment}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}">{comment}</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testLinkSubscript2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[['_{}_' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><sub>{}</sub></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_comment_link2(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{comment} -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}">{comment}</a> бла-бла-бла\nбла-бла-бла'
 
-    def testLinkSuperscript1(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | '^{}^']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><sup>{}</sup></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testLinkSuperscript2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[['^{}^' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><sup>{}</sup></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_comment_link3(parser: Parser, url2: str) -> None:
+    comment = "Ссылко с '''полужирным''' текстом"
+    text = f"бла-бла-бла \n[[{url2} | {comment}]] бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
+        url2, "Ссылко с <b>полужирным</b> текстом"
+    )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testLinkBoldItalic1(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | ''''{}'''']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><i>{}</i></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_comment_link4(parser: Parser, url2: str) -> None:
+    comment = "Ссылко с '''полужирным''' текстом"
+    text = f"бла-бла-бла \n[[{comment} -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
+        url2, "Ссылко с <b>полужирным</b> текстом"
+    )
 
-    def testLinkBoldItalic2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[''''{}'''' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><i>{}</i></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testLinkBold1(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | '''{}''']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b>{}</b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_comment_link5(parser: Parser, url1: str) -> None:
+    text = f"бла-бла-бла \n[[{url1} -> {url1}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url1}">{url1}</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testLinkBold2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[['''{}''' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b>{}</b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_comment_link6(parser: Parser, url1: str) -> None:
+    text = (
+        f"бла-бла-бла \n[[Комментарий с <, > и & -> {url1}]] бла-бла-бла\nбла-бла-бла"
+    )
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url1}">Комментарий с &lt;, &gt; и &amp;</a> бла-бла-бла\nбла-бла-бла'
 
-    def testLinkItalic1(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | ''{}'']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><i>{}</i></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testLinkItalic2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[''{}'' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><i>{}</i></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_comment_link7(parser: Parser, url1: str) -> None:
+    text = f"бла-бла-бла \n[[{url1} | Комментарий с <, > и &]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url1}">Комментарий с &lt;, &gt; и &amp;</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testUrlImage1(self):
-        text = "бла-бла-бла \n[[{}]] бла-бла-бла\nбла-бла-бла".format(self.urlimage)
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.urlimage, self.urlimage
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_strike_link1(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{{-{comment}-}} -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><strike>{comment}</strike></a> бла-бла-бла\nбла-бла-бла'
 
-    def testUrlImage2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.urlimage
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.urlimage, comment
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testUrlImage3(self):
-        text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            self.urlimage, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><img class="ow-image" src="{}"/></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, self.urlimage
-        )
+def test_strike_link2(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | {{-{comment}-}}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><strike>{comment}</strike></a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testUrlImage4(self):
-        text = "бла-бла-бла \n[[{} | {}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, self.urlimage
-        )
-        expected = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><img class="ow-image" src="{}"/></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, self.urlimage
-        )
 
-        result = self.parser.toHtml(text)
+def test_empty_page_links(parser: Parser, page_links: list[str]) -> None:
+    for link in page_links:
+        text = f"бла-бла-бла \n[[{link}]] бла-бла-бла\nбла-бла-бла"
+        expected = f'бла-бла-бла \n<a class="ow-wiki ow-link-page" href="page://{quote(link)}">{link}</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(result, expected, result)
+        result = parser.toHtml(text)
 
-    def testLinkUnderline1(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | {{+{}+}}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><u>{}</u></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+        assert result == expected
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testLinkUnderline2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{{+{}+}} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><u>{}</u></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_empty_invalid_page_links(
+    parser: Parser, invalid_page_links: list[str]
+) -> None:
+    for link in invalid_page_links:
+        text = f"бла-бла-бла \n[[{link}]] бла-бла-бла\nбла-бла-бла"
+        expected = f'бла-бла-бла \n<a class="ow-wiki ow-link-page ow-link-page-error" href="page://{quote(link)}">{link}</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+        result = parser.toHtml(text)
 
-    def testAdHoc1(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | ''''_{}_'''']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><sub>{}</sub></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+        assert result == expected
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testAdHoc2(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[ ''''_{}_'''' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><sub>{}</sub></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_anchor1(parser: Parser) -> None:
+    """
+    Проверка создания якорей
+    """
+    text = "бла-бла-бла \n[[#anchor]] бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<a id="anchor"></a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testAdHoc3(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | ''''^{}^'''']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><sup>{}</sup></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_anchor2(parser: Parser) -> None:
+    """
+    Проверка создания якорей
+    """
+    text = "бла-бла-бла \n[[#якорь]] бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<a id="якорь"></a> бла-бла-бла\nбла-бла-бла'
 
-    def testAdHoc4(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[ ''''^{}^'''' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><sup>{}</sup></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testAdHoc5(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | '''_{}_''']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><i><sub>{}</sub></i></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
+def test_no_format_links1(parser: Parser, invalid_page_links: list[str]) -> None:
+    for link in invalid_page_links:
+        text = (
+            f"бла-бла-бла \n[[{link} | [='''ля-ля-ля'''=] ]] бла-бла-бла\nбла-бла-бла"
         )
+        result = f"бла-бла-бла \n<a class=\"ow-wiki ow-link-page ow-link-page-error\" href=\"page://{quote(link)}\">'''ля-ля-ля'''</a> бла-бла-бла\nбла-бла-бла"
 
-        self.assertEqual(self.parser.toHtml(text), result)
+        assert parser.toHtml(text) == result
 
-    def testAdHoc6(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[ '''_{}_''' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><i><sub>{}</sub></i></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
+
+def test_no_format_links2(parser: Parser, invalid_page_links: list[str]) -> None:
+    for link in invalid_page_links:
+        text = (
+            f"бла-бла-бла \n[[[='''ля-ля-ля'''=] -> {link}]] бла-бла-бла\nбла-бла-бла"
         )
+        result = f"бла-бла-бла \n<a class=\"ow-wiki ow-link-page ow-link-page-error\" href=\"page://{quote(link)}\">'''ля-ля-ля'''</a> бла-бла-бла\nбла-бла-бла"
 
-        self.assertEqual(self.parser.toHtml(text), result)
+        assert parser.toHtml(text) == result
 
-    def testAdHoc7(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | '''^{}^''']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><i><sup>{}</sup></i></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_page_links_with_pipe_comment(
+    parser: Parser, page_links: list[str], page_comments: list[str]
+) -> None:
+    for link, comment in zip(page_links, page_comments):
+        text = f"бла-бла-бла \n[[{link} | {comment}]] бла-бла-бла\nбла-бла-бла"
+        result = f'бла-бла-бла \n<a class="ow-wiki ow-link-page" href="page://{quote(link)}">{comment}</a> бла-бла-бла\nбла-бла-бла'
 
-    def testAdHoc8(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[ '''^{}^''' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><i><sup>{}</sup></i></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+        assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testAdHoc9(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | ''''{}'''']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><i>{}</i></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_invalid_page_links_with_pipe_comment(
+    parser: Parser, invalid_page_links: list[str], page_comments: list[str]
+) -> None:
+    for link, comment in zip(invalid_page_links, page_comments):
+        text = f"бла-бла-бла \n[[{link} | {comment}]] бла-бла-бла\nбла-бла-бла"
+        result = f'бла-бла-бла \n<a class="ow-wiki ow-link-page ow-link-page-error" href="page://{quote(link)}">{comment}</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+        assert parser.toHtml(text) == result
 
-    def testAdHoc10(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[ ''''{}'''' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><i>{}</i></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_page_links_with_arrow_comment(
+    parser: Parser, page_links: list[str], page_comments: list[str]
+) -> None:
+    for link, comment in zip(page_links, page_comments):
+        text = f"бла-бла-бла \n[[{comment} -> {link}]] бла-бла-бла\nбла-бла-бла"
+        result = f'бла-бла-бла \n<a class="ow-wiki ow-link-page" href="page://{quote(link)}">{comment}</a> бла-бла-бла\nбла-бла-бла'
 
-    def testAdHoc11(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[{} | ''''{}'''']] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><i>{}</i></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+        assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testAdHoc12(self):
-        comment = "Ссылко"
-        text = "бла-бла-бла \n[[ ''''{}'''' -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}"><b><i>{}</i></b></a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_invalid_page_links_with_arrow_comment(
+    parser: Parser, invalid_page_links: list[str], page_comments: list[str]
+) -> None:
+    for link, comment in zip(invalid_page_links, page_comments):
+        text = f"бла-бла-бла \n[[{comment} -> {link}]] бла-бла-бла\nбла-бла-бла"
+        result = f'бла-бла-бла \n<a class="ow-wiki ow-link-page ow-link-page-error" href="page://{quote(link)}">{comment}</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+        assert parser.toHtml(text) == result
 
-    def testCommentFileAttachArrow(self):
-        comment = "Attach:filename.tmp"
-        text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_link_subscript1(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | '_{comment}_']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><sub>{comment}</sub></a> бла-бла-бла\nбла-бла-бла'
 
-    def testCommentFileAttachArrowSingleQuotes(self):
-        comment = "Attach:'filename.tmp'"
-        text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testCommentFileAttachArrowDoubleQuotes(self):
-        comment = 'Attach:"filename.tmp"'
-        text = "бла-бла-бла \n[[{} -> {}]] бла-бла-бла\nбла-бла-бла".format(
-            comment, self.url2
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_link_subscript2(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[['_{comment}_' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><sub>{comment}</sub></a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testCommentFileAttachPipe(self):
-        comment = "Attach:filename.tmp"
-        text = "бла-бла-бла \n[[{} | {}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_link_superscript1(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | '^{comment}^']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><sup>{comment}</sup></a> бла-бла-бла\nбла-бла-бла'
 
-    def testCommentFileAttachPipeSingleQuotes(self):
-        comment = "Attach:'filename.tmp'"
-        text = "бла-бла-бла \n[[{} | {}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testCommentFileAttachPipeDoubleQuotes(self):
-        comment = '"Attach:"filename.tmp"'
-        text = "бла-бла-бла \n[[{} | {}]] бла-бла-бла\nбла-бла-бла".format(
-            self.url2, comment
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            self.url2, comment
-        )
+def test_link_superscript2(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[['^{comment}^' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><sup>{comment}</sup></a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testManyArrows(self):
-        text = "бла-бла-бла \n[[Бла-бла-бла -> Бла-бла-бла -> http://jenyay.net]] бла-бла-бла\nбла-бла-бла"
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="http://jenyay.net">Бла-бла-бла -&gt; Бла-бла-бла</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_link_bold_italic1(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | ''''{comment}'''']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
 
-    def testManyPipes1(self):
-        text = "бла-бла-бла \n[[http://jenyay.net | Бла-бла-бла | Бла-бла-бла]] бла-бла-бла\nбла-бла-бла"
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="http://jenyay.net">Бла-бла-бла | Бла-бла-бла</a> бла-бла-бла\nбла-бла-бла'
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testManyPipes2(self):
-        text = "бла-бла-бла \n[[http://jenyay.net/|blablabla | Бла-бла-бла]] бла-бла-бла\nбла-бла-бла"
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="http://jenyay.net/|blablabla">Бла-бла-бла</a> бла-бла-бла\nбла-бла-бла'
+def test_link_bold_italic2(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[''''{comment}'''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testManyPipes3(self):
-        text = "бла-бла-бла \n[[http://jenyay.net/|blablabla|Бла-бла-бла]] бла-бла-бла\nбла-бла-бла"
-        result = 'бла-бла-бла \n<a class="ow-wiki" href="http://jenyay.net/|blablabla">Бла-бла-бла</a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_link_bold1(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | '''{comment}''']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b>{comment}</b></a> бла-бла-бла\nбла-бла-бла'
 
-    def testMailto_01(self):
-        text = "[[mailto:example@example.com | example@example.com]]"
-        result = '<a class="ow-wiki" href="mailto:example@example.com">example@example.com</a>'
+    assert parser.toHtml(text) == result
 
-        self.assertEqual(self.parser.toHtml(text), result)
 
-    def testMailto_02(self):
-        text = "[[example@example.com -> mailto:example@example.com]]"
-        result = '<a class="ow-wiki" href="mailto:example@example.com">example@example.com</a>'
+def test_link_bold2(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[['''{comment}''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b>{comment}</b></a> бла-бла-бла\nбла-бла-бла'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert parser.toHtml(text) == result
 
-    def testMailto_03(self):
-        text = "[[mailto:example@example.com]]"
-        result = '<a class="ow-wiki" href="mailto:example@example.com">mailto:example@example.com</a>'
 
-        self.assertEqual(self.parser.toHtml(text), result)
+def test_link_italic1(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | ''{comment}'']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><i>{comment}</i></a> бла-бла-бла\nбла-бла-бла'
 
-    def testLinkAttachSimple(self):
-        filename = "filename.tmp"
-        text = "[[Attach:{}]]".format(filename)
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{filename}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachSimpleNotExists(self):
-        filename = "filename_invalid.tmp"
-        text = "[[Attach:{}]]".format(filename)
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'.format(
-            filename=filename
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachSimpleDoubleQuotes(self):
-        filename = "filename.tmp"
-        text = '[[Attach:"{}"]]'.format(filename)
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{filename}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename
-        )
+def test_link_italic2(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[''{comment}'' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><i>{comment}</i></a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachSimpleDoubleQuotesNotExists(self):
-        filename = "filename_invalid.tmp"
-        text = '[[Attach:"{}"]]'.format(filename)
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'.format(
-            filename=filename
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachSimpleSingleQuotes(self):
-        filename = "filename.tmp"
-        text = "[[Attach:'{}']]".format(filename)
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{filename}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachSimpleSingleQuotesNotExists(self):
-        filename = "filename_invalid.tmp"
-        text = "[[Attach:'{}']]".format(filename)
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'.format(
-            filename=filename
-        )
+def test_url_image1(parser: Parser, urlimage: str) -> None:
+    text = f"бла-бла-бла \n[[{urlimage}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{urlimage}">{urlimage}</a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentArrow(self):
-        filename = "filename.tmp"
-        comment = "bla bla bla"
-        text = "[[{comment} -> Attach:{filename}]]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentArrowNotExists(self):
-        filename = "filename_invalid.tmp"
-        comment = "bla bla bla"
-        text = "[[{comment} -> Attach:{filename}]]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'.format(
-            comment=comment
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentArrowDoubleQoutes(self):
-        filename = "filename.tmp"
-        comment = "bla bla bla"
-        text = '[[{comment} -> Attach:"{filename}"]]'.format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
+def test_url_image2(parser: Parser, urlimage: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{comment} -> {urlimage}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{urlimage}">{comment}</a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentArrowDoubleQoutesNotExists(self):
-        filename = "filename_invalid.tmp"
-        comment = "bla bla bla"
-        text = '[[{comment} -> Attach:"{filename}"]]'.format(
-            comment=comment, filename=filename
-        )
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'.format(
-            comment=comment
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentArrowSingleQoutes(self):
-        filename = "filename.tmp"
-        comment = "bla bla bla"
-        text = "[[{comment} -> Attach:'{filename}']]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentArrowSingleQoutesNotExists(self):
-        filename = "filename_invalid.tmp"
-        comment = "bla bla bla"
-        text = "[[{comment} -> Attach:'{filename}']]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'.format(
-            comment=comment
-        )
+def test_url_image3(parser: Parser, url2: str, urlimage: str) -> None:
+    text = f"бла-бла-бла \n[[{urlimage} -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><img class="ow-image" src="{urlimage}"/></a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachWithSpacesCommentArrowSingleQoutes(self):
-        filename = "файл с пробелами.tmp"
-        comment = "bla bla bla"
-        text = "[[{comment} -> Attach:'{filename}']]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachWithSpacesCommentArrowDoubleQoutes(self):
-        filename = "файл с пробелами.tmp"
-        comment = "bla bla bla"
-        text = '[[{comment} -> Attach:"{filename}"]]'.format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentPipe(self):
-        filename = "filename.tmp"
-        comment = "bla bla bla"
-        text = "[[Attach:{filename} | {comment}]]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
+def test_url_image4(parser: Parser, url2: str, urlimage: str) -> None:
+    text = f"бла-бла-бла \n[[{url2} | {urlimage}]] бла-бла-бла\nбла-бла-бла"
+    expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><img class="ow-image" src="{urlimage}"/></a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentPipeNotExists(self):
-        filename = "filename_invalid.tmp"
-        comment = "bla bla bla"
-        text = "[[Attach:{filename} | {comment}]]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'.format(
-            comment=comment
-        )
+    result = parser.toHtml(text)
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentPipeDoubleQuotes(self):
-        filename = "filename.tmp"
-        comment = "bla bla bla"
-        text = '[[Attach:"{filename}" | {comment}]]'.format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
+    assert result == expected, result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentPipeDoubleQuotesNotExists(self):
-        filename = "filename_invalid.tmp"
-        comment = "bla bla bla"
-        text = '[[Attach:"{filename}" | {comment}]]'.format(
-            comment=comment, filename=filename
-        )
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'.format(
-            comment=comment
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentPipeSingleQuotes(self):
-        filename = "filename.tmp"
-        comment = "bla bla bla"
-        text = "[[Attach:'{filename}' | {comment}]]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
+def test_link_underline1(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | {{+{comment}+}}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><u>{comment}</u></a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachCommentPipeSingleQuotesNotExists(self):
-        filename = "filename_invalid.tmp"
-        comment = "bla bla bla"
-        text = "[[Attach:'{filename}' | {comment}]]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'.format(
-            comment=comment
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachWithSpacesCommentPipeSingleQuotes(self):
-        filename = "файл с пробелами.tmp"
-        comment = "bla bla bla"
-        text = "[[Attach:'{filename}' | {comment}]]".format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testLinkAttachWithSpacesCommentPipeDoubleQuotes(self):
-        filename = "файл с пробелами.tmp"
-        comment = "bla bla bla"
-        text = '[[Attach:"{filename}" | {comment}]]'.format(
-            comment=comment, filename=filename
-        )
-        expected = '<a class="ow-wiki ow-link-attach ow-attach-file" href="{dir}/{filename}">{comment}</a>'.format(
-            dir=PAGE_ATTACH_DIR, filename=filename, comment=comment
-        )
+def test_link_underline2(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{{+{comment}+}} -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><u>{comment}</u></a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
+    assert parser.toHtml(text) == result
 
-    def testLinkAttachImageSimple(self):
-        filename = "accept.png"
-        text = "бла-бла-бла \n[[Attach:{filename}]] бла-бла-бла\nбла-бла-бла".format(
-            filename=filename
-        )
-        attach_path = "{}/{}".format(PAGE_ATTACH_DIR, filename)
-        expected = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="{attach_path}">{filename}</a> бла-бла-бла\nбла-бла-бла'.format(
-            attach_path=attach_path, filename=filename
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
+def test_ad_hoc1(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | ''''_{comment}_'''']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><sub>{comment}</sub></b></a> бла-бла-бла\nбла-бла-бла'
 
-    def testLinkAttachImageSimpleNotExists(self):
-        filename = "invalid.png"
-        text = "бла-бла-бла \n[[Attach:{filename}]] бла-бла-бла\nбла-бла-бла".format(
-            filename=filename
-        )
-        expected = 'бла-бла-бла \n<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span> бла-бла-бла\nбла-бла-бла'.format(
-            filename=filename
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
 
-    def testLinkAttachImageSimpleDoublleQuotes(self):
-        filename = "accept.png"
-        text = 'бла-бла-бла \n[[Attach:"{filename}"]] бла-бла-бла\nбла-бла-бла'.format(
-            filename=filename
-        )
-        attach_path = "{}/{}".format(PAGE_ATTACH_DIR, filename)
-        expected = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="{attach_path}">{filename}</a> бла-бла-бла\nбла-бла-бла'.format(
-            attach_path=attach_path, filename=filename
-        )
+def test_ad_hoc2(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[ ''''_{comment}_'''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><sub>{comment}</sub></b></a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
+    assert parser.toHtml(text) == result
 
-    def testLinkAttachImageSimpleSingleQuotes(self):
-        filename = "accept.png"
-        text = "бла-бла-бла \n[[Attach:'{filename}']] бла-бла-бла\nбла-бла-бла".format(
-            filename=filename
-        )
-        attach_path = "{}/{}".format(PAGE_ATTACH_DIR, filename)
-        expected = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="{attach_path}">{filename}</a> бла-бла-бла\nбла-бла-бла'.format(
-            attach_path=attach_path, filename=filename
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
+def test_ad_hoc3(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | ''''^{comment}^'''']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><sup>{comment}</sup></b></a> бла-бла-бла\nбла-бла-бла'
 
-    def testLinkAttachImageArrow(self):
-        filename = "accept.png"
-        text = "бла-бла-бла \n[[Attach:{filename} -> Attach:{filename}]] бла-бла-бла\nбла-бла-бла".format(
-            filename=filename
-        )
-        attach_path = "{}/{}".format(PAGE_ATTACH_DIR, filename)
-        expected_regex = 'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'.format(
-            attach_path=attach_path
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
 
-    def testLinkAttachImageArrowNotExists(self):
-        filename = "invalid.png"
-        text = "бла-бла-бла \n[[Attach:{filename} -> Attach:{filename}]] бла-бла-бла\nбла-бла-бла".format(
-            filename=filename
-        )
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'.format(
-            filename=filename
-        )
+def test_ad_hoc4(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[ ''''^{comment}^'''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><sup>{comment}</sup></b></a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertIn(expected, result)
+    assert parser.toHtml(text) == result
 
-    def testLinkAttachImageArrowSingleQuotes(self):
-        filename = "accept.png"
-        text = "бла-бла-бла \n[[Attach:'{filename}' -> Attach:'{filename}']] бла-бла-бла\nбла-бла-бла".format(
-            filename=filename
-        )
-        attach_path = "{}/{}".format(PAGE_ATTACH_DIR, filename)
-        expected_regex = 'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'.format(
-            attach_path=attach_path
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
+def test_ad_hoc5(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | '''_{comment}_''']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><i><sub>{comment}</sub></i></a> бла-бла-бла\nбла-бла-бла'
 
-    def testLinkAttachImageArrowDoubleQuotes(self):
-        filename = "accept.png"
-        text = 'бла-бла-бла \n[[Attach:"{filename}" -> Attach:"{filename}"]] бла-бла-бла\nбла-бла-бла'.format(
-            filename=filename
-        )
-        attach_path = "{}/{}".format(PAGE_ATTACH_DIR, filename)
-        expected_regex = 'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'.format(
-            attach_path=attach_path
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
 
-    def testLinkAttachImagePipe(self):
-        filename = "accept.png"
-        text = "бла-бла-бла \n[[Attach:{filename} | Attach:{filename}]] бла-бла-бла\nбла-бла-бла".format(
-            filename=filename
-        )
-        attach_path = "{}/{}".format(PAGE_ATTACH_DIR, filename)
-        expected_regex = 'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'.format(
-            attach_path=attach_path
-        )
+def test_ad_hoc6(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[ '''_{comment}_''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><i><sub>{comment}</sub></i></a> бла-бла-бла\nбла-бла-бла'
 
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
+    assert parser.toHtml(text) == result
 
-    def testLinkAttachImagePipeNotExists(self):
-        filename = "invalid.png"
-        text = "бла-бла-бла \n[[Attach:{filename} | Attach:{filename}]] бла-бла-бла\nбла-бла-бла".format(
-            filename=filename
-        )
-        expected = '<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'.format(
-            filename=filename
-        )
 
-        result = self.parser.toHtml(text)
-        self.assertIn(expected, result)
+def test_ad_hoc7(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | '''^{comment}^''']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><i><sup>{comment}</sup></i></a> бла-бла-бла\nбла-бла-бла'
 
-    def testLinkAttachImagePipeSingleQuotes(self):
-        filename = "accept.png"
-        text = "бла-бла-бла \n[[Attach:'{filename}' | Attach:'{filename}']] бла-бла-бла\nбла-бла-бла".format(
-            filename=filename
-        )
-        attach_path = "{}/{}".format(PAGE_ATTACH_DIR, filename)
-        expected_regex = 'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'.format(
-            attach_path=attach_path
-        )
+    assert parser.toHtml(text) == result
 
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
 
-    def testLinkAttachImagePipeDoubleQuotes(self):
-        filename = "accept.png"
-        text = 'бла-бла-бла \n[[Attach:"{filename}" | Attach:"{filename}"]] бла-бла-бла\nбла-бла-бла'.format(
-            filename=filename
-        )
-        attach_path = "{}/{}".format(PAGE_ATTACH_DIR, filename)
-        expected_regex = 'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'.format(
-            attach_path=attach_path
-        )
+def test_ad_hoc8(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[ '''^{comment}^''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><i><sup>{comment}</sup></i></a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_ad_hoc9(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | ''''{comment}'''']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_ad_hoc10(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[ ''''{comment}'''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_ad_hoc11(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[{url2} | ''''{comment}'''']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_ad_hoc12(parser: Parser, url2: str) -> None:
+    comment = "Ссылко"
+    text = f"бла-бла-бла \n[[ ''''{comment}'''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_comment_file_attach_arrow(parser: Parser, url2: str) -> None:
+    comment = "Attach:filename.tmp"
+    text = f"бла-бла-бла \n[[{comment} -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_comment_file_attach_arrow_single_quotes(parser: Parser, url2: str) -> None:
+    comment = "Attach:'filename.tmp'"
+    text = f"бла-бла-бла \n[[{comment} -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_comment_file_attach_arrow_double_quotes(parser: Parser, url2: str) -> None:
+    comment = 'Attach:"filename.tmp"'
+    text = f"бла-бла-бла \n[[{comment} -> {url2}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_comment_file_attach_pipe(parser: Parser, url2: str) -> None:
+    comment = "Attach:filename.tmp"
+    text = f"бла-бла-бла \n[[{url2} | {comment}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_comment_file_attach_pipe_single_quotes(parser: Parser, url2: str) -> None:
+    comment = "Attach:'filename.tmp'"
+    text = f"бла-бла-бла \n[[{url2} | {comment}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_comment_file_attach_pipe_double_quotes(parser: Parser, url2: str) -> None:
+    comment = '"Attach:"filename.tmp"'
+    text = f"бла-бла-бла \n[[{url2} | {comment}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_many_arrows(parser: Parser) -> None:
+    text = "бла-бла-бла \n[[Бла-бла-бла -> Бла-бла-бла -> http://jenyay.net]] бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<a class="ow-wiki" href="http://jenyay.net">Бла-бла-бла -&gt; Бла-бла-бла</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_many_pipes1(parser: Parser) -> None:
+    text = "бла-бла-бла \n[[http://jenyay.net | Бла-бла-бла | Бла-бла-бла]] бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<a class="ow-wiki" href="http://jenyay.net">Бла-бла-бла | Бла-бла-бла</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_many_pipes2(parser: Parser) -> None:
+    text = "бла-бла-бла \n[[http://jenyay.net/|blablabla | Бла-бла-бла]] бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<a class="ow-wiki" href="http://jenyay.net/|blablabla">Бла-бла-бла</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+def test_many_pipes3(parser: Parser) -> None:
+    text = "бла-бла-бла \n[[http://jenyay.net/|blablabla|Бла-бла-бла]] бла-бла-бла\nбла-бла-бла"
+    result = 'бла-бла-бла \n<a class="ow-wiki" href="http://jenyay.net/|blablabla">Бла-бла-бла</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == result
+
+
+@pytest.mark.parametrize(
+    "text,result",
+    [
+        (
+            "[[mailto:example@example.com | example@example.com]]",
+            '<a class="ow-wiki" href="mailto:example@example.com">example@example.com</a>',
+        ),
+        (
+            "[[example@example.com -> mailto:example@example.com]]",
+            '<a class="ow-wiki" href="mailto:example@example.com">example@example.com</a>',
+        ),
+        (
+            "[[mailto:example@example.com]]",
+            '<a class="ow-wiki" href="mailto:example@example.com">mailto:example@example.com</a>',
+        ),
+    ],
+)
+def test_mailto(parser: Parser, text: str, result: str) -> None:
+    assert parser.toHtml(text) == result
+
+
+def test_link_attach_simple(parser: Parser) -> None:
+    filename = "filename.tmp"
+    text = f"[[Attach:{filename}]]"
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{filename}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_simple_not_exists(parser: Parser) -> None:
+    filename = "filename_invalid.tmp"
+    text = f"[[Attach:{filename}]]"
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_simple_double_quotes(parser: Parser) -> None:
+    filename = "filename.tmp"
+    text = f'[[Attach:"{filename}"]]'
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{filename}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_simple_double_quotes_not_exists(parser: Parser) -> None:
+    filename = "filename_invalid.tmp"
+    text = f'[[Attach:"{filename}"]]'
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_simple_single_quotes(parser: Parser) -> None:
+    filename = "filename.tmp"
+    text = f"[[Attach:'{filename}']]"
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{filename}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_simple_single_quotes_not_exists(parser: Parser) -> None:
+    filename = "filename_invalid.tmp"
+    text = f"[[Attach:'{filename}']]"
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_arrow(parser: Parser) -> None:
+    filename = "filename.tmp"
+    comment = "bla bla bla"
+    text = f"[[{comment} -> Attach:{filename}]]"
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_arrow_not_exists(parser: Parser) -> None:
+    filename = "filename_invalid.tmp"
+    comment = "bla bla bla"
+    text = f"[[{comment} -> Attach:{filename}]]"
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_arrow_double_qoutes(parser: Parser) -> None:
+    filename = "filename.tmp"
+    comment = "bla bla bla"
+    text = f'[[{comment} -> Attach:"{filename}"]]'
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_arrow_double_qoutes_not_exists(parser: Parser) -> None:
+    filename = "filename_invalid.tmp"
+    comment = "bla bla bla"
+    text = f'[[{comment} -> Attach:"{filename}"]]'
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_arrow_single_qoutes(parser: Parser) -> None:
+    filename = "filename.tmp"
+    comment = "bla bla bla"
+    text = f"[[{comment} -> Attach:'{filename}']]"
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_arrow_single_qoutes_not_exists(parser: Parser) -> None:
+    filename = "filename_invalid.tmp"
+    comment = "bla bla bla"
+    text = f"[[{comment} -> Attach:'{filename}']]"
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_with_spaces_comment_arrow_single_qoutes(parser: Parser) -> None:
+    filename = "файл с пробелами.tmp"
+    comment = "bla bla bla"
+    text = f"[[{comment} -> Attach:'{filename}']]"
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_with_spaces_comment_arrow_double_qoutes(parser: Parser) -> None:
+    filename = "файл с пробелами.tmp"
+    comment = "bla bla bla"
+    text = f'[[{comment} -> Attach:"{filename}"]]'
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_pipe(parser: Parser) -> None:
+    filename = "filename.tmp"
+    comment = "bla bla bla"
+    text = f"[[Attach:{filename} | {comment}]]"
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_pipe_not_exists(parser: Parser) -> None:
+    filename = "filename_invalid.tmp"
+    comment = "bla bla bla"
+    text = f"[[Attach:{filename} | {comment}]]"
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_pipe_double_quotes(parser: Parser) -> None:
+    filename = "filename.tmp"
+    comment = "bla bla bla"
+    text = f'[[Attach:"{filename}" | {comment}]]'
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_pipe_double_quotes_not_exists(parser: Parser) -> None:
+    filename = "filename_invalid.tmp"
+    comment = "bla bla bla"
+    text = f'[[Attach:"{filename}" | {comment}]]'
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_pipe_single_quotes(parser: Parser) -> None:
+    filename = "filename.tmp"
+    comment = "bla bla bla"
+    text = f"[[Attach:'{filename}' | {comment}]]"
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_comment_pipe_single_quotes_not_exists(parser: Parser) -> None:
+    filename = "filename_invalid.tmp"
+    comment = "bla bla bla"
+    text = f"[[Attach:'{filename}' | {comment}]]"
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{comment}</span>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_with_spaces_comment_pipe_single_quotes(parser: Parser) -> None:
+    filename = "файл с пробелами.tmp"
+    comment = "bla bla bla"
+    text = f"[[Attach:'{filename}' | {comment}]]"
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_with_spaces_comment_pipe_double_quotes(parser: Parser) -> None:
+    filename = "файл с пробелами.tmp"
+    comment = "bla bla bla"
+    text = f'[[Attach:"{filename}" | {comment}]]'
+    expected = f'<a class="ow-wiki ow-link-attach ow-attach-file" href="{PAGE_ATTACH_DIR}/{filename}">{comment}</a>'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_image_simple(parser: Parser) -> None:
+    filename = "accept.png"
+    text = f"бла-бла-бла \n[[Attach:{filename}]] бла-бла-бла\nбла-бла-бла"
+    attach_path = f"{PAGE_ATTACH_DIR}/{filename}"
+    expected = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="{attach_path}">{filename}</a> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_image_simple_not_exists(parser: Parser) -> None:
+    filename = "invalid.png"
+    text = f"бла-бла-бла \n[[Attach:{filename}]] бла-бла-бла\nбла-бла-бла"
+    expected = f'бла-бла-бла \n<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_image_simple_doublle_quotes(parser: Parser) -> None:
+    filename = "accept.png"
+    text = f'бла-бла-бла \n[[Attach:"{filename}"]] бла-бла-бла\nбла-бла-бла'
+    attach_path = f"{PAGE_ATTACH_DIR}/{filename}"
+    expected = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="{attach_path}">{filename}</a> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_image_simple_single_quotes(parser: Parser) -> None:
+    filename = "accept.png"
+    text = f"бла-бла-бла \n[[Attach:'{filename}']] бла-бла-бла\nбла-бла-бла"
+    attach_path = f"{PAGE_ATTACH_DIR}/{filename}"
+    expected = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="{attach_path}">{filename}</a> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_link_attach_image_arrow(parser: Parser) -> None:
+    filename = "accept.png"
+    text = f"бла-бла-бла \n[[Attach:{filename} -> Attach:{filename}]] бла-бла-бла\nбла-бла-бла"
+    attach_path = f"{PAGE_ATTACH_DIR}/{filename}"
+    expected_regex = f'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_link_attach_image_arrow_not_exists(parser: Parser) -> None:
+    filename = "invalid.png"
+    text = f"бла-бла-бла \n[[Attach:{filename} -> Attach:{filename}]] бла-бла-бла\nбла-бла-бла"
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'
+
+    result = parser.toHtml(text)
+    assert expected in result
+
+
+def test_link_attach_image_arrow_single_quotes(parser: Parser) -> None:
+    filename = "accept.png"
+    text = f"бла-бла-бла \n[[Attach:'{filename}' -> Attach:'{filename}']] бла-бла-бла\nбла-бла-бла"
+    attach_path = f"{PAGE_ATTACH_DIR}/{filename}"
+    expected_regex = f'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_link_attach_image_arrow_double_quotes(parser: Parser) -> None:
+    filename = "accept.png"
+    text = f'бла-бла-бла \n[[Attach:"{filename}" -> Attach:"{filename}"]] бла-бла-бла\nбла-бла-бла'
+    attach_path = f"{PAGE_ATTACH_DIR}/{filename}"
+    expected_regex = f'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_link_attach_image_pipe(parser: Parser) -> None:
+    filename = "accept.png"
+    text = f"бла-бла-бла \n[[Attach:{filename} | Attach:{filename}]] бла-бла-бла\nбла-бла-бла"
+    attach_path = f"{PAGE_ATTACH_DIR}/{filename}"
+    expected_regex = f'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_link_attach_image_pipe_not_exists(parser: Parser) -> None:
+    filename = "invalid.png"
+    text = f"бла-бла-бла \n[[Attach:{filename} | Attach:{filename}]] бла-бла-бла\nбла-бла-бла"
+    expected = f'<span class="ow-wiki ow-link-attach ow-attach-error">{filename}</span>'
+
+    result = parser.toHtml(text)
+    assert expected in result
+
+
+def test_link_attach_image_pipe_single_quotes(parser: Parser) -> None:
+    filename = "accept.png"
+    text = f"бла-бла-бла \n[[Attach:'{filename}' | Attach:'{filename}']] бла-бла-бла\nбла-бла-бла"
+    attach_path = f"{PAGE_ATTACH_DIR}/{filename}"
+    expected_regex = f'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_link_attach_image_pipe_double_quotes(parser: Parser) -> None:
+    filename = "accept.png"
+    text = f'бла-бла-бла \n[[Attach:"{filename}" | Attach:"{filename}"]] бла-бла-бла\nбла-бла-бла'
+    attach_path = f"{PAGE_ATTACH_DIR}/{filename}"
+    expected_regex = f'бла-бла-бла \n<a class="ow-wiki" href="{attach_path}"><img class="ow-image" src="{attach_path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_page_protocol_link(page: WikiPage, parser: Parser) -> None:
+    uid = page.getUid()
+    text = f"бла-бла-бла [[page://{uid}]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{uid}">{page.display_title}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_link_quotes(page: WikiPage, parser: Parser) -> None:
+    uid = "пример-страницы"
+    page.setUid(uid)
+    text = f"бла-бла-бла [[page://{uid}]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}">{page.display_title}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_link_anchor(page: WikiPage, parser: Parser) -> None:
+    uid = page.getUid()
+    text = f"бла-бла-бла [[page://{uid}/#anchor]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{uid}/#anchor">{page.display_title}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_link_with_anchor_quoted(page: WikiPage, parser: Parser) -> None:
+    uid = "пример-страницы"
+    page.setUid(uid)
+    text = f"бла-бла-бла [[page://{uid}/#anchor]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}/#anchor">{page.display_title}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_link_invalid_uid(parser: Parser) -> None:
+    uid = "invalid_uid"
+    text = f"бла-бла-бла [[page://{uid}]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page ow-link-page-error" href="page://{uid}">page://{uid}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_link_invalid_uid_quotes(parser: Parser) -> None:
+    uid = "неправильный-uid"
+    text = f"бла-бла-бла [[page://{uid}]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page ow-link-page-error" href="page://{quote(uid)}">page://{uid}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_link_quotes_arrow_comment(
+    page: WikiPage, parser: Parser
+) -> None:
+    comment = "Комментарий к ссылке"
+    uid = "пример-страницы"
+    page.setUid(uid)
+    text = f"бла-бла-бла [[{comment} -> page://{uid}]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}">{comment}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_invalid_link_quotes_arrow_comment(parser: Parser) -> None:
+    comment = "Комментарий к ссылке"
+    uid = "неправильный-uid"
+    text = f"бла-бла-бла [[{comment} -> page://{uid}]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page ow-link-page-error" href="page://{quote(uid)}">{comment}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_link_with_anchor_quotes_arrow_comment(
+    page: WikiPage, parser: Parser
+) -> None:
+    comment = "Комментарий к ссылке"
+    uid = "пример-страницы"
+    page.setUid(uid)
+    text = f"бла-бла-бла [[{comment} -> page://{uid}/#anchor]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}/#anchor">{comment}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_link_quotes_pipe_comment(page: WikiPage, parser: Parser) -> None:
+    comment = "Комментарий к ссылке"
+    uid = "пример-страницы"
+    page.setUid(uid)
+    text = f"бла-бла-бла [[page://{uid} | {comment}]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}">{comment}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_invalid_link_quotes_pipe_comment(parser: Parser) -> None:
+    comment = "Комментарий к ссылке"
+    uid = "неправильный-uid"
+    text = f"бла-бла-бла [[page://{uid} | {comment}]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page ow-link-page-error" href="page://{quote(uid)}">{comment}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_page_protocol_link_with_anchor_quotes_pipe_comment(
+    page: WikiPage, parser: Parser
+) -> None:
+    comment = "Комментарий к ссылке"
+    uid = "пример-страницы"
+    page.setUid(uid)
+    text = f"бла-бла-бла [[page://{uid}/#anchor | {comment}]] бла-бла-бла"
+    expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}/#anchor">{comment}</a> бла-бла-бла'
+
+    result = parser.toHtml(text)
+    assert result == expected
+
+
+def test_non_latin_url(parser: Parser) -> None:
+    url = "https://пример.рф"
+    text = f"бла-бла-бла \n[[{url}]] бла-бла-бла\nбла-бла-бла"
+    expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{url}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert parser.toHtml(text) == expected
+
+
+def test_non_latin_url_arrow_spaces(parser: Parser) -> None:
+    url = "https://пример.рф"
+    comment = "Комментарий"
+    text = f"бла-бла-бла \n[[{comment} -> {url}]] бла-бла-бла\nбла-бла-бла"
+    expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+    assert parser.toHtml(text) == expected
+
+
+def test_non_latin_url_arrow_no_spaces(parser: Parser) -> None:
+    url = "https://пример.рф"
+    comment = "Комментарий"
+    text = f"бла-бла-бла \n[[{comment}->{url}]] бла-бла-бла\nбла-бла-бла"
+    expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+    assert parser.toHtml(text) == expected
+
+
+def test_non_latin_url_pipe_spaces(parser: Parser) -> None:
+    url = "https://пример.рф"
+    comment = "Комментарий"
+    text = f"бла-бла-бла \n[[{url} | {comment}]] бла-бла-бла\nбла-бла-бла"
+    expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+    assert parser.toHtml(text) == expected
+
 
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def testPageProtocolLink(self):
-        uid = self.testPage.getUid()
-        text = f"бла-бла-бла [[page://{uid}]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{uid}">{self.testPage.display_title}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolLinkQuotes(self):
-        uid = "пример-страницы"
-        self.testPage.setUid(uid)
-        text = f"бла-бла-бла [[page://{uid}]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}">{self.testPage.display_title}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolLinkAnchor(self):
-        uid = self.testPage.getUid()
-        text = f"бла-бла-бла [[page://{uid}/#anchor]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{uid}/#anchor">{self.testPage.display_title}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolLinkWithAnchorQuoted(self):
-        uid = "пример-страницы"
-        self.testPage.setUid(uid)
-        text = f"бла-бла-бла [[page://{uid}/#anchor]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}/#anchor">{self.testPage.display_title}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolLinkInvalidUid(self):
-        uid = "invalid_uid"
-        text = f"бла-бла-бла [[page://{uid}]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page ow-link-page-error" href="page://{uid}">page://{uid}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolLinkInvalidUidQuotes(self):
-        uid = "неправильный-uid"
-        text = f"бла-бла-бла [[page://{uid}]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page ow-link-page-error" href="page://{quote(uid)}">page://{uid}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolLinkQuotesArrowComment(self):
-        comment = "Комментарий к ссылке"
-        uid = "пример-страницы"
-        self.testPage.setUid(uid)
-        text = f"бла-бла-бла [[{comment} -> page://{uid}]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}">{comment}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolInvalidLinkQuotesArrowComment(self):
-        comment = "Комментарий к ссылке"
-        uid = "неправильный-uid"
-        text = f"бла-бла-бла [[{comment} -> page://{uid}]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page ow-link-page-error" href="page://{quote(uid)}">{comment}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolLinkWithAnchorQuotesArrowComment(self):
-        comment = "Комментарий к ссылке"
-        uid = "пример-страницы"
-        self.testPage.setUid(uid)
-        text = f"бла-бла-бла [[{comment} -> page://{uid}/#anchor]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}/#anchor">{comment}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolLinkQuotesPipeComment(self):
-        comment = "Комментарий к ссылке"
-        uid = "пример-страницы"
-        self.testPage.setUid(uid)
-        text = f"бла-бла-бла [[page://{uid} | {comment}]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}">{comment}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolInvalidLinkQuotesPipeComment(self):
-        comment = "Комментарий к ссылке"
-        uid = "неправильный-uid"
-        text = f"бла-бла-бла [[page://{uid} | {comment}]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page ow-link-page-error" href="page://{quote(uid)}">{comment}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testPageProtocolLinkWithAnchorQuotesPipeComment(self):
-        comment = "Комментарий к ссылке"
-        uid = "пример-страницы"
-        self.testPage.setUid(uid)
-        text = f"бла-бла-бла [[page://{uid}/#anchor | {comment}]] бла-бла-бла"
-        expected = f'бла-бла-бла <a class="ow-wiki ow-link-page" href="page://{quote(uid)}/#anchor">{comment}</a> бла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertEqual(result, expected)
-
-    def testNonLatinURL(self):
-        url = "https://пример.рф"
-        text = f"бла-бла-бла \n[[{url}]] бла-бла-бла\nбла-бла-бла"
-        expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{url}</a> бла-бла-бла\nбла-бла-бла'
-
-        self.assertEqual(self.parser.toHtml(text), expected)
-
-    def testNonLatinURLArrowSpaces(self):
-        url = "https://пример.рф"
-        comment = "Комментарий"
-        text = f"бла-бла-бла \n[[{comment} -> {url}]] бла-бла-бла\nбла-бла-бла"
-        expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{comment}</a> бла-бла-бла\nбла-бла-бла'
-        self.assertEqual(self.parser.toHtml(text), expected)
-
-    def testNonLatinURLArrowNoSpaces(self):
-        url = "https://пример.рф"
-        comment = "Комментарий"
-        text = f"бла-бла-бла \n[[{comment}->{url}]] бла-бла-бла\nбла-бла-бла"
-        expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{comment}</a> бла-бла-бла\nбла-бла-бла'
-        self.assertEqual(self.parser.toHtml(text), expected)
-
-    def testNonLatinURLPipeSpaces(self):
-        url = "https://пример.рф"
-        comment = "Комментарий"
-        text = f"бла-бла-бла \n[[{url} | {comment}]] бла-бла-бла\nбла-бла-бла"
-        expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{comment}</a> бла-бла-бла\nбла-бла-бла'
-        self.assertEqual(self.parser.toHtml(text), expected)
-
-    def testNonLatinURLPipeNoSpaces(self):
-        url = "https://пример.рф"
-        comment = "Комментарий"
-        text = f"бла-бла-бла \n[[{url}|{comment}]] бла-бла-бла\nбла-бла-бла"
-        expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{comment}</a> бла-бла-бла\nбла-бла-бла'
-        self.assertEqual(self.parser.toHtml(text), expected)
+def test_non_latin_url_pipe_no_spaces(parser: Parser) -> None:
+    url = "https://пример.рф"
+    comment = "Комментарий"
+    text = f"бла-бла-бла \n[[{url}|{comment}]] бла-бла-бла\nбла-бла-бла"
+    expected = f'бла-бла-бла \n<a class="ow-wiki" href="{url}">{comment}</a> бла-бла-бла\nбла-бла-бла'
+    assert parser.toHtml(text) == expected

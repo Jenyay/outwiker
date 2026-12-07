@@ -1,86 +1,47 @@
-# -*- coding: utf-8 -*-
+"""Tests for the multiline blocks parsing of the wiki parser."""
 
-import unittest
-from tempfile import mkdtemp
+import pytest
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.application import Application
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
 import outwiker.core.cssclasses as css
+from outwiker.pages.wiki.parser.wikiparser import Parser
 
 
-class ParserMultilineBlockTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self.encoding = "utf8"
-        self.filesPath = "testdata/samplefiles/"
+@pytest.mark.parametrize(
+    "text,result",
+    [
+        ("[{}]", ""),
+        ("Блаблабла [{Блок}] блабла", "Блаблабла Блок блабла"),
+        ("[{\\t}]", "\\t"),
+        (
+            "Блаблабла [{Цитата '''полужирный шрифт''' [[Ссылка -> http://jenyay.net]] }] блабла",
+            f'Блаблабла Цитата <b>полужирный шрифт</b> <a class="{css.CSS_WIKI}" href="http://jenyay.net">Ссылка</a>  блабла',
+        ),
+        (
+            "[{[[Ссылка -> http://jenyay.net]]}]",
+            f'<a class="{css.CSS_WIKI}" href="http://jenyay.net">Ссылка</a>',
+        ),
+        ("[{'''test'''}]", "<b>test</b>"),
+        ("[{Проверка[[<<]]Проверка}]", "Проверка<br/>Проверка"),
+    ],
+)
+def test_multiline_block(wiki_parser: Parser, text: str, result: str) -> None:
+    assert wiki_parser.toHtml(text) == result
 
-        self.__createWiki()
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self._application)
 
-    def tearDown(self):
-        removeDir(self.path)
-
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-
-        self.wikiroot = createNotesTree(self.path)
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
-
-    def testMultilineBlockEmpty(self):
-        text = "[{}]"
-        result = ""
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testMultilineBlockSimple_01(self):
-        text = "Блаблабла [{Блок}] блабла"
-        result = "Блаблабла Блок блабла"
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testMultilineBlockSimple_02(self):
-        text = "[{\\t}]"
-        result = "\\t"
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testMultilineBlockFormat_01(self):
-        text = "Блаблабла [{Цитата '''полужирный шрифт''' [[Ссылка -> http://jenyay.net]] }] блабла"
-        result = f'Блаблабла Цитата <b>полужирный шрифт</b> <a class="{css.CSS_WIKI}" href="http://jenyay.net">Ссылка</a>  блабла'
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testMultilineBlockFormat_02(self):
-        text = "[{[[Ссылка -> http://jenyay.net]]}]"
-        result = f'<a class="{css.CSS_WIKI}" href="http://jenyay.net">Ссылка</a>'
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testMultilineBlockFormat_03(self):
-        text = "[{'''test'''}]"
-        result = "<b>test</b>"
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testMultilineBlockMultiline1(self):
-        text = """Блаблабла [{это длинная
+def test_multiline_block_multiline_1(wiki_parser: Parser) -> None:
+    text = """Блаблабла [{это длинная
 мнотострочная
 цитата}] блабла"""
 
-        result = """Блаблабла это длинная
+    result = """Блаблабла это длинная
 мнотострочная
 цитата блабла"""
 
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert wiki_parser.toHtml(text) == result
 
-    def testMultilineBlockMultiline2(self):
-        text = """Блаблабла
+
+def test_multiline_block_multiline_2(wiki_parser: Parser) -> None:
+    text = """Блаблабла
 [{
 это длинная
 мнотострочная
@@ -88,7 +49,7 @@ class ParserMultilineBlockTest(unittest.TestCase):
 }]
 блабла"""
 
-        result = """Блаблабла
+    result = """Блаблабла
 
 это длинная
 мнотострочная
@@ -96,10 +57,4 @@ class ParserMultilineBlockTest(unittest.TestCase):
 
 блабла"""
 
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def testLineEnd_01(self):
-        text = "[{Проверка[[<<]]Проверка}]"
-        result = "Проверка<br/>Проверка"
-
-        self.assertEqual(self.parser.toHtml(text), result)
+    assert wiki_parser.toHtml(text) == result
