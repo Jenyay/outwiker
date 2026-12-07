@@ -15,18 +15,6 @@ STYLES_COUNT = 50
 
 
 @pytest.fixture
-def config(plugin_loader: PluginsLoader, application: Application):
-    """Source plugin configuration with an empty config section."""
-    plugin_config = plugin_loader["Source"].config
-
-    application.config.remove_section(plugin_config.section)
-
-    yield plugin_config
-
-    application.config.remove_section(plugin_config.section)
-
-
-@pytest.fixture
 def dialog(plugin_loader: PluginsLoader, application: Application, main_window):
     """Dialog for inserting the (:source:) command."""
     from source.insertdialog import InsertDialog

@@ -1,320 +1,243 @@
-# -*- coding: utf-8 -*-
+"""Tests for the dialog inserting the source code from attached files."""
 
-import os.path
-import unittest
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
 
-from outwiker.core.pluginsloader import PluginsLoader
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
+from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.tester import Tester
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
-
-
-class SourceAttachmentPluginTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """
-    Тесты интерфейса для плагина Source
-    """
-
-    def setUp(self):
-        self.__pluginname = "Source"
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.testPage = WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-
-        dirlist = ["plugins/source"]
-
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
-
-        self.config = self.loader[self.__pluginname].config
-        self.config.tabWidth.value = 4
-        self.config.defaultLanguage.remove_option()
-        self.application.config.remove_section(self.config.section)
-
-        from source.insertdialogcontroller import InsertDialogController
-        from source.insertdialog import InsertDialog
-
-        self.dialog = InsertDialog(self.application.mainWindow, self.application.theme)
-        self.controller = InsertDialogController(
-            self.testPage, self.dialog, self.config
-        )
-
-    def tearDown(self):
-        self.application.config.remove_section(self.config.section)
-        self.loader.clear()
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-
-    def testAttachment1(self):
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.assertEqual(self.dialog.attachmentComboBox.GetCount(), 0)
-
-    def testAttachment2(self):
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_cp1251.cs")]
-        )
-
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.assertEqual(self.dialog.attachmentComboBox.GetCount(), 3)
-        self.assertEqual(
-            self.dialog.attachmentComboBox.GetFilesListRelative(),
-            ["source_cp1251.cs", "source_utf8.py"],
-        )
-
-    def testAttachment3(self):
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_cp1251.cs")]
-        )
-
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.dialog.fileCheckBox.SetValue(True)
-        self.controller.updateFileChecked()
-
-        self.dialog.attachmentComboBox.SetValue("source_cp1251.cs")
-        self.dialog.encodingComboBox.SetSelection(0)
-
-        result = self.controller.getCommandStrings()
-
-        self.assertEqual(
-            result, ('(:source file="Attach:source_cp1251.cs":)', "(:sourceend:)")
-        )
-
-    def testAttachment4(self):
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_cp1251.cs")]
-        )
-
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.dialog.fileCheckBox.SetValue(True)
-        self.controller.updateFileChecked()
-
-        self.dialog.attachmentComboBox.SetValue("source_utf8.py")
-        self.dialog.encodingComboBox.SetSelection(0)
-
-        result = self.controller.getCommandStrings()
-
-        self.assertEqual(
-            result, ('(:source file="Attach:source_utf8.py":)', "(:sourceend:)")
-        )
-
-    def testAttachment5(self):
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_cp1251.cs")]
-        )
-
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.dialog.fileCheckBox.SetValue(True)
-        self.controller.updateFileChecked()
-
-        self.dialog.attachmentComboBox.SetValue("source_cp1251.cs")
-        self.dialog.encodingComboBox.SetSelection(2)
-
-        result = self.controller.getCommandStrings()
-
-        self.assertEqual(
-            result,
-            (
-                '(:source file="Attach:source_cp1251.cs" encoding="cp1251":)',
-                "(:sourceend:)",
-            ),
-        )
-
-    def testAttachment6(self):
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_cp1251.cs")]
-        )
-
-        self.config.languageList.value = ["cpp", "csharp", "haskell"]
-
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.dialog.fileCheckBox.SetValue(True)
-
-        # Т.к. при изменении состояния флажка события не возникают,
-        # Вручную обновим список языков
-        self.controller.loadLanguagesState()
-
-        self.dialog.attachmentComboBox.SetValue("source_cp1251.cs")
-        self.dialog.encodingComboBox.SetSelection(2)
-        self.dialog.languageComboBox.SetSelection(3)
-
-        result = self.controller.getCommandStrings()
-
-        self.assertEqual(
-            result,
-            (
-                '(:source file="Attach:source_cp1251.cs" encoding="cp1251" lang="haskell":)',
-                "(:sourceend:)",
-            ),
-        )
-
-    def testAttachment7(self):
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_cp1251.cs")]
-        )
-
-        self.config.languageList.value = ["cpp", "haskell", "csharp"]
-
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.dialog.fileCheckBox.SetValue(True)
-        self.dialog.attachmentComboBox.SetValue("source_cp1251.cs")
-        self.dialog.encodingComboBox.SetSelection(2)
-        self.dialog.languageComboBox.SetSelection(0)
-
-        result = self.controller.getCommandStrings()
-
-        self.assertEqual(
-            result,
-            (
-                '(:source file="Attach:source_cp1251.cs" encoding="cp1251":)',
-                "(:sourceend:)",
-            ),
-        )
-
-    def testAttachment8(self):
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_cp1251.cs")]
-        )
-
-        self.config.languageList.value = ["cpp", "csharp", "haskell"]
-
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.dialog.fileCheckBox.SetValue(True)
-
-        # Т.к. при изменении состояния флажка события не возникают,
-        # Вручную обновим список языков
-        self.controller.loadLanguagesState()
-
-        self.dialog.attachmentComboBox.SetValue("source_cp1251.cs")
-        self.dialog.encodingComboBox.SetSelection(0)
-        self.dialog.languageComboBox.SetSelection(1)
-
-        result = self.controller.getCommandStrings()
-
-        self.assertEqual(
-            result,
-            (
-                '(:source file="Attach:source_cp1251.cs" lang="csharp":)',
-                "(:sourceend:)",
-            ),
-        )
-
-    def testAttachment9(self):
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_cp1251.cs")]
-        )
-
-        self.config.languageList.value = ["cpp", "csharp", "haskell"]
-
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.dialog.fileCheckBox.SetValue(True)
-
-        # Т.к. при изменении состояния флажка события не возникают,
-        # Вручную обновим список языков
-        self.controller.loadLanguagesState()
-
-        self.dialog.attachmentComboBox.SetValue("source_cp1251.cs")
-        self.dialog.encodingComboBox.SetSelection(0)
-        self.dialog.languageComboBox.SetSelection(1)
-        self.dialog.tabWidthSpin.SetValue(10)
-
-        result = self.controller.getCommandStrings()
-
-        self.assertEqual(
-            result,
-            (
-                '(:source file="Attach:source_cp1251.cs" lang="csharp" tabwidth="10":)',
-                "(:sourceend:)",
-            ),
-        )
-
-    def testAttachment_subdir(self):
-        subdir = "subdir 1/subdir 2/"
-
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
-        attach = Attachment(self.testPage)
-        attach.createSubdir(subdir)
-
-        files_src = [
-            os.path.join(self.samplefilesPath, fname)
-            for fname in ["source_utf8.py", "source_cp1251.cs"]
-        ]
-
-        attach.attach(files_src, subdir=subdir)
-
-        Tester.dialogTester.appendOk()
-        self.controller.showDialog()
-
-        self.dialog.fileCheckBox.SetValue(True)
-        self.controller.updateFileChecked()
-
-        self.dialog.attachmentComboBox.SetValue(subdir + "source_cp1251.cs")
-        self.dialog.encodingComboBox.SetSelection(0)
-
-        result = self.controller.getCommandStrings()
-
-        self.assertEqual(
-            result,
-            (
-                '(:source file="Attach:subdir 1/subdir 2/source_cp1251.cs":)',
-                "(:sourceend:)",
-            ),
-        )
+
+
+@pytest.fixture
+def dialog(
+    plugin_loader: PluginsLoader, application: Application, main_window: MainWindow
+) -> Iterator[Any]:
+    """Dialog for inserting the (:source:) command."""
+    from source.insertdialog import InsertDialog
+
+    insert_dialog = InsertDialog(main_window, application.theme)
+
+    yield insert_dialog
+
+    insert_dialog.Destroy()
+
+
+@pytest.fixture
+def controller(config, dialog, single_wiki_page: WikiPage) -> Iterator[Any]:
+    """Controller of the dialog for inserting the (:source:) command."""
+    from source.insertdialogcontroller import InsertDialogController
+
+    Tester.dialogTester.clear()
+    dialog_controller = InsertDialogController(single_wiki_page, dialog, config)
+
+    yield dialog_controller
+
+    Tester.dialogTester.clear()
+
+
+@pytest.fixture
+def sources_path(samplefiles_path: Path) -> Path:
+    """Directory with the sample source files in different encodings."""
+    return samplefiles_path / "sources"
+
+
+@pytest.fixture
+def two_source_files(single_wiki_page: WikiPage, sources_path: Path) -> None:
+    """Two attached source files in different encodings."""
+    attach = Attachment(single_wiki_page)
+    attach.attach([sources_path / "source_utf8.py"])
+    attach.attach([sources_path / "source_cp1251.cs"])
+
+
+def test_attachment1(controller, dialog) -> None:
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    assert dialog.attachmentComboBox.GetCount() == 0
+
+
+def test_attachment2(controller, dialog, two_source_files) -> None:
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    assert dialog.attachmentComboBox.GetCount() == 3
+    assert dialog.attachmentComboBox.GetFilesListRelative() == [
+        "source_cp1251.cs",
+        "source_utf8.py",
+    ]
+
+
+def test_attachment3(controller, dialog, two_source_files) -> None:
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    dialog.fileCheckBox.SetValue(True)
+    controller.updateFileChecked()
+
+    dialog.attachmentComboBox.SetValue("source_cp1251.cs")
+    dialog.encodingComboBox.SetSelection(0)
+
+    result = controller.getCommandStrings()
+
+    assert result == ('(:source file="Attach:source_cp1251.cs":)', "(:sourceend:)")
+
+
+def test_attachment4(controller, dialog, two_source_files) -> None:
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    dialog.fileCheckBox.SetValue(True)
+    controller.updateFileChecked()
+
+    dialog.attachmentComboBox.SetValue("source_utf8.py")
+    dialog.encodingComboBox.SetSelection(0)
+
+    result = controller.getCommandStrings()
+
+    assert result == ('(:source file="Attach:source_utf8.py":)', "(:sourceend:)")
+
+
+def test_attachment5(controller, dialog, two_source_files) -> None:
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    dialog.fileCheckBox.SetValue(True)
+    controller.updateFileChecked()
+
+    dialog.attachmentComboBox.SetValue("source_cp1251.cs")
+    dialog.encodingComboBox.SetSelection(2)
+
+    result = controller.getCommandStrings()
+
+    assert result == (
+        '(:source file="Attach:source_cp1251.cs" encoding="cp1251":)',
+        "(:sourceend:)",
+    )
+
+
+def test_attachment6(config, controller, dialog, two_source_files) -> None:
+    config.languageList.value = ["cpp", "csharp", "haskell"]
+
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    dialog.fileCheckBox.SetValue(True)
+
+    # The checkbox change does not generate events,
+    # so refresh the language list manually
+    controller.loadLanguagesState()
+
+    dialog.attachmentComboBox.SetValue("source_cp1251.cs")
+    dialog.encodingComboBox.SetSelection(2)
+    dialog.languageComboBox.SetSelection(3)
+
+    result = controller.getCommandStrings()
+
+    assert result == (
+        '(:source file="Attach:source_cp1251.cs" encoding="cp1251" lang="haskell":)',
+        "(:sourceend:)",
+    )
+
+
+def test_attachment7(config, controller, dialog, two_source_files) -> None:
+    config.languageList.value = ["cpp", "haskell", "csharp"]
+
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    dialog.fileCheckBox.SetValue(True)
+    dialog.attachmentComboBox.SetValue("source_cp1251.cs")
+    dialog.encodingComboBox.SetSelection(2)
+    dialog.languageComboBox.SetSelection(0)
+
+    result = controller.getCommandStrings()
+
+    assert result == (
+        '(:source file="Attach:source_cp1251.cs" encoding="cp1251":)',
+        "(:sourceend:)",
+    )
+
+
+def test_attachment8(config, controller, dialog, two_source_files) -> None:
+    config.languageList.value = ["cpp", "csharp", "haskell"]
+
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    dialog.fileCheckBox.SetValue(True)
+
+    # The checkbox change does not generate events,
+    # so refresh the language list manually
+    controller.loadLanguagesState()
+
+    dialog.attachmentComboBox.SetValue("source_cp1251.cs")
+    dialog.encodingComboBox.SetSelection(0)
+    dialog.languageComboBox.SetSelection(1)
+
+    result = controller.getCommandStrings()
+
+    assert result == (
+        '(:source file="Attach:source_cp1251.cs" lang="csharp":)',
+        "(:sourceend:)",
+    )
+
+
+def test_attachment9(config, controller, dialog, two_source_files) -> None:
+    config.languageList.value = ["cpp", "csharp", "haskell"]
+
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    dialog.fileCheckBox.SetValue(True)
+
+    # The checkbox change does not generate events,
+    # so refresh the language list manually
+    controller.loadLanguagesState()
+
+    dialog.attachmentComboBox.SetValue("source_cp1251.cs")
+    dialog.encodingComboBox.SetSelection(0)
+    dialog.languageComboBox.SetSelection(1)
+    dialog.tabWidthSpin.SetValue(10)
+
+    result = controller.getCommandStrings()
+
+    assert result == (
+        '(:source file="Attach:source_cp1251.cs" lang="csharp" tabwidth="10":)',
+        "(:sourceend:)",
+    )
+
+
+def test_attachment_subdir(
+    controller, dialog, single_wiki_page: WikiPage, sources_path: Path
+) -> None:
+    subdir = "subdir 1/subdir 2/"
+    attach = Attachment(single_wiki_page)
+    attach.createSubdir(subdir)
+
+    files_src = [
+        sources_path / fname for fname in ("source_utf8.py", "source_cp1251.cs")
+    ]
+
+    attach.attach(files_src, subdir=subdir)
+
+    Tester.dialogTester.appendOk()
+    controller.showDialog()
+
+    dialog.fileCheckBox.SetValue(True)
+    controller.updateFileChecked()
+
+    dialog.attachmentComboBox.SetValue(subdir + "source_cp1251.cs")
+    dialog.encodingComboBox.SetSelection(0)
+
+    result = controller.getCommandStrings()
+
+    assert result == (
+        '(:source file="Attach:subdir 1/subdir 2/source_cp1251.cs":)',
+        "(:sourceend:)",
+    )

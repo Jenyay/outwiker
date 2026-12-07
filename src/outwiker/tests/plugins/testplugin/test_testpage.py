@@ -1,113 +1,138 @@
-# -*- coding: utf-8 -*-
+"""Tests for the TestPage plugin adding a new page type."""
 
-import unittest
+from collections.abc import Callable, Iterator
 
-from outwiker.api.core.tree import createNotesTree, loadNotesTree
-from outwiker.core.pluginsloader import PluginsLoader
+import pytest
+
+from outwiker.api.core.tree import (
+    WikiDocument,
+    createNotesTree,
+    loadNotesTree,
+)
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
 from outwiker.core.factoryselector import FactorySelector
+from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.unknownpagetype import UnknownPageTypeFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class TestPageTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """Тесты плагина TestPage"""
+@pytest.fixture(autouse=True)
+def close_wiki(application: Application, wikiroot: WikiDocument) -> Iterator[None]:
+    """
+    The wiki opened by a test is closed on teardown.
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+    The fixture depends on the wiki so that the pages are closed before the
+    temporary directory with the wiki is removed.
+    """
+    yield
 
-        self.dirlist = ["testdata/plugins/testpage"]
+    application.selectedPage = None
+    application.wikiroot = None
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(self.dirlist)
 
-    def tearDown(self):
-        self.application.wikiroot = None
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-        self.loader.clear()
+@pytest.fixture
+def testpage_plugin(
+    main_window: MainWindow, plugins_loader: Callable[..., PluginsLoader]
+) -> PluginsLoader:
+    """TestPage plugin loaded from the test data directory."""
+    return plugins_loader("testdata/plugins/testpage")
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
 
-    def testAddRemoveFactory(self):
-        plugin = self.loader["TestPage"]
+def test_plugin_load(testpage_plugin: PluginsLoader) -> None:
+    """The only plugin from the directory is loaded."""
+    assert len(testpage_plugin) == 1
 
-        path = "testdata/samplewiki"
-        wikiroot = loadNotesTree(path)
 
-        test_page = wikiroot["Типы страниц/TestPage"]
-        self.assertEqual(
-            test_page.getTypeString(), plugin.TestPageFactory().getPageTypeString()
-        )
+def test_add_remove_factory(testpage_plugin: PluginsLoader) -> None:
+    """The page factory is registered and unregistered together with the plugin."""
+    plugin = testpage_plugin["TestPage"]
 
-        self.assertEqual(
-            type(FactorySelector.getFactory(test_page.getTypeString())),
-            plugin.TestPageFactory,
-        )
+    path = "testdata/samplewiki"
+    wikiroot = loadNotesTree(path)
 
-        self.loader.clear()
-        self.assertEqual(
-            type(FactorySelector.getFactory(test_page.getTypeString())),
-            UnknownPageTypeFactory,
-        )
+    test_page = wikiroot["Типы страниц/TestPage"]
+    assert test_page.getTypeString() == plugin.TestPageFactory().getPageTypeString()
 
-        self.loader.load(self.dirlist)
+    assert (
+        type(FactorySelector.getFactory(test_page.getTypeString()))
+        is plugin.TestPageFactory
+    )
 
-        self.assertEqual(
-            type(FactorySelector.getFactory(test_page.getTypeString())),
-            plugin.TestPageFactory,
-        )
+    testpage_plugin.clear()
+    assert (
+        type(FactorySelector.getFactory(test_page.getTypeString()))
+        is UnknownPageTypeFactory
+    )
 
-    def testPageView(self):
-        plugin = self.loader["TestPage"]
+    testpage_plugin.load(["testdata/plugins/testpage"])
 
-        wikiroot = createNotesTree(self.wikiroot.path)
-        test_page = plugin.TestPageFactory().create(wikiroot, "Страница 1", [])
+    assert (
+        type(FactorySelector.getFactory(test_page.getTypeString()))
+        is plugin.TestPageFactory
+    )
 
-        self.application.wikiroot = wikiroot
-        self.application.selectedPage = test_page
 
-        pageview = self.application.mainWindow.pagePanel.pageView
-        self.assertEqual(type(pageview), plugin.TestPageView)
+def test_page_view(
+    testpage_plugin: PluginsLoader, application: Application, wikiroot: WikiDocument
+) -> None:
+    """The plugin page type uses its own page view."""
+    plugin = testpage_plugin["TestPage"]
 
-    def testLoadContent(self):
-        plugin = self.loader["TestPage"]
+    wikiroot = createNotesTree(wikiroot.path)
+    test_page = plugin.TestPageFactory().create(wikiroot, "Страница 1", [])
 
-        wikiroot = createNotesTree(self.wikiroot.path)
-        test_page = plugin.TestPageFactory().create(wikiroot, "Страница 1", [])
+    application.wikiroot = wikiroot
+    application.selectedPage = test_page
 
-        test_page.content = "Абырвалг"
+    pageview = application.mainWindow.pagePanel.pageView
 
-        self.application.wikiroot = wikiroot
-        self.application.selectedPage = test_page
+    assert type(pageview) is plugin.TestPageView
 
-        pageview = self.application.mainWindow.pagePanel.pageView
-        pageContent = pageview.text.GetValue()
 
-        self.assertEqual(pageContent, "Абырвалг")
+def test_load_content(
+    testpage_plugin: PluginsLoader, application: Application, wikiroot: WikiDocument
+) -> None:
+    """The page content is loaded into the page view."""
+    plugin = testpage_plugin["TestPage"]
 
-    def testChangeContent(self):
-        plugin = self.loader["TestPage"]
+    wikiroot = createNotesTree(wikiroot.path)
+    test_page = plugin.TestPageFactory().create(wikiroot, "Страница 1", [])
 
-        wikiroot = createNotesTree(self.wikiroot.path)
-        test_page = plugin.TestPageFactory().create(wikiroot, "Страница 1", [])
-        test_page.content = "Абырвалг"
+    test_page.content = "Абырвалг"
 
-        self.application.wikiroot = wikiroot
-        self.application.selectedPage = test_page
+    application.wikiroot = wikiroot
+    application.selectedPage = test_page
 
-        pageview = self.application.mainWindow.pagePanel.pageView
-        pageview.text.SetValue("Бла-бла-бла")
+    pageview = application.mainWindow.pagePanel.pageView
+    pageContent = pageview.text.GetValue()
 
-        self.application.selectedPage = None
-        self.application.wikiroot = None
+    assert pageContent == "Абырвалг"
 
-        wikiroot_other = loadNotesTree(self.wikiroot.path)
-        self.application.wikiroot = wikiroot_other
-        self.application.selectedPage = wikiroot_other["Страница 1"]
 
-        pageview = self.application.mainWindow.pagePanel.pageView
-        pageContent = pageview.text.GetValue()
+def test_change_content(
+    testpage_plugin: PluginsLoader, application: Application, wikiroot: WikiDocument
+) -> None:
+    """The page content changed in the page view is stored on the disk."""
+    plugin = testpage_plugin["TestPage"]
 
-        self.assertEqual(pageContent, "Бла-бла-бла")
+    wikiroot = createNotesTree(wikiroot.path)
+    test_page = plugin.TestPageFactory().create(wikiroot, "Страница 1", [])
+    test_page.content = "Абырвалг"
+
+    application.wikiroot = wikiroot
+    application.selectedPage = test_page
+
+    pageview = application.mainWindow.pagePanel.pageView
+    pageview.text.SetValue("Бла-бла-бла")
+
+    application.selectedPage = None
+    application.wikiroot = None
+
+    wikiroot_other = loadNotesTree(wikiroot.path)
+    application.wikiroot = wikiroot_other
+    application.selectedPage = wikiroot_other["Страница 1"]
+
+    pageview = application.mainWindow.pagePanel.pageView
+    pageContent = pageview.text.GetValue()
+
+    assert pageContent == "Бла-бла-бла"

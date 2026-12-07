@@ -1,18 +1,14 @@
-# -*- coding: utf-8 -*-
-
-import unittest
-
-from outwiker.tests.basetestcases import PluginLoadingMixin
+from outwiker.tests.plugins.basepluginloading import BasePluginLoadingTests
 
 
-class PluginNameLoadingTest(PluginLoadingMixin, unittest.TestCase):
-    def getPluginDir(self):
+class TestPluginNameLoading(BasePluginLoadingTests):
+    def get_plugin_dir(self):
         """
         Must return path to plugin
         """
         return "plugins/pluginname"
 
-    def getPluginName(self):
+    def get_plugin_name(self):
         """
         Must return plugin name
         """

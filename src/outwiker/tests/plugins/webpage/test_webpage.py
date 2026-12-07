@@ -1,140 +1,151 @@
-# -*- coding: utf-8 -*-
+"""Tests for the web page type of the WebPage plugin."""
 
-import os.path
-from tempfile import mkdtemp
-import unittest
+from collections.abc import Iterator
+from pathlib import Path
 
-from outwiker.api.core.tree import createNotesTree, loadNotesTree
-from outwiker.core.pluginsloader import PluginsLoader
+import pytest
+
+from outwiker.api.core.tree import WikiPage, createNotesTree, loadNotesTree
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.core.factoryselector import FactorySelector
+from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.gui.unknownpagetype import UnknownPageTypeFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
-from outwiker.tests.utils import removeDir
 
 
-class WebPageTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """WebPage plugin tests"""
+@pytest.fixture(scope="module")
+def ow_application(ow_application_factory) -> OutWikerApplication:
+    """Main window with the page tree, the plugin adds its GUI to it."""
+    return ow_application_factory(createTreePanel=True)
 
-    def setUp(self):
-        self.initApplication(createTreePanel=True)
 
-        self.dirlist = ["plugins/webpage"]
-        self.path = mkdtemp(
-            prefix="OutWiker_Абырвалг абырвалг_" + str(self.__class__.__name__)
-        )
+@pytest.fixture
+def webpage_loader(ow_application: OutWikerApplication) -> Iterator[PluginsLoader]:
+    """
+    Webpage plugin loaded for a single test.
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(self.dirlist)
+    Some tests unload the plugin, so the loader cannot be shared between the
+    tests of the module.
+    """
+    application = ow_application.application
+    assert application is not None
 
-    def tearDown(self):
-        self.application.selectedPage = None
-        self.application.wikiroot = None
-        self.loader.clear()
-        self.destroyApplication()
-        if os.path.exists(self.path):
-            removeDir(self.path)
+    loader = PluginsLoader(application)
+    loader.load(["plugins/webpage"])
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
+    yield loader
 
-    def testCreate(self):
-        from webpage.webnotepage import WebPageFactory
+    loader.clear()
 
-        factory = WebPageFactory()
-        wikiroot = createNotesTree(self.path)
-        test_page = factory.create(wikiroot, "Страница 1", [])
-        self.assertEqual(test_page.getTypeString(), factory.getPageTypeString())
 
-        self.assertEqual(
-            type(FactorySelector.getFactory(test_page.getTypeString())), WebPageFactory
-        )
+@pytest.fixture
+def web_page(
+    application: Application,
+    webpage_loader: PluginsLoader,
+    tmp_path: Path,
+) -> Iterator[WikiPage]:
+    """Wiki with a single page of the web page type created for the test."""
+    from webpage.webnotepage import WebPageFactory
 
-        self.loader.clear()
-        self.assertEqual(
-            type(FactorySelector.getFactory(test_page.getTypeString())),
-            UnknownPageTypeFactory,
-        )
+    wikiroot = createNotesTree(tmp_path)
+    test_page = WebPageFactory().create(wikiroot, "Страница 1", [])
 
-        self.loader.load(self.dirlist)
+    yield test_page
 
-        self.assertEqual(
-            type(FactorySelector.getFactory(test_page.getTypeString())), WebPageFactory
-        )
+    application.selectedPage = None
+    application.wikiroot = None
 
-    def testClear_01(self):
-        from webpage.webnotepage import WebPageFactory
 
-        wikiroot = createNotesTree(self.path)
-        self.application.wikiroot = wikiroot
+def test_plugin_load(webpage_loader: PluginsLoader) -> None:
+    assert len(webpage_loader) == 1
 
-        test_page = WebPageFactory().create(wikiroot, "Страница 1", [])
-        self.application.selectedPage = test_page
 
-        self.loader.clear()
+def test_create(web_page: WikiPage, webpage_loader: PluginsLoader) -> None:
+    from webpage.webnotepage import WebPageFactory
 
-    def testClear_02(self):
-        from webpage.webnotepage import WebPageFactory
+    factory = WebPageFactory()
 
-        wikiroot = createNotesTree(self.path)
-        self.application.wikiroot = wikiroot
+    assert web_page.getTypeString() == factory.getPageTypeString()
 
-        test_page = WebPageFactory().create(wikiroot, "Страница 1", [])
-        self.application.selectedPage = test_page
-        self.application.selectedPage = None
+    assert type(FactorySelector.getFactory(web_page.getTypeString())) is WebPageFactory
 
-        self.loader.clear()
+    webpage_loader.clear()
+    assert (
+        type(FactorySelector.getFactory(web_page.getTypeString()))
+        is UnknownPageTypeFactory
+    )
 
-    def testPageView(self):
-        from webpage.webnotepage import WebPageFactory
-        from webpage.gui.webpageview import WebPageView
+    webpage_loader.load(["plugins/webpage"])
 
-        wikiroot = createNotesTree(self.path)
-        test_page = WebPageFactory().create(wikiroot, "Страница 1", [])
+    assert type(FactorySelector.getFactory(web_page.getTypeString())) is WebPageFactory
 
-        self.application.wikiroot = wikiroot
-        self.application.selectedPage = test_page
 
-        pageview = self.application.mainWindow.pagePanel.pageView
-        self.assertEqual(type(pageview), WebPageView)
+def test_clear_01(
+    application: Application, web_page: WikiPage, webpage_loader: PluginsLoader
+) -> None:
+    application.wikiroot = web_page.root
+    application.selectedPage = web_page
 
-    def testLoadContent(self):
-        from webpage.webnotepage import WebPageFactory
+    webpage_loader.clear()
 
-        wikiroot = createNotesTree(self.path)
-        test_page = WebPageFactory().create(wikiroot, "Страница 1", [])
 
-        test_page.content = "Абырвалг"
+def test_clear_02(
+    application: Application, web_page: WikiPage, webpage_loader: PluginsLoader
+) -> None:
+    application.wikiroot = web_page.root
+    application.selectedPage = web_page
+    application.selectedPage = None
 
-        self.application.wikiroot = wikiroot
-        self.application.selectedPage = test_page
+    webpage_loader.clear()
 
-        pageview = self.application.mainWindow.pagePanel.pageView
-        pageContent = pageview.codeEditor.GetText()
 
-        self.assertEqual(pageContent, "Абырвалг")
+def test_page_view(
+    application: Application, main_window: MainWindow, web_page: WikiPage
+) -> None:
+    from webpage.gui.webpageview import WebPageView
 
-    def testChangeContent(self):
-        from webpage.webnotepage import WebPageFactory
+    application.wikiroot = web_page.root
+    application.selectedPage = web_page
 
-        wikiroot = createNotesTree(self.path)
-        test_page = WebPageFactory().create(wikiroot, "Страница 1", [])
-        test_page.content = "Абырвалг"
+    pageview = main_window.pagePanel.pageView
+    assert type(pageview) is WebPageView
 
-        self.application.wikiroot = wikiroot
-        self.application.selectedPage = test_page
 
-        pageview = self.application.mainWindow.pagePanel.pageView
-        pageview.codeEditor.SetText("Бла-бла-бла")
-        pageview.Save()
+def test_load_content(
+    application: Application, main_window: MainWindow, web_page: WikiPage
+) -> None:
+    web_page.content = "Абырвалг"
 
-        self.application.selectedPage = None
-        self.application.wikiroot = None
+    application.wikiroot = web_page.root
+    application.selectedPage = web_page
 
-        wikiroot_other = loadNotesTree(self.path)
-        self.application.wikiroot = wikiroot_other
-        self.application.selectedPage = wikiroot_other["Страница 1"]
+    pageview = main_window.pagePanel.pageView
+    page_content = pageview.codeEditor.GetText()
 
-        pageview = self.application.mainWindow.pagePanel.pageView
-        pageContent = pageview.codeEditor.GetText()
+    assert page_content == "Абырвалг"
 
-        self.assertEqual(pageContent, "Бла-бла-бла")
+
+def test_change_content(
+    application: Application, main_window: MainWindow, web_page: WikiPage
+) -> None:
+    web_page.content = "Абырвалг"
+
+    application.wikiroot = web_page.root
+    application.selectedPage = web_page
+
+    pageview = main_window.pagePanel.pageView
+    pageview.codeEditor.SetText("Бла-бла-бла")
+    pageview.Save()
+
+    application.selectedPage = None
+    application.wikiroot = None
+
+    wikiroot_other = loadNotesTree(web_page.root.path)
+    application.wikiroot = wikiroot_other
+    application.selectedPage = wikiroot_other["Страница 1"]
+
+    pageview = main_window.pagePanel.pageView
+    page_content = pageview.codeEditor.GetText()
+
+    assert page_content == "Бла-бла-бла"

@@ -1,106 +1,89 @@
-# -*- coding: utf-8 -*-
+"""Tests for the Lightbox plugin."""
 
-import unittest
 import os.path
-from tempfile import mkdtemp
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.pluginsloader import PluginsLoader
+import pytest
+
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
-from outwiker.pages.wiki.wikipage import WikiPageFactory
+from outwiker.core.pluginsloader import PluginsLoader
+from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
 
 
-class LightboxPluginTest(unittest.TestCase):
-    def setUp(self):
-        self.encoding = "utf8"
-        self._application = Application()
+@pytest.fixture
+def parser(
+    application: Application,
+    plugin_loader: PluginsLoader,
+    single_wiki_page: WikiPage,
+) -> Parser:
+    """Wiki parser with the commands added by the Lightbox plugin."""
+    return ParserFactory().make(single_wiki_page, application)
 
-        self.__createWiki()
 
-        dirlist = ["plugins/lightbox"]
+def test_plugin_load(plugin_loader: PluginsLoader):
+    assert len(plugin_loader) == 1
 
-        self.loader = PluginsLoader(self._application)
-        self.loader.load(dirlist)
 
-        self.factory = ParserFactory()
-        self.parser = self.factory.make(self.testPage, self._application)
+def test_content_parse_1(parser: Parser):
+    text = """Бла-бла-бла (:lightbox:) бла-бла-бла"""
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    validResult = """$("a[href$='.jpg']"""
 
-        self.wikiroot = createNotesTree(self.path)
+    result = parser.toHtml(text)
+    assert validResult in result
 
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        self.testPage = self.wikiroot["Страница 1"]
 
-    def tearDown(self):
-        removeDir(self.path)
-        self.loader.clear()
+def test_headers(parser: Parser):
+    text = """Бла-бла-бла (:lightbox:) бла-бла-бла"""
 
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
+    parser.toHtml(text)
 
-    def testContentParse1(self):
-        text = """Бла-бла-бла (:lightbox:) бла-бла-бла"""
+    assert (
+        '<script type="text/javascript" src="./__attach/__thumb/jquery-1.7.2.min.js"></script>'
+        in parser.head
+    )
 
-        validResult = """$("a[href$='.jpg']"""
+    assert (
+        '<link rel="stylesheet" href="./__attach/__thumb/jquery.fancybox.css" type="text/css" media="screen" />'
+        in parser.head
+    )
 
-        result = self.parser.toHtml(text)
-        self.assertTrue(validResult in result)
+    assert (
+        '<script type="text/javascript" src="./__attach/__thumb/jquery.fancybox.pack.js"></script>'
+        in parser.head
+    )
 
-    def testHeaders(self):
-        text = """Бла-бла-бла (:lightbox:) бла-бла-бла"""
 
-        self.parser.toHtml(text)
+def test_single_headers(parser: Parser):
+    """Check that the headers are added only once."""
+    text = """Бла-бла-бла (:lightbox:) бла-бла-бла (:lightbox:)"""
 
-        self.assertTrue(
-            '<script type="text/javascript" src="./__attach/__thumb/jquery-1.7.2.min.js"></script>'
-            in self.parser.head
-        )
+    parser.toHtml(text)
 
-        self.assertTrue(
-            '<link rel="stylesheet" href="./__attach/__thumb/jquery.fancybox.css" type="text/css" media="screen" />'
-            in self.parser.head
-        )
+    header = '<script type="text/javascript" src="./__attach/__thumb/jquery-1.7.2.min.js"></script>'
 
-        self.assertTrue(
-            '<script type="text/javascript" src="./__attach/__thumb/jquery.fancybox.pack.js"></script>'
-            in self.parser.head
-        )
+    posfirst = parser.head.find(header)
+    poslast = parser.head.rfind(header)
 
-    def testSingleHeaders(self):
-        """
-        Проверка, что заголовки добавляются только один раз
-        """
-        text = """Бла-бла-бла (:lightbox:) бла-бла-бла (:lightbox:)"""
+    assert posfirst == poslast
 
-        self.parser.toHtml(text)
 
-        header = '<script type="text/javascript" src="./__attach/__thumb/jquery-1.7.2.min.js"></script>'
+def test_files(parser: Parser, single_wiki_page: WikiPage):
+    text = """Бла-бла-бла (:lightbox:) бла-бла-бла"""
 
-        posfirst = self.parser.head.find(header)
-        poslast = self.parser.head.rfind(header)
+    parser.toHtml(text)
 
-        self.assertEqual(posfirst, poslast)
+    dirname = "__attach/__thumb"
+    files = [
+        "jquery.fancybox.css",
+        "blank.gif",
+        "fancybox_loading.gif",
+        "jquery-1.7.2.min.js",
+        "jquery.fancybox.pack.js",
+        "fancybox_sprite.png",
+    ]
 
-    def testFiles(self):
-        text = """Бла-бла-бла (:lightbox:) бла-бла-бла"""
-
-        self.parser.toHtml(text)
-
-        dirname = "__attach/__thumb"
-        files = [
-            "jquery.fancybox.css",
-            "blank.gif",
-            "fancybox_loading.gif",
-            "jquery-1.7.2.min.js",
-            "jquery.fancybox.pack.js",
-            "fancybox_sprite.png",
-        ]
-
-        for fname in files:
-            fullpath = os.path.join(self.testPage.path, dirname, fname)
-            self.assertTrue(os.path.exists(fullpath))
+    for fname in files:
+        fullpath = os.path.join(single_wiki_page.path, dirname, fname)
+        assert os.path.exists(fullpath)

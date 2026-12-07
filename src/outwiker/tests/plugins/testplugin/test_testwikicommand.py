@@ -1,56 +1,41 @@
-# -*- coding: utf-8 -*-
+"""Tests for the plugin adding the (:test:) command to the wiki parser."""
 
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Callable
+from typing import Any
 
-from outwiker.api.core.tree import createNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiDocument
+from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.pages.wiki.wikipage import WikiPageFactory
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class PluginWikiCommandTest(BaseOutWikerGUIMixin, unittest.TestCase):
-    """
-    Проверка плагина, добавляющего обработку команды TestCommand
-    """
+@pytest.fixture
+def parser(
+    application: Application,
+    wikiroot: WikiDocument,
+    plugins_loader: Callable[..., PluginsLoader],
+) -> Any:
+    """Parser with the (:test:) command of the plugin under test."""
+    plugins_loader("testdata/plugins/testwikicommand")
 
-    def setUp(self):
-        self.initApplication()
-        self.__createWiki()
+    WikiPageFactory().create(wikiroot, "Page 1", [])
+    return ParserFactory().make(wikiroot["Page 1"], application)
 
-        dirlist = ["testdata/plugins/testwikicommand"]
 
-        loader = PluginsLoader(self.application)
-        loader.load(dirlist)
-
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self.application)
-
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-
-        self.wikiroot = createNotesTree(self.path)
-
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
-
-    def tearDown(self):
-        self.destroyApplication()
-        removeDir(self.path)
-
-    def testCommandTest(self):
-        text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)
+def test_command_test(parser: Any) -> None:
+    """The (:test:) command passes its parameters and the content."""
+    text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)
 Текст внутри
 команды
 (:testend:)"""
 
-        result_right = """Command name: test
+    result_right = """Command name: test
 params: Параметр1 Параметр2=2 Параметр3=3
 content: Текст внутри
 команды"""
 
-        result = self.parser.toHtml(text)
-        self.assertEqual(result_right, result, result)
+    result = parser.toHtml(text)
+    assert result_right == result, result

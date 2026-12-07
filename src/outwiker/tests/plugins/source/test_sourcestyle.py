@@ -1,6 +1,6 @@
 """Tests for the highlighting styles of the (:source:) command."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -10,8 +10,6 @@ from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.core.style import Style
-from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
 
 
 @pytest.fixture
@@ -24,22 +22,6 @@ def config(plugin_loader: PluginsLoader, application: Application) -> Iterator[A
     yield plugin_config
 
     application.config.remove_section(plugin_config.section)
-
-
-@pytest.fixture
-def make_html(
-    application: Application,
-    plugin_loader: PluginsLoader,
-    single_wiki_page: WikiPage,
-) -> Callable[[str], str]:
-    """Function generating the page HTML for the given wiki notation."""
-
-    def _make_html(text: str) -> str:
-        single_wiki_page.content = text
-        generator = HtmlGenerator(single_wiki_page, application)
-        return generator.makeHtml(Style().getPageStyle(single_wiki_page))
-
-    return _make_html
 
 
 @pytest.fixture
@@ -104,7 +86,7 @@ def _assert_parent_bg_style(result: str) -> None:
     assert '<div class="highlight-vim-parentbg">' in result
 
 
-def test_default_style(make_html, python_source) -> None:
+def test_default_style(plugin_loader: PluginsLoader, make_html, python_source) -> None:
     result = make_html(
         f'(:source lang="python" tabwidth=4:){python_source}(:sourceend:)'
     )
@@ -113,7 +95,9 @@ def test_default_style(make_html, python_source) -> None:
     _assert_highlighted_python(result)
 
 
-def test_default_invalid_style(config, make_html, python_source) -> None:
+def test_default_invalid_style(
+    plugin_loader: PluginsLoader, config, make_html, python_source
+) -> None:
     config.defaultStyle.value = "invalid_blablabla"
 
     result = make_html(
@@ -124,7 +108,9 @@ def test_default_invalid_style(config, make_html, python_source) -> None:
     _assert_highlighted_python(result)
 
 
-def test_default_empty_style(config, make_html, python_source) -> None:
+def test_default_empty_style(
+    plugin_loader: PluginsLoader, config, make_html, python_source
+) -> None:
     config.defaultStyle.value = ""
 
     result = make_html(
@@ -135,7 +121,9 @@ def test_default_empty_style(config, make_html, python_source) -> None:
     _assert_highlighted_python(result)
 
 
-def test_default_style_vim(config, make_html, python_source) -> None:
+def test_default_style_vim(
+    plugin_loader: PluginsLoader, config, make_html, python_source
+) -> None:
     config.defaultStyle.value = "vim"
 
     result = make_html(
@@ -146,7 +134,7 @@ def test_default_style_vim(config, make_html, python_source) -> None:
     _assert_highlighted_python(result)
 
 
-def test_invalid_style(make_html, python_source) -> None:
+def test_invalid_style(plugin_loader: PluginsLoader, make_html, python_source) -> None:
     text = (
         f'(:source lang="python" tabwidth=4 style="invalid_bla-bla-bla":)'
         f"{python_source}(:sourceend:)"
@@ -158,7 +146,7 @@ def test_invalid_style(make_html, python_source) -> None:
     _assert_highlighted_python(result)
 
 
-def test_style_vim(make_html, python_source) -> None:
+def test_style_vim(plugin_loader: PluginsLoader, make_html, python_source) -> None:
     text = (
         f'(:source lang="python" tabwidth=4 style="vim":){python_source}(:sourceend:)'
     )
@@ -169,7 +157,7 @@ def test_style_vim(make_html, python_source) -> None:
     _assert_highlighted_python(result)
 
 
-def test_several_styles(make_html, python_source) -> None:
+def test_several_styles(plugin_loader: PluginsLoader, make_html, python_source) -> None:
     text = f"""(:source lang="python" tabwidth=4 style="vim":){python_source}(:sourceend:)
 
 (:source lang="python" tabwidth=4:){python_source}(:sourceend:)"""
@@ -183,7 +171,9 @@ def test_several_styles(make_html, python_source) -> None:
     assert '<div class="highlight-vim">' in result
 
 
-def test_default_style_file(make_html, python_source, source_file) -> None:
+def test_default_style_file(
+    plugin_loader: PluginsLoader, make_html, python_source, source_file
+) -> None:
     text = (
         f'(:source lang="python" tabwidth=4 file="{source_file}":)'
         f"{python_source}(:sourceend:)"
@@ -195,7 +185,7 @@ def test_default_style_file(make_html, python_source, source_file) -> None:
 
 
 def test_default_invalid_style_file(
-    config, make_html, python_source, source_file
+    plugin_loader: PluginsLoader, config, make_html, python_source, source_file
 ) -> None:
     config.defaultStyle.value = "invalid_blablabla"
 
@@ -210,7 +200,7 @@ def test_default_invalid_style_file(
 
 
 def test_default_empty_style_file(
-    config, make_html, python_source, source_file
+    plugin_loader: PluginsLoader, config, make_html, python_source, source_file
 ) -> None:
     config.defaultStyle.value = ""
 
@@ -224,7 +214,9 @@ def test_default_empty_style_file(
     _assert_default_style(result)
 
 
-def test_default_style_vim_file(config, make_html, python_source) -> None:
+def test_default_style_vim_file(
+    plugin_loader: PluginsLoader, config, make_html, python_source
+) -> None:
     config.defaultStyle.value = "vim"
 
     result = make_html(
@@ -234,7 +226,9 @@ def test_default_style_vim_file(config, make_html, python_source) -> None:
     _assert_vim_style(result)
 
 
-def test_parent_bg_1(config, make_html, python_source) -> None:
+def test_parent_bg_1(
+    plugin_loader: PluginsLoader, config, make_html, python_source
+) -> None:
     config.defaultStyle.value = "vim"
 
     result = make_html(
@@ -248,7 +242,9 @@ def test_parent_bg_1(config, make_html, python_source) -> None:
     assert ".highlight-vim {color: inherit; background-color: inherit }" not in result
 
 
-def test_parent_bg_2(config, make_html, python_source) -> None:
+def test_parent_bg_2(
+    plugin_loader: PluginsLoader, config, make_html, python_source
+) -> None:
     config.defaultStyle.value = "vim"
 
     result = make_html(
@@ -260,7 +256,9 @@ def test_parent_bg_2(config, make_html, python_source) -> None:
     assert '<div class="highlight-vim">' not in result
 
 
-def test_parent_bg_3(config, make_html, python_source) -> None:
+def test_parent_bg_3(
+    plugin_loader: PluginsLoader, config, make_html, python_source
+) -> None:
     config.defaultStyle.value = "vim"
 
     result = make_html(
@@ -272,7 +270,9 @@ def test_parent_bg_3(config, make_html, python_source) -> None:
     assert '<div class="highlight-vim">' not in result
 
 
-def test_parent_bg_4(config, make_html, python_source) -> None:
+def test_parent_bg_4(
+    plugin_loader: PluginsLoader, config, make_html, python_source
+) -> None:
     config.defaultStyle.value = "vim"
 
     text = f"""(:source lang="python" tabwidth=4:){python_source}(:sourceend:)

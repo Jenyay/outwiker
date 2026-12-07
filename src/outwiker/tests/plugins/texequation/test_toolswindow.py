@@ -1,107 +1,95 @@
-# -*- coding: utf-8 -*-
+"""Tests for the equation extraction of the TeXEquation tools window."""
 
-import unittest
+from typing import Any
+
+import pytest
 
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class TexEquationToolsWindowTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.testPage = WikiPageFactory().create(self.wikiroot, "Страница 1", [])
+@pytest.fixture(scope="module")
+def tools_window_controller_class(plugin_loader_gui: PluginsLoader) -> Any:
+    """Controller of the tools pane with the equation editor."""
+    from texequation.toolswindowcontroller import ToolsWindowController
 
-        self.filesPath = "testdata/samplefiles/"
-        dirlist = ["plugins/texequation"]
+    return ToolsWindowController
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
 
-        self.testPage = self.wikiroot["Страница 1"]
+def test_equation_extract_empty(tools_window_controller_class: Any) -> None:
+    text = ""
+    position = 0
 
-    def tearDown(self):
-        self.loader.clear()
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    equation, block_mode = tools_window_controller_class.extractEquation(text, position)
 
-    def test_equationExtract_empty(self):
-        from texequation.toolswindowcontroller import ToolsWindowController
+    assert equation == ""
+    assert not block_mode
 
-        text = ""
-        position = 0
 
-        equation, blockMode = ToolsWindowController.extractEquation(text, position)
-        self.assertEqual(equation, "")
-        self.assertFalse(blockMode)
+def test_equation_extract_miss_01(tools_window_controller_class: Any) -> None:
+    text = "{$a=b$}"
+    position = 0
 
-    def test_equationExtract_miss_01(self):
-        from texequation.toolswindowcontroller import ToolsWindowController
+    equation, block_mode = tools_window_controller_class.extractEquation(text, position)
 
-        text = "{$a=b$}"
-        position = 0
+    assert equation == ""
+    assert not block_mode
 
-        equation, blockMode = ToolsWindowController.extractEquation(text, position)
-        self.assertEqual(equation, "")
-        self.assertFalse(blockMode)
 
-    def test_equationExtract_inline_01(self):
-        from texequation.toolswindowcontroller import ToolsWindowController
+def test_equation_extract_inline_01(tools_window_controller_class: Any) -> None:
+    text = "{$a=b$}"
+    position = 2
 
-        text = "{$a=b$}"
-        position = 2
+    equation, block_mode = tools_window_controller_class.extractEquation(text, position)
 
-        equation, blockMode = ToolsWindowController.extractEquation(text, position)
-        self.assertEqual(equation, "a=b")
-        self.assertFalse(blockMode)
+    assert equation == "a=b"
+    assert not block_mode
 
-    def test_equationExtract_block_01(self):
-        from texequation.toolswindowcontroller import ToolsWindowController
 
-        text = "{$$a=b$$}"
-        position = 3
+def test_equation_extract_block_01(tools_window_controller_class: Any) -> None:
+    text = "{$$a=b$$}"
+    position = 3
 
-        equation, blockMode = ToolsWindowController.extractEquation(text, position)
-        self.assertEqual(equation, "a=b")
-        self.assertTrue(blockMode)
+    equation, block_mode = tools_window_controller_class.extractEquation(text, position)
 
-    def test_equationExtract_block_02(self):
-        from texequation.toolswindowcontroller import ToolsWindowController
+    assert equation == "a=b"
+    assert block_mode
 
-        text = "{$$a=b$$}"
-        position = 6
 
-        equation, blockMode = ToolsWindowController.extractEquation(text, position)
-        self.assertEqual(equation, "a=b")
-        self.assertTrue(blockMode)
+def test_equation_extract_block_02(tools_window_controller_class: Any) -> None:
+    text = "{$$a=b$$}"
+    position = 6
 
-    def test_equationExtract_block_03(self):
-        from texequation.toolswindowcontroller import ToolsWindowController
+    equation, block_mode = tools_window_controller_class.extractEquation(text, position)
 
-        text = "{$$a=b$$}"
-        position = 7
+    assert equation == "a=b"
+    assert block_mode
 
-        equation, blockMode = ToolsWindowController.extractEquation(text, position)
-        self.assertEqual(equation, "a=b")
-        self.assertTrue(blockMode)
 
-    def test_equationExtract_block_miss_02(self):
-        from texequation.toolswindowcontroller import ToolsWindowController
+def test_equation_extract_block_03(tools_window_controller_class: Any) -> None:
+    text = "{$$a=b$$}"
+    position = 7
 
-        text = "{$$a=b$$}"
-        position = 9
+    equation, block_mode = tools_window_controller_class.extractEquation(text, position)
 
-        equation, blockMode = ToolsWindowController.extractEquation(text, position)
-        self.assertEqual(equation, "")
-        self.assertFalse(blockMode)
+    assert equation == "a=b"
+    assert block_mode
 
-    def test_equationExtract_inline_02(self):
-        from texequation.toolswindowcontroller import ToolsWindowController
 
-        text = "{$...$} {$a=b$} {$...$}"
-        position = 10
+def test_equation_extract_block_miss_02(tools_window_controller_class: Any) -> None:
+    text = "{$$a=b$$}"
+    position = 9
 
-        equation, blockMode = ToolsWindowController.extractEquation(text, position)
-        self.assertEqual(equation, "a=b")
-        self.assertFalse(blockMode)
+    equation, block_mode = tools_window_controller_class.extractEquation(text, position)
+
+    assert equation == ""
+    assert not block_mode
+
+
+def test_equation_extract_inline_02(tools_window_controller_class: Any) -> None:
+    text = "{$...$} {$a=b$} {$...$}"
+    position = 10
+
+    equation, block_mode = tools_window_controller_class.extractEquation(text, position)
+
+    assert equation == "a=b"
+    assert not block_mode

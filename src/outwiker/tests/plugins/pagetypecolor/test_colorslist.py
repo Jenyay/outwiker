@@ -1,159 +1,175 @@
-# -*- coding: utf-8 -*-
+"""Tests for the list of the page type colors of the PageTypeColor plugin."""
 
-import unittest
+from collections.abc import Iterator
 
+import pytest
+
+from outwiker.core.application import Application
 from outwiker.core.config import StringOption
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class PageTypeColor_ColorsListTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        plugins_dirs = ["plugins/pagetypecolor"]
+@pytest.fixture(autouse=True)
+def clear_config(
+    application: Application, plugin_loader: PluginsLoader
+) -> Iterator[None]:
+    """PageTypeColor config section removed before and after the test."""
+    from pagetypecolor.config import PageTypeColorConfig
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(plugins_dirs)
-        self._clearConfig()
+    application.config.remove_section(PageTypeColorConfig.SECTION)
 
-    def tearDown(self):
-        self._clearConfig()
-        self.loader.clear()
-        self.destroyApplication()
+    yield
 
-    def test_empty(self):
-        from pagetypecolor.colorslist import ColorsList
-        from pagetypecolor.config import PageTypeColorConfig
+    application.config.remove_section(PageTypeColorConfig.SECTION)
 
-        pagetype = "wiki"
 
-        colorslist = ColorsList(self.application)
+def _load_markdown_plugin(loader: PluginsLoader) -> None:
+    """Load the Markdown plugin together with the PageTypeColor plugin."""
+    loader.clear()
+    loader.load(["plugins/pagetypecolor", "plugins/markdown"])
 
-        color_param = StringOption(
-            self.application.config, PageTypeColorConfig.SECTION, pagetype, None
-        )
-        self.assertIsNone(color_param.value)
 
-        self.assertEqual(list(colorslist.getPageTypes()), [])
+def test_empty(application: Application) -> None:
+    """The colors list is empty until it is loaded."""
+    from pagetypecolor.colorslist import ColorsList
+    from pagetypecolor.config import PageTypeColorConfig
 
-    def test_init(self):
-        from pagetypecolor.colorslist import ColorsList
+    pagetype = "wiki"
 
-        colorslist = ColorsList(self.application)
-        colorslist.load()
+    colorslist = ColorsList(application)
 
-        pageTypeList = colorslist.getPageTypes()
+    color_param = StringOption(
+        application.config, PageTypeColorConfig.SECTION, pagetype, None
+    )
 
-        self.assertIn("wiki", pageTypeList)
-        self.assertIn("html", pageTypeList)
-        self.assertIn("text", pageTypeList)
-        self.assertIn("search", pageTypeList)
+    assert color_param.value is None
+    assert list(colorslist.getPageTypes()) == []
 
-    def test_init_markdown(self):
-        self._loadMarkdownPlugin()
 
-        from pagetypecolor.colorslist import ColorsList
+def test_init(application: Application) -> None:
+    """The colors of the built-in page types are loaded."""
+    from pagetypecolor.colorslist import ColorsList
 
-        colorslist = ColorsList(self.application)
-        colorslist.load()
+    colorslist = ColorsList(application)
+    colorslist.load()
 
-        pageTypeList = colorslist.getPageTypes()
+    pageTypeList = colorslist.getPageTypes()
 
-        self.assertIn("markdown", pageTypeList)
+    assert "wiki" in pageTypeList
+    assert "html" in pageTypeList
+    assert "text" in pageTypeList
+    assert "search" in pageTypeList
 
-    def test_init_markdown_config(self):
-        pagetype = "markdown"
-        self._loadMarkdownPlugin()
 
-        from pagetypecolor.colorslist import ColorsList
-        from pagetypecolor.config import PageTypeColorConfig
+def test_init_markdown(application: Application, plugin_loader: PluginsLoader) -> None:
+    """The Markdown page type is loaded together with the plugin."""
+    _load_markdown_plugin(plugin_loader)
 
-        colorslist = ColorsList(self.application)
-        colorslist.load()
+    from pagetypecolor.colorslist import ColorsList
 
-        color_param = StringOption(
-            self.application.config, PageTypeColorConfig.SECTION, pagetype, None
-        )
-        self.assertIsNotNone(color_param.value)
+    colorslist = ColorsList(application)
+    colorslist.load()
 
-    def test_setColor_manual(self):
-        from pagetypecolor.colorslist import ColorsList
-        from pagetypecolor.config import PageTypeColorConfig
+    pageTypeList = colorslist.getPageTypes()
 
-        color = "#AABBCC"
-        pagetype = "wiki"
+    assert "markdown" in pageTypeList
 
-        color_param = StringOption(
-            self.application.config, PageTypeColorConfig.SECTION, pagetype, None
-        )
-        color_param.value = color
 
-        colorslist = ColorsList(self.application)
-        colorslist.load()
+def test_init_markdown_config(
+    application: Application, plugin_loader: PluginsLoader
+) -> None:
+    """The color of the Markdown page type is stored in the config."""
+    pagetype = "markdown"
+    _load_markdown_plugin(plugin_loader)
 
-        self.assertEqual(colorslist.getColor(pagetype), color)
+    from pagetypecolor.colorslist import ColorsList
+    from pagetypecolor.config import PageTypeColorConfig
 
-    def test_setColor_01(self):
-        from pagetypecolor.colorslist import ColorsList
+    colorslist = ColorsList(application)
+    colorslist.load()
 
-        color = "#AABBCC"
-        pagetype = "wiki"
+    color_param = StringOption(
+        application.config, PageTypeColorConfig.SECTION, pagetype, None
+    )
 
-        colorslist = ColorsList(self.application)
-        colorslist.load()
-        colorslist.setColor(pagetype, color)
+    assert color_param.value is not None
 
-        self.assertEqual(colorslist.getColor(pagetype), color)
 
-    def test_setColor_02(self):
-        from pagetypecolor.colorslist import ColorsList
+def test_set_color_manual(application: Application) -> None:
+    """The color set in the config manually is used."""
+    from pagetypecolor.colorslist import ColorsList
+    from pagetypecolor.config import PageTypeColorConfig
 
-        color = "#AABBCC"
-        pagetype = "wiki"
+    color = "#AABBCC"
+    pagetype = "wiki"
 
-        colorslist = ColorsList(self.application)
-        colorslist.setColor(pagetype, color)
+    color_param = StringOption(
+        application.config, PageTypeColorConfig.SECTION, pagetype, None
+    )
+    color_param.value = color
 
-        self.assertEqual(colorslist.getColor(pagetype), color)
+    colorslist = ColorsList(application)
+    colorslist.load()
 
-    def test_setColor_03(self):
-        from pagetypecolor.colorslist import ColorsList
+    assert colorslist.getColor(pagetype) == color
 
-        color = "#AABBCC"
-        pagetype = "wiki"
 
-        colorslist = ColorsList(self.application)
-        colorslist.setColor(pagetype, color)
+def test_set_color_01(application: Application) -> None:
+    """The color set after loading is returned for the page type."""
+    from pagetypecolor.colorslist import ColorsList
 
-        colorslist_new = ColorsList(self.application)
-        colorslist_new.load()
+    color = "#AABBCC"
+    pagetype = "wiki"
 
-        self.assertEqual(colorslist_new.getColor(pagetype), color)
+    colorslist = ColorsList(application)
+    colorslist.load()
+    colorslist.setColor(pagetype, color)
 
-    def test_markdown_default(self):
-        self._loadMarkdownPlugin()
+    assert colorslist.getColor(pagetype) == color
 
-        from pagetypecolor.colorslist import ColorsList
 
-        pagetype = "markdown"
+def test_set_color_02(application: Application) -> None:
+    """The color set without loading is returned for the page type."""
+    from pagetypecolor.colorslist import ColorsList
 
-        colorslist = ColorsList(self.application)
-        colorslist.load()
-        color_param = colorslist.getColor(pagetype)
+    color = "#AABBCC"
+    pagetype = "wiki"
 
-        self.assertIsNotNone(color_param)
-        self.assertNotEqual(color_param, "white")
+    colorslist = ColorsList(application)
+    colorslist.setColor(pagetype, color)
 
-    def _clearConfig(self):
-        from pagetypecolor.config import PageTypeColorConfig
+    assert colorslist.getColor(pagetype) == color
 
-        self.application.config.remove_section(PageTypeColorConfig.SECTION)
 
-    def _loadMarkdownPlugin(self):
-        self.loader.clear()
+def test_set_color_03(application: Application) -> None:
+    """The color set by one list is loaded by another one."""
+    from pagetypecolor.colorslist import ColorsList
 
-        plugins_dirs = [
-            "plugins/pagetypecolor",
-            "plugins/markdown",
-        ]
-        self.loader.load(plugins_dirs)
+    color = "#AABBCC"
+    pagetype = "wiki"
+
+    colorslist = ColorsList(application)
+    colorslist.setColor(pagetype, color)
+
+    colorslist_new = ColorsList(application)
+    colorslist_new.load()
+
+    assert colorslist_new.getColor(pagetype) == color
+
+
+def test_markdown_default(
+    application: Application, plugin_loader: PluginsLoader
+) -> None:
+    """The Markdown page type gets a color different from the default one."""
+    _load_markdown_plugin(plugin_loader)
+
+    from pagetypecolor.colorslist import ColorsList
+
+    pagetype = "markdown"
+
+    colorslist = ColorsList(application)
+    colorslist.load()
+    color_param = colorslist.getColor(pagetype)
+
+    assert color_param is not None
+    assert color_param != "white"

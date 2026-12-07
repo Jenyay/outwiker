@@ -1,54 +1,50 @@
-# -*- coding: utf-8 -*-
+"""Tests for the language list of the Source plugin."""
 
-import unittest
+from typing import Any
+
+import pytest
 
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class LangListTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
+@pytest.fixture
+def langlist(plugin_loader: PluginsLoader) -> Any:
+    """Language list of the Source plugin."""
+    from source.langlist import LangList
 
-        dirlist = ["plugins/source"]
+    return LangList()
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
 
-        from source.langlist import LangList
+def test_all(langlist) -> None:
+    assert "Ada" in langlist.allNames()
+    assert "HTML + Angular2" in langlist.allNames()
+    assert "1S" in langlist.allNames()
 
-        self._langlist = LangList()
 
-    def tearDown(self):
-        self.loader.clear()
-        self.destroyApplication()
+def test_get_all_designations(langlist) -> None:
+    assert langlist.getAllDesignations("Ada") == ("ada", "ada95", "ada2005")
+    assert langlist.getAllDesignations("ANTLR") == ("antlr",)
 
-    def test_all(self):
-        self.assertIn("Ada", self._langlist.allNames())
-        self.assertIn("HTML + Angular2", self._langlist.allNames())
-        self.assertIn("1S", self._langlist.allNames())
 
-    def test_getAllDesignations(self):
-        self.assertEqual(
-            self._langlist.getAllDesignations("Ada"), ("ada", "ada95", "ada2005")
-        )
-        self.assertEqual(self._langlist.getAllDesignations("ANTLR"), ("antlr",))
+def test_get_all_designations_invalid(langlist) -> None:
+    assert langlist.getAllDesignations("adsfa asdfadf") is None
 
-    def test_getAllDesignations_invalid(self):
-        self.assertIsNone(self._langlist.getAllDesignations("adsfa asdfadf"))
 
-    def test_getDesignation(self):
-        self.assertEqual(self._langlist.getDesignation("Ada"), "ada")
-        self.assertEqual(self._langlist.getDesignation("ANTLR"), "antlr")
-        self.assertEqual(self._langlist.getDesignation("C++"), "cpp")
+def test_get_designation(langlist) -> None:
+    assert langlist.getDesignation("Ada") == "ada"
+    assert langlist.getDesignation("ANTLR") == "antlr"
+    assert langlist.getDesignation("C++") == "cpp"
 
-    def test_getDesignation_invalid(self):
-        self.assertIsNone(self._langlist.getDesignation("adfasdfaf"))
 
-    def test_getLangName(self):
-        self.assertEqual(self._langlist.getLangName("ada"), "Ada")
-        self.assertEqual(self._langlist.getLangName("ada2005"), "Ada")
-        self.assertEqual(self._langlist.getLangName("html+spitfire"), "HTML+Cheetah")
+def test_get_designation_invalid(langlist) -> None:
+    assert langlist.getDesignation("adfasdfaf") is None
 
-    def test_getLangName_invalid(self):
-        self.assertIsNone(self._langlist.getLangName("asdfadsfads"))
+
+def test_get_lang_name(langlist) -> None:
+    assert langlist.getLangName("ada") == "Ada"
+    assert langlist.getLangName("ada2005") == "Ada"
+    assert langlist.getLangName("html+spitfire") == "HTML+Cheetah"
+
+
+def test_get_lang_name_invalid(langlist) -> None:
+    assert langlist.getLangName("asdfadsfads") is None

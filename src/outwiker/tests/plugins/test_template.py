@@ -1,40 +1,30 @@
-# -*- coding: utf-8 -*-
+"""Tests for the Template plugin."""
 
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Callable
 
-from outwiker.api.core.tree import createNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiDocument
+from outwiker.app.gui.mainwindow import MainWindow
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class TemplateTest(BaseOutWikerGUIMixin, unittest.TestCase):
-    """Тесты плагина Template"""
+@pytest.fixture
+def template_plugin(
+    main_window: MainWindow, plugins_loader: Callable[..., PluginsLoader]
+) -> PluginsLoader:
+    """Template plugin loaded from the plugins directory."""
+    return plugins_loader("plugins/template")
 
-    def setUp(self):
-        self.initApplication()
-        self.__createWiki()
 
-        dirlist = ["plugins/template"]
+@pytest.fixture
+def wiki(template_plugin: PluginsLoader, wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with a single page created. It is not opened."""
+    WikiPageFactory().create(wikiroot, "Страница 1", [])
+    return wikiroot
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
 
-    def tearDown(self):
-        self.loader.clear()
-        self.destroyApplication()
-        removeDir(self.path)
-
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-
-        self.wikiroot = createNotesTree(self.path)
-
-        WikiPageFactory().create(self.wikiroot, "Страница 1", [])
-        self.testPage = self.wikiroot["Страница 1"]
-
-    def testPluginLoad(self):
-        self.assertEqual(len(self.loader), 1)
+def test_plugin_load(template_plugin: PluginsLoader, wiki: WikiDocument) -> None:
+    """The only plugin from the directory is loaded."""
+    assert len(template_plugin) == 1

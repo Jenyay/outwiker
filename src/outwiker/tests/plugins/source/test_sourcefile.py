@@ -1,296 +1,184 @@
-# -*- coding: utf-8 -*-
+"""Tests for the highlighting of the attached source files in the Source plugin."""
 
-import os.path
-import unittest
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
 
-from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.core.style import Style
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.core.pluginsloader import PluginsLoader
 
 
-class SourceFilePluginTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """
-    Тесты на работу с раскраской прикрепленных файлов
-    """
+@pytest.fixture
+def config(plugin_loader: PluginsLoader, application: Application) -> Iterator[Any]:
+    """Source plugin configuration with an empty config section."""
+    plugin_config = plugin_loader["Source"].config
 
-    def setUp(self):
-        self.__pluginname = "Source"
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.testPage = WikiPageFactory().create(self.wikiroot, "Страница 1", [])
+    application.config.remove_section(plugin_config.section)
 
-        dirlist = ["plugins/source"]
+    yield plugin_config
 
-        # Путь, где лежат примеры исходников в разных кодировках
-        self.samplefilesPath = "testdata/samplefiles/sources"
+    application.config.remove_section(plugin_config.section)
 
-        self.loader = PluginsLoader(self.application)
-        self.loader.load(dirlist)
 
-        self.config = self.loader[self.__pluginname].config
-        self.config.tabWidth.value = 4
-        self.config.defaultLanguage.remove_option()
+@pytest.fixture
+def sources_path(samplefiles_path: Path) -> Path:
+    """Directory with the sample source files in different encodings."""
+    return samplefiles_path / "sources"
 
-        self.factory = ParserFactory()
-        self.parser = self.factory.make(self.testPage, self.application)
 
-    def tearDown(self):
-        self.loader.clear()
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+@pytest.fixture
+def attached_source(single_wiki_page: WikiPage, sources_path: Path) -> None:
+    """Attached Python source file in the utf8 encoding."""
+    Attachment(single_wiki_page).attach([sources_path / "source_utf8.py"])
 
-    def testHighlightFile1(self):
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        content = '(:source file="source_utf8.py" lang="text":)'
-        self.testPage.content = content
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+@pytest.fixture
+def attached_source_subdir(single_wiki_page: WikiPage, sources_path: Path) -> None:
+    """Python source file attached into the nested subdirectory."""
+    subdir = "subdir 1/subdir 2/"
+    attach = Attachment(single_wiki_page)
+    attach.createSubdir(subdir)
+    attach.attach([sources_path / "source_utf8.py"], subdir=subdir)
 
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
 
-    def testHighlightFile2(self):
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        content = '(:source file="Attach:source_utf8.py" lang="text":)'
-        self.testPage.content = content
+def test_highlight_file1(config, make_html, attached_source) -> None:
+    result = make_html('(:source file="source_utf8.py" lang="text":)')
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
 
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
 
-    def testHighlightFile3(self):
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        content = '(:source file="  source_utf8.py  " lang="text":)'
-        self.testPage.content = content
+def test_highlight_file2(config, make_html, attached_source) -> None:
+    result = make_html('(:source file="Attach:source_utf8.py" lang="text":)')
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
 
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
 
-    def testHighlightFile4(self):
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        content = '(:source file="  Attach:source_utf8.py  " lang="text":)'
-        self.testPage.content = content
+def test_highlight_file3(config, make_html, attached_source) -> None:
+    result = make_html('(:source file="  source_utf8.py  " lang="text":)')
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
 
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
 
-    def testHighlightFile5(self):
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        content = '(:source file="source_utf8.py" lang="text":)(:sourceend:)'
-        self.testPage.content = content
+def test_highlight_file4(config, make_html, attached_source) -> None:
+    result = make_html('(:source file="  Attach:source_utf8.py  " lang="text":)')
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
 
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
 
-    def testHighlightFile6(self):
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        content = '(:source file="source_utf8.py" lang="text":)bla-bla-bla(:sourceend:)'
-        self.testPage.content = content
+def test_highlight_file5(config, make_html, attached_source) -> None:
+    result = make_html('(:source file="source_utf8.py" lang="text":)(:sourceend:)')
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
 
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
-        self.assertTrue("bla-bla-bla" not in result)
 
-    def testHighlightFile7(self):
-        """
-        Явное задание языка для раскраски
-        """
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        content = '(:source file="source_utf8.py" lang="python":)'
-        self.testPage.content = content
+def test_highlight_file6(config, make_html, attached_source) -> None:
+    result = make_html(
+        '(:source file="source_utf8.py" lang="text":)bla-bla-bla(:sourceend:)'
+    )
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
+    assert "bla-bla-bla" not in result
 
-        self.assertTrue(
-            '<span class="kn">import</span><span class="w"> </span><span class="nn">os.path</span>'
-            in result
-        )
-        self.assertTrue(
-            '<span class="bp">self</span><span class="o">.</span><span class="n">__correctSysPath</span><span class="p">()</span>'
-            in result
-        )
 
-    def testHighlightFile8(self):
-        """
-        Нет явного задания языка
-        """
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        content = '(:source file="source_utf8.py":)'
-        self.testPage.content = content
+def test_highlight_file7(config, make_html, attached_source) -> None:
+    """The language for the highlighting is set explicitly."""
+    result = make_html('(:source file="source_utf8.py" lang="python":)')
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert (
+        '<span class="kn">import</span><span class="w"> </span>'
+        '<span class="nn">os.path</span>' in result
+    )
+    assert (
+        '<span class="bp">self</span><span class="o">.</span>'
+        '<span class="n">__correctSysPath</span><span class="p">()</span>' in result
+    )
 
-        self.assertTrue(
-            '<span class="kn">import</span><span class="w"> </span><span class="nn">os.path</span>'
-            in result
-        )
-        self.assertTrue(
-            '<span class="bp">self</span><span class="o">.</span><span class="n">__correctSysPath</span><span class="p">()</span>'
-            in result
-        )
 
-    def testHighlightFile9(self):
-        """
-        Явное задание языка, не соответствующее расширению файла
-        """
-        Attachment(self.testPage).attach(
-            [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        )
-        content = '(:source file="source_utf8.py" lang="text":)'
-        self.testPage.content = content
+def test_highlight_file8(config, make_html, attached_source) -> None:
+    """The language is not set explicitly."""
+    result = make_html('(:source file="source_utf8.py":)')
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert (
+        '<span class="kn">import</span><span class="w"> </span>'
+        '<span class="nn">os.path</span>' in result
+    )
+    assert (
+        '<span class="bp">self</span><span class="o">.</span>'
+        '<span class="n">__correctSysPath</span><span class="p">()</span>' in result
+    )
 
-        self.assertTrue(
-            '<span class="kn">import</span><span class="w"> </span><span class="nn">os.path</span>'
-            not in result
-        )
-        self.assertTrue("import os.path" in result)
 
-        self.assertTrue(
-            '<span class="bp">self</span><span class="o">.</span><span class="n">__correctSysPath</span><span class="p">()</span>'
-            not in result
-        )
-        self.assertTrue("__correctSysPath()" in result)
+def test_highlight_file9(config, make_html, attached_source) -> None:
+    """The explicit language does not match the file extension."""
+    result = make_html('(:source file="source_utf8.py" lang="text":)')
 
-    def testHighlightFile10(self):
-        """
-        Проверка случая, если прикрепленного с заданным именем файла нет
-        """
-        content = '(:source file="source_utf8111.py" lang="text":)'
-        self.testPage.content = content
+    assert (
+        '<span class="kn">import</span><span class="w"> </span>'
+        '<span class="nn">os.path</span>' not in result
+    )
+    assert "import os.path" in result
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert (
+        '<span class="bp">self</span><span class="o">.</span>'
+        '<span class="n">__correctSysPath</span><span class="p">()</span>' not in result
+    )
+    assert "__correctSysPath()" in result
 
-        self.assertTrue("source_utf8111.py" in result, result)
 
-    def testHighlightFileSubdirForwardSlash(self):
-        subdir = "subdir 1/subdir 2/"
-        attach = Attachment(self.testPage)
-        attach.createSubdir(subdir)
+def test_highlight_file10(config, make_html) -> None:
+    """The attached file with the requested name does not exist."""
+    result = make_html('(:source file="source_utf8111.py" lang="text":)')
 
-        files = [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        attach.attach(files, subdir=subdir)
+    assert "source_utf8111.py" in result
 
-        content = '(:source file="subdir 1/subdir 2/source_utf8.py" lang="text":)'
-        self.testPage.content = content
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+def test_highlight_file_subdir_forward_slash(
+    config, make_html, attached_source_subdir
+) -> None:
+    result = make_html('(:source file="subdir 1/subdir 2/source_utf8.py" lang="text":)')
 
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
 
-    def testHighlightFileSubdirBackSlash(self):
-        subdir = "subdir 1/subdir 2/"
-        attach = Attachment(self.testPage)
-        attach.createSubdir(subdir)
 
-        files = [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        attach.attach(files, subdir=subdir)
+def test_highlight_file_subdir_back_slash(
+    config, make_html, attached_source_subdir
+) -> None:
+    result = make_html(
+        r'(:source file="subdir 1\subdir 2\source_utf8.py" lang="text":)'
+    )
 
-        content = r'(:source file="subdir 1\subdir 2\source_utf8.py" lang="text":)'
-        self.testPage.content = content
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
 
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
+def test_highlight_file_subdir_forward_slash_with_attach(
+    config, make_html, attached_source_subdir
+) -> None:
+    result = make_html(
+        '(:source file="Attach:subdir 1/subdir 2/source_utf8.py" lang="text":)'
+    )
 
-    def testHighlightFileSubdirForwardSlashWithAttach(self):
-        subdir = "subdir 1/subdir 2/"
-        attach = Attachment(self.testPage)
-        attach.createSubdir(subdir)
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
 
-        files = [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        attach.attach(files, subdir=subdir)
 
-        content = (
-            '(:source file="Attach:subdir 1/subdir 2/source_utf8.py" lang="text":)'
-        )
-        self.testPage.content = content
+def test_highlight_file_subdir_back_slash_with_attach(
+    config, make_html, attached_source_subdir
+) -> None:
+    result = make_html(
+        r'(:source file="Attach:subdir 1\subdir 2\source_utf8.py" lang="text":)'
+    )
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
-
-    def testHighlightFileSubdirBackSlashWithAttach(self):
-        subdir = "subdir 1/subdir 2/"
-        attach = Attachment(self.testPage)
-        attach.createSubdir(subdir)
-
-        files = [os.path.join(self.samplefilesPath, "source_utf8.py")]
-        attach.attach(files, subdir=subdir)
-
-        content = (
-            r'(:source file="Attach:subdir 1\subdir 2\source_utf8.py" lang="text":)'
-        )
-        self.testPage.content = content
-
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
-
-        self.assertTrue("__correctSysPath()" in result)
-        self.assertTrue(
-            "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
-        )
+    assert "__correctSysPath()" in result
+    assert "Плагин, добавляющий обработку команды (:source:) в википарсер" in result
