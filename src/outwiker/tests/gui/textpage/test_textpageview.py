@@ -1,96 +1,105 @@
-# -*- coding: utf-8 -*-
+"""Tests for the text page view."""
 
-import unittest
+from collections.abc import Iterator
 
-from outwiker.api.core.tree import loadNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, loadNotesTree
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.gui.rootpagepanel import RootPagePanel
+from outwiker.gui.texteditor import TextEditor
 from outwiker.pages.text.textpage import TextPageFactory
 from outwiker.pages.text.textpanel import TextPanel
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class TextPageViewTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """
-    Тесты вида текстовых страниц
-    """
+@pytest.fixture
+def wiki(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """Wiki with two text pages. It is not opened in the application."""
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница", [])
+    factory.create(wikiroot, "Страница 2", [])
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+    yield wikiroot
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница", [])
-        factory.create(self.wikiroot, "Страница 2", [])
+    application.selectedPage = None
+    application.wikiroot = None
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
 
-    def testType(self):
-        self.application.wikiroot = self.wikiroot
-        self.assertEqual(RootPagePanel, type(self.mainWindow.pagePanel.pageView))
+def _get_page_view(application: Application):
+    return application.mainWindow.pagePanel.pageView
 
-        self.application.selectedPage = self.wikiroot["Страница"]
-        self.assertEqual(
-            TextPanel, type(self.application.mainWindow.pagePanel.pageView)
-        )
 
-        self.application.selectedPage = self.wikiroot["Страница 2"]
-        self.assertEqual(
-            TextPanel, type(self.application.mainWindow.pagePanel.pageView)
-        )
+def _get_editor(application: Application) -> TextEditor:
+    return _get_page_view(application).textEditor
 
-        self.application.selectedPage = None
-        self.assertEqual(RootPagePanel, type(self.mainWindow.pagePanel.pageView))
 
-    def testCursorPosition_01(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
+def test_type(application: Application, wiki: WikiDocument):
+    """The page view depends on the selected page."""
+    application.wikiroot = wiki
+    assert isinstance(_get_page_view(application), RootPagePanel)
 
-        self.wikiroot["Страница"].content = "Бла-бла-бла"
-        self.application.selectedPage = self.wikiroot["Страница"]
-        self._getCodeEditor().SetSelection(3, 3)
+    application.selectedPage = wiki["Страница"]
+    assert isinstance(_get_page_view(application), TextPanel)
 
-        self.application.selectedPage = None
-        self.application.selectedPage = self.wikiroot["Страница"]
-        self.assertEqual(self._getCodeEditor().GetCurrentPosition(), 3)
+    application.selectedPage = wiki["Страница 2"]
+    assert isinstance(_get_page_view(application), TextPanel)
 
-    def testCursorPosition_02(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
+    application.selectedPage = None
+    assert isinstance(_get_page_view(application), RootPagePanel)
 
-        self.wikiroot["Страница"].content = "Бла-бла-бла"
-        self.application.selectedPage = self.wikiroot["Страница"]
-        self._getCodeEditor().SetSelection(0, 0)
 
-        self.application.selectedPage = None
-        self.application.selectedPage = self.wikiroot["Страница"]
-        self.assertEqual(self._getCodeEditor().GetCurrentPosition(), 0)
+def test_cursor_position_01(application: Application, wiki: WikiDocument):
+    """The cursor position is restored when the page is selected again."""
+    application.wikiroot = wiki
+    application.selectedPage = None
 
-    def testCursorPosition_readonly_01(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
+    wiki["Страница"].content = "Бла-бла-бла"
+    application.selectedPage = wiki["Страница"]
+    _get_editor(application).SetSelection(3, 3)
 
-        # В исходном файле установим курсор на 3-ю позицию
-        self.wikiroot["Страница"].content = "Бла-бла-бла"
-        self.application.selectedPage = self.wikiroot["Страница"]
-        self._getCodeEditor().SetSelection(3, 3)
-        self.application.selectedPage = None
+    application.selectedPage = None
+    application.selectedPage = wiki["Страница"]
+    assert _get_editor(application).GetCurrentPosition() == 3
 
-        # Теперь загрузим эту вики в режиме только для чтения и поменяем позицию
-        wikiroot_ro = loadNotesTree(self.wikiroot.path, readonly=True)
-        self.application.wikiroot = wikiroot_ro
-        self.application.selectedPage = wikiroot_ro["Страница"]
-        self.assertEqual(self._getCodeEditor().GetCurrentPosition(), 3)
-        self._getCodeEditor().SetSelection(0, 0)
 
-        # После возвращения на страницу положение курсора не должно поменяться
-        self.application.selectedPage = None
-        self.application.selectedPage = wikiroot_ro["Страница"]
-        self.assertEqual(self._getCodeEditor().GetCurrentPosition(), 3)
+def test_cursor_position_02(application: Application, wiki: WikiDocument):
+    """The cursor position at the beginning of the page is restored."""
+    application.wikiroot = wiki
+    application.selectedPage = None
 
-    def _getPageView(self):
-        return self.application.mainWindow.pagePanel.pageView
+    wiki["Страница"].content = "Бла-бла-бла"
+    application.selectedPage = wiki["Страница"]
+    _get_editor(application).SetSelection(0, 0)
 
-    def _getCodeEditor(self):
-        return self._getPageView().textEditor
+    application.selectedPage = None
+    application.selectedPage = wiki["Страница"]
+    assert _get_editor(application).GetCurrentPosition() == 0
+
+
+def test_cursor_position_readonly_01(application: Application, wiki: WikiDocument):
+    """The cursor position is not changed for a read-only wiki."""
+    application.wikiroot = wiki
+    application.selectedPage = None
+
+    # Set the cursor to the third position in the source file
+    wiki["Страница"].content = "Бла-бла-бла"
+    application.selectedPage = wiki["Страница"]
+    _get_editor(application).SetSelection(3, 3)
+    application.selectedPage = None
+
+    # Load the wiki in the read-only mode and change the cursor position
+    wikiroot_ro = loadNotesTree(wiki.path, readonly=True)
+    application.wikiroot = wikiroot_ro
+    application.selectedPage = wikiroot_ro["Страница"]
+    assert _get_editor(application).GetCurrentPosition() == 3
+    _get_editor(application).SetSelection(0, 0)
+
+    # The cursor position must not change after the return to the page
+    application.selectedPage = None
+    application.selectedPage = wikiroot_ro["Страница"]
+    assert _get_editor(application).GetCurrentPosition() == 3

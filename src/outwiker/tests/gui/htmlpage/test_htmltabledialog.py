@@ -1,95 +1,68 @@
-# -*- coding: utf-8 -*-
+"""Tests for the HTML table dialog controller."""
 
-import unittest
+from collections.abc import Iterator
 
-from outwiker.gui.tester import Tester
-from outwiker.gui.tabledialog import TableDialog
+import pytest
+
+from outwiker.api.core.tree import WikiDocument
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.gui.guiconfig import GeneralGuiConfig
+from outwiker.gui.tabledialog import TableDialog
+from outwiker.gui.tester import Tester
 from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.pages.html.tabledialogcontroller import TableDialogController
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class HtmlTableDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        config = GeneralGuiConfig(self.application.config)
-        config.tableColsCount.remove_option()
-        factory = HtmlPageFactory()
-        self._testpage = factory.create(self.wikiroot, "Страница 1", [])
+@pytest.fixture
+def wiki(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """Wiki with an HTML page and the default table columns count."""
+    config = GeneralGuiConfig(application.config)
+    config.tableColsCount.remove_option()
+    HtmlPageFactory().create(wikiroot, "Страница 1", [])
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    yield wikiroot
 
-    def testDefault(self):
-        dlg = TableDialog(self.mainWindow)
-        Tester.dialogTester.appendOk()
+    Tester.dialogTester.clear()
 
-        controller = TableDialogController(dlg, self.application.config)
-        controller.showDialog()
 
-        result = controller.getResult()
+def test_default(main_window: MainWindow, application: Application, wiki: WikiDocument):
+    """The dialog returns a table with a single cell by default."""
+    dlg = TableDialog(main_window)
+    Tester.dialogTester.appendOk()
 
-        validResult = """<table border="1">
+    controller = TableDialogController(dlg, application.config)
+    controller.showDialog()
+
+    result = controller.getResult()
+
+    validResult = """<table border="1">
 <tr>
 <td></td>
 </tr>
 </table>"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testCells(self):
-        dlg = TableDialog(self.mainWindow)
-        controller = TableDialogController(dlg, self.application.config)
 
-        dlg.colsCount = 5
-        Tester.dialogTester.appendOk()
+def test_cells(main_window: MainWindow, application: Application, wiki: WikiDocument):
+    """The dialog creates the requested number of cells."""
+    dlg = TableDialog(main_window)
+    controller = TableDialogController(dlg, application.config)
 
-        controller.showDialog()
+    dlg.colsCount = 5
+    Tester.dialogTester.appendOk()
 
-        result = controller.getResult()
+    controller.showDialog()
 
-        validResult = """<table border="1">
-<tr>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-</table>"""
+    result = controller.getResult()
 
-        self.assertEqual(result, validResult, result)
-
-    def testRowsCells(self):
-        dlg = TableDialog(self.mainWindow)
-        controller = TableDialogController(dlg, self.application.config)
-
-        dlg.colsCount = 5
-        dlg.rowsCount = 3
-        Tester.dialogTester.appendOk()
-
-        controller.showDialog()
-
-        result = controller.getResult()
-
-        validResult = """<table border="1">
-<tr>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
+    validResult = """<table border="1">
 <tr>
 <td></td>
 <td></td>
@@ -99,74 +72,130 @@ class HtmlTableDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
 </tr>
 </table>"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testBorder_01(self):
-        dlg = TableDialog(self.mainWindow)
-        controller = TableDialogController(dlg, self.application.config)
-        Tester.dialogTester.appendOk()
 
-        dlg.borderWidth = 10
-        controller.showDialog()
+def test_rows_cells(
+    main_window: MainWindow, application: Application, wiki: WikiDocument
+):
+    """The dialog creates the requested number of rows and cells."""
+    dlg = TableDialog(main_window)
+    controller = TableDialogController(dlg, application.config)
 
-        result = controller.getResult()
+    dlg.colsCount = 5
+    dlg.rowsCount = 3
+    Tester.dialogTester.appendOk()
 
-        validResult = """<table border="10">
+    controller.showDialog()
+
+    result = controller.getResult()
+
+    validResult = """<table border="1">
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</table>"""
+
+    assert result == validResult
+
+
+def test_border_01(
+    main_window: MainWindow, application: Application, wiki: WikiDocument
+):
+    """The border width from the dialog is used in the result."""
+    dlg = TableDialog(main_window)
+    controller = TableDialogController(dlg, application.config)
+    Tester.dialogTester.appendOk()
+
+    dlg.borderWidth = 10
+    controller.showDialog()
+
+    result = controller.getResult()
+
+    validResult = """<table border="10">
 <tr>
 <td></td>
 </tr>
 </table>"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testBorder_02(self):
-        dlg = TableDialog(self.mainWindow)
-        controller = TableDialogController(dlg, self.application.config)
-        Tester.dialogTester.appendOk()
 
-        dlg.borderWidth = 0
-        controller.showDialog()
+def test_border_02(
+    main_window: MainWindow, application: Application, wiki: WikiDocument
+):
+    """A zero border width removes the border attribute."""
+    dlg = TableDialog(main_window)
+    controller = TableDialogController(dlg, application.config)
+    Tester.dialogTester.appendOk()
 
-        result = controller.getResult()
+    dlg.borderWidth = 0
+    controller.showDialog()
 
-        validResult = """<table>
+    result = controller.getResult()
+
+    validResult = """<table>
 <tr>
 <td></td>
 </tr>
 </table>"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testColsCount(self):
-        dlg = TableDialog(self.mainWindow)
-        Tester.dialogTester.appendOk()
 
-        controller = TableDialogController(dlg, self.application.config)
-        dlg.colsCount = 10
-        controller.showDialog()
+def test_cols_count(
+    main_window: MainWindow, application: Application, wiki: WikiDocument
+):
+    """The columns count is saved in the configuration."""
+    dlg = TableDialog(main_window)
+    Tester.dialogTester.appendOk()
 
-        dlg2 = TableDialog(self.mainWindow)
-        controller2 = TableDialogController(dlg2, self.application.config)
+    controller = TableDialogController(dlg, application.config)
+    dlg.colsCount = 10
+    controller.showDialog()
 
-        self.assertEqual(dlg2.colsCount, 10)
+    dlg2 = TableDialog(main_window)
+    controller2 = TableDialogController(dlg2, application.config)
 
-        Tester.dialogTester.appendOk()
-        controller2.showDialog()
+    assert dlg2.colsCount == 10
 
-    def testHCells(self):
-        dlg = TableDialog(self.mainWindow)
-        controller = TableDialogController(dlg, self.application.config)
+    Tester.dialogTester.appendOk()
+    controller2.showDialog()
 
-        dlg.colsCount = 5
-        dlg.rowsCount = 3
-        dlg.headerCells = True
-        Tester.dialogTester.appendOk()
 
-        controller.showDialog()
+def test_hcells(main_window: MainWindow, application: Application, wiki: WikiDocument):
+    """The header cells are created in the first row."""
+    dlg = TableDialog(main_window)
+    controller = TableDialogController(dlg, application.config)
 
-        result = controller.getResult()
+    dlg.colsCount = 5
+    dlg.rowsCount = 3
+    dlg.headerCells = True
+    Tester.dialogTester.appendOk()
 
-        validResult = """<table border="1">
+    controller.showDialog()
+
+    result = controller.getResult()
+
+    validResult = """<table border="1">
 <tr>
 <th></th>
 <th></th>
@@ -190,4 +219,4 @@ class HtmlTableDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
 </tr>
 </table>"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult

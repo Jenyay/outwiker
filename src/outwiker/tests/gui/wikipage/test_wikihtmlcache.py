@@ -1,349 +1,364 @@
-# -*- coding: utf-8 -*-
+"""Tests for the HTML cache of the wiki page."""
 
-import os
-import os.path
-from tempfile import mkdtemp
-from unittest import TestCase
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
-from outwiker.api.core.tree import createNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.core.style import Style
-from outwiker.core.defines import PAGE_RESULT_HTML
 from outwiker.gui.guiconfig import HtmlRenderConfig
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.htmlcache import HtmlCache
 from outwiker.pages.wiki.emptycontent import EmptyContent
+from outwiker.pages.wiki.htmlcache import HtmlCache
 from outwiker.pages.wiki.wikiconfig import WikiConfig
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerMixin
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class WikiHtmlCacheTest(BaseOutWikerMixin, TestCase):
-    def setUp(self):
-        self.initApplication()
-        self.filesPath = "testdata/samplefiles/"
-        self.__createWiki()
+@pytest.fixture
+def default_config(application: Application) -> Iterator[HtmlRenderConfig]:
+    """
+    HTML render and wiki settings reset to the default values.
 
-        files = ["image.jpg", "dir"]
+    The application is shared between the tests of the module, so every option
+    changed by the tests is removed on teardown.
+    """
+    html_config = HtmlRenderConfig(application.config)
+    wiki_config = WikiConfig(application.config)
+    empty_content = EmptyContent(application.config)
 
-        fullFilesPath = [os.path.join(self.filesPath, fname) for fname in files]
+    wiki_config.thumbSizeOptions.value = WikiConfig.THUMB_SIZE_DEFAULT
+    html_config.fontName.value = HtmlRenderConfig.FONT_NAME_DEFAULT
 
-        self.attach_page2 = Attachment(self.wikiroot["Страница 2"])
+    yield html_config
 
-        Attachment(self.testPage).attach(fullFilesPath)
+    html_config.fontName.remove_option()
+    wiki_config.thumbSizeOptions.remove_option()
+    empty_content.option.remove_option()
 
-        self.wikitext = """Бла-бла-бла
+
+@pytest.fixture
+def test_page(
+    page_with_attachments: Callable[[list[str]], WikiPage],
+) -> WikiPage:
+    """Wiki page with the attached files and the wiki notation content."""
+    page = page_with_attachments(["image.jpg", "dir"])
+
+    page.content = """Бла-бла-бла
         %thumb maxsize=250%Attach:image.jpg%%
         Бла-бла-бла"""
 
-        self.testPage.content = self.wikitext
+    return page
 
-        self.__setDefaultConfig()
 
-        self.resultPath = os.path.join(self.testPage.path, PAGE_RESULT_HTML)
+@pytest.fixture(autouse=True)
+def unloaded_plugins(application: Application) -> Iterator[None]:
+    """The plugins loaded by the tests are unloaded on teardown."""
+    yield
+    application.plugins.clear()
 
-    def __setDefaultConfig(self):
-        # Set thumbnail size that differs from the default size
-        self.application.config.set(
-            WikiConfig.WIKI_SECTION,
-            WikiConfig.THUMB_SIZE_PARAM,
-            WikiConfig.THUMB_SIZE_DEFAULT,
-        )
 
-        self.application.config.set(
-            HtmlRenderConfig.HTML_SECTION,
-            HtmlRenderConfig.FONT_FACE_NAME_PARAM,
-            HtmlRenderConfig.FONT_NAME_DEFAULT,
-        )
+def test_cache_1(
+    application: Application, test_page: WikiPage, samplefiles_path: Path
+) -> None:
+    """The cache is valid while the content and the attachments are unchanged."""
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+    assert not cache.canReadFromCache()
 
-    def __createWiki(self):
-        # Wiki will be created here
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    # After generating the page once, if nothing changed, can cache
+    cache.saveHash()
+    assert cache.canReadFromCache()
 
-        self.wikiroot = createNotesTree(self.path)
+    test_page.content = "бла-бла-бла"
 
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
+    # Changed page content, cannot cache again
+    assert not cache.canReadFromCache()
 
-    def tearDown(self):
-        self.destroyApplication()
-        removeDir(self.path)
+    cache.saveHash()
 
-    def testCache1(self):
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
-        self.assertFalse(cache.canReadFromCache())
+    assert cache.canReadFromCache()
 
-        # After generating the page once, if nothing changed, can cache
-        cache.saveHash()
-        self.assertTrue(cache.canReadFromCache())
+    # Add a file
+    attach = Attachment(test_page)
+    attach.attach([str(samplefiles_path / "add.png")])
 
-        self.testPage.content = "бла-бла-бла"
+    assert not cache.canReadFromCache()
+    cache.saveHash()
 
-        # Changed page content, cannot cache again
-        self.assertFalse(cache.canReadFromCache())
+    assert cache.canReadFromCache()
 
-        cache.saveHash()
 
-        self.assertTrue(cache.canReadFromCache())
+def test_cache_rename(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The cache becomes invalid after the page is renamed."""
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+    assert not cache.canReadFromCache()
 
-        # Add a file
-        attach = Attachment(self.testPage)
-        attach.attach([os.path.join(self.filesPath, "add.png")])
+    cache.saveHash()
 
-        self.assertFalse(cache.canReadFromCache())
-        cache.saveHash()
+    # After generating the page once, if nothing changed, can cache
+    assert cache.canReadFromCache()
 
-        self.assertTrue(cache.canReadFromCache())
+    test_page.content = "бла-бла-бла"
 
-    def testCacheRename(self):
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
-        self.assertFalse(cache.canReadFromCache())
+    # Changed page content, cannot cache again
+    assert not cache.canReadFromCache()
+    cache.saveHash()
 
-        cache.saveHash()
+    assert cache.canReadFromCache()
 
-        # After generating the page once, if nothing changed, can cache
-        self.assertTrue(cache.canReadFromCache())
+    # Changed the title
+    test_page.title = "Новый заголовок"
 
-        self.testPage.content = "бла-бла-бла"
+    assert not cache.canReadFromCache()
+    cache.saveHash()
 
-        # Changed page content, cannot cache again
-        self.assertFalse(cache.canReadFromCache())
-        cache.saveHash()
+    assert cache.canReadFromCache()
 
-        self.assertTrue(cache.canReadFromCache())
 
-        # Changed the title
-        self.testPage.title = "Новый заголовок"
+def test_cache_empty(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The template of the empty content is used in the cache hash."""
+    empty_content = EmptyContent(application.config)
+    test_page.content = ""
 
-        self.assertFalse(cache.canReadFromCache())
-        cache.saveHash()
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
 
-        self.assertTrue(cache.canReadFromCache())
+    assert not cache.canReadFromCache()
+    cache.saveHash()
 
-    def testCacheEmpty(self):
-        emptycontent = EmptyContent(self.application.config)
-        self.testPage.content = ""
+    # Page is empty, the template for empty content changed
+    empty_content.content = "1111"
+    assert not cache.canReadFromCache()
 
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
+    cache.saveHash()
 
-        self.assertFalse(cache.canReadFromCache())
-        cache.saveHash()
+    # Page content changed
+    test_page.content = "Бла-бла-бла"
+    assert not cache.canReadFromCache()
 
-        # Page is empty, the template for empty content changed
-        emptycontent.content = "1111"
-        self.assertFalse(cache.canReadFromCache())
+    cache.saveHash()
 
-        cache.saveHash()
+    assert cache.canReadFromCache()
+    cache.saveHash()
 
-        # Page content changed
-        self.testPage.content = "Бла-бла-бла"
-        self.assertFalse(cache.canReadFromCache())
+    # Page template changed, but the page is no longer empty
+    empty_content.content = "2222"
+    assert cache.canReadFromCache()
 
-        cache.saveHash()
 
-        self.assertTrue(cache.canReadFromCache())
-        cache.saveHash()
+def test_cache_subpages(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The cache becomes invalid after a new subpage is added."""
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+    assert not cache.canReadFromCache()
 
-        # Page template changed, but the page is no longer empty
-        emptycontent.content = "2222"
-        self.assertTrue(cache.canReadFromCache())
+    cache.saveHash()
 
-    def testCacheSubpages(self):
-        """
-        Test caching when adding new subpages
-        """
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
-        self.assertFalse(cache.canReadFromCache())
+    assert cache.canReadFromCache()
 
-        cache.saveHash()
+    # Add a new subpage
+    WikiPageFactory().create(test_page, "Подстраница 1", [])
+    assert not cache.canReadFromCache()
 
-        self.assertTrue(cache.canReadFromCache())
+    cache.saveHash()
+    assert cache.canReadFromCache()
 
-        # Add a new subpage
-        WikiPageFactory().create(self.testPage, "Подстраница 1", [])
-        self.assertFalse(cache.canReadFromCache())
 
-        cache.saveHash()
-        self.assertTrue(cache.canReadFromCache())
+def test_cache_style(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The cache becomes invalid when the page style changes."""
+    style = Style()
 
-    def testCacheStyle(self):
-        """
-        Test that changing the page style resets the cache
-        """
-        style = Style()
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+    assert not cache.canReadFromCache()
 
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
-        self.assertFalse(cache.canReadFromCache())
+    cache.saveHash()
+    assert cache.canReadFromCache()
 
-        cache.saveHash()
-        self.assertTrue(cache.canReadFromCache())
+    example_style_dir = "testdata/styles/example_jblog/example_jblog"
+    example_style_dir_2 = "testdata/styles/example_jnet/example_jnet"
 
-        exampleStyleDir = "testdata/styles/example_jblog/example_jblog"
-        exampleStyleDir2 = "testdata/styles/example_jnet/example_jnet"
+    # Change page style
+    style.setPageStyle(test_page, example_style_dir)
 
-        # Change page style
-        style.setPageStyle(self.testPage, exampleStyleDir)
+    assert not cache.canReadFromCache()
 
-        self.assertFalse(cache.canReadFromCache())
+    cache.saveHash()
+    assert cache.canReadFromCache()
 
-        cache.saveHash()
-        self.assertTrue(cache.canReadFromCache())
+    # Change the style once more
+    style.setPageStyle(test_page, example_style_dir_2)
 
-        # Change the style once more
-        style.setPageStyle(self.testPage, exampleStyleDir2)
+    assert not cache.canReadFromCache()
 
-        self.assertFalse(cache.canReadFromCache())
+    cache.saveHash()
+    assert cache.canReadFromCache()
 
-        cache.saveHash()
-        self.assertTrue(cache.canReadFromCache())
+    # Set default style
+    style.setPageStyleDefault(test_page)
 
-        # Set default style
-        style.setPageStyleDefault(self.testPage)
+    assert not cache.canReadFromCache()
 
-        self.assertFalse(cache.canReadFromCache())
+    cache.saveHash()
+    assert cache.canReadFromCache()
 
-        cache.saveHash()
-        self.assertTrue(cache.canReadFromCache())
 
-    def testCacheLoadPlugins1(self):
-        """
-        Test that caching doesn't work when the list of installed plugins changes
-        """
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
-        self.assertFalse(cache.canReadFromCache())
+def test_cache_load_plugins_1(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The cache becomes invalid when a new plugin is loaded."""
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+    assert not cache.canReadFromCache()
 
-        cache.saveHash()
+    cache.saveHash()
 
-        # After generating the page once, if nothing changed, can cache
-        self.assertTrue(cache.canReadFromCache())
+    # After generating the page once, if nothing changed, can cache
+    assert cache.canReadFromCache()
 
-        # Loaded a plugin. Cache should not work
-        self.application.plugins.load(["testdata/plugins/testempty1"])
-        self.assertFalse(cache.canReadFromCache())
+    # Loaded a plugin. Cache should not work
+    application.plugins.load(["testdata/plugins/testempty1"])
+    assert not cache.canReadFromCache()
 
-        cache.saveHash()
+    cache.saveHash()
 
-        # Loaded another plugin
-        self.application.plugins.load(["testdata/plugins/testempty2"])
-        self.assertFalse(cache.canReadFromCache())
+    # Loaded another plugin
+    application.plugins.load(["testdata/plugins/testempty2"])
+    assert not cache.canReadFromCache()
 
-    def testCacheLoadPlugins2(self):
-        """
-        Test that caching doesn't work when the list of installed plugins changes
-        """
-        self.application.plugins.clear()
-        self.application.plugins.load(["testdata/plugins/testempty1"])
-        self.application.plugins.load(["testdata/plugins/testempty2"])
 
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
-        self.assertFalse(cache.canReadFromCache())
+def test_cache_load_plugins_2(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The cache does not depend on the order the plugins are loaded in."""
+    application.plugins.clear()
+    application.plugins.load(["testdata/plugins/testempty1"])
+    application.plugins.load(["testdata/plugins/testempty2"])
 
-        cache.saveHash()
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+    assert not cache.canReadFromCache()
 
-        self.application.plugins.clear()
+    cache.saveHash()
 
-        self.assertFalse(cache.canReadFromCache())
+    application.plugins.clear()
 
-        # Reload plugins in different order
-        self.application.plugins.load(["testdata/plugins/testempty2"])
-        self.application.plugins.load(["testdata/plugins/testempty1"])
+    assert not cache.canReadFromCache()
 
-        self.assertEqual(len(self.application.plugins), 2)
-        self.assertTrue(cache.canReadFromCache())
-        self.application.plugins.clear()
+    # Reload plugins in different order
+    application.plugins.load(["testdata/plugins/testempty2"])
+    application.plugins.load(["testdata/plugins/testempty1"])
 
-    def testConfigThumbSizeCache(self):
-        """
-        Test that changing the default thumbnail size affects caching
-        """
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
-        self.assertFalse(cache.canReadFromCache())
+    assert len(application.plugins) == 2
+    assert cache.canReadFromCache()
+    application.plugins.clear()
 
-        cache.saveHash()
 
-        # After generating the page once, if nothing changed, can cache
-        self.assertTrue(cache.canReadFromCache())
+def test_config_thumb_size_cache(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The cache becomes invalid when the default thumbnail size changes."""
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+    assert not cache.canReadFromCache()
 
-        self.application.config.set(
-            WikiConfig.WIKI_SECTION,
-            WikiConfig.THUMB_SIZE_PARAM,
-            WikiConfig.THUMB_SIZE_DEFAULT + 100,
-        )
+    cache.saveHash()
 
-        self.assertFalse(cache.canReadFromCache())
+    # After generating the page once, if nothing changed, can cache
+    assert cache.canReadFromCache()
 
-        cache.saveHash()
-        self.assertTrue(cache.canReadFromCache())
+    application.config.set(
+        WikiConfig.WIKI_SECTION,
+        WikiConfig.THUMB_SIZE_PARAM,
+        WikiConfig.THUMB_SIZE_DEFAULT + 100,
+    )
 
-        self.application.config.set(
-            WikiConfig.WIKI_SECTION, WikiConfig.THUMB_SIZE_PARAM, "Бла-бла-бла"
-        )
-        self.assertFalse(cache.canReadFromCache())
+    assert not cache.canReadFromCache()
 
-        cache.saveHash()
-        self.application.config.set(
-            WikiConfig.WIKI_SECTION,
-            WikiConfig.THUMB_SIZE_PARAM,
-            WikiConfig.THUMB_SIZE_DEFAULT,
-        )
-        self.assertTrue(cache.canReadFromCache())
+    cache.saveHash()
+    assert cache.canReadFromCache()
 
-    def testConfigFontNameCache(self):
-        """
-        Test that changing the default thumbnail size affects caching
-        """
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
-        self.assertFalse(cache.canReadFromCache())
+    application.config.set(
+        WikiConfig.WIKI_SECTION, WikiConfig.THUMB_SIZE_PARAM, "Бла-бла-бла"
+    )
+    assert not cache.canReadFromCache()
 
-        cache.saveHash()
+    cache.saveHash()
+    application.config.set(
+        WikiConfig.WIKI_SECTION,
+        WikiConfig.THUMB_SIZE_PARAM,
+        WikiConfig.THUMB_SIZE_DEFAULT,
+    )
+    assert cache.canReadFromCache()
 
-        # After generating the page once, if nothing changed, can cache
-        self.assertTrue(cache.canReadFromCache())
 
-        self.application.config.set(
-            HtmlRenderConfig.HTML_SECTION,
-            HtmlRenderConfig.FONT_FACE_NAME_PARAM,
-            "Бла-бла-бла",
-        )
+def test_config_font_name_cache(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The cache becomes invalid when the default font name changes."""
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+    assert not cache.canReadFromCache()
 
-        self.assertFalse(cache.canReadFromCache())
+    cache.saveHash()
 
-        cache.saveHash()
-        self.assertTrue(cache.canReadFromCache())
+    # After generating the page once, if nothing changed, can cache
+    assert cache.canReadFromCache()
 
-    def testResetHash1(self):
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
-        self.assertFalse(cache.canReadFromCache())
+    application.config.set(
+        HtmlRenderConfig.HTML_SECTION,
+        HtmlRenderConfig.FONT_FACE_NAME_PARAM,
+        "Бла-бла-бла",
+    )
 
-        cache.saveHash()
+    assert not cache.canReadFromCache()
 
-        # After generating the page once, if nothing changed, can cache
-        self.assertTrue(cache.canReadFromCache())
+    cache.saveHash()
+    assert cache.canReadFromCache()
 
-        cache.resetHash()
-        self.assertFalse(cache.canReadFromCache())
 
-    def testResetHash2(self):
-        # Just created the page, cannot cache
-        cache = HtmlCache(self.testPage, self.application)
+def test_reset_hash_1(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The cache becomes invalid after the hash is reset."""
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+    assert not cache.canReadFromCache()
 
-        self.assertFalse(cache.canReadFromCache())
-        cache.resetHash()
+    cache.saveHash()
 
-        cache.saveHash()
+    # After generating the page once, if nothing changed, can cache
+    assert cache.canReadFromCache()
 
-        # After generating the page once, if nothing changed, can cache
-        self.assertTrue(cache.canReadFromCache())
+    cache.resetHash()
+    assert not cache.canReadFromCache()
 
-        cache.resetHash()
-        self.assertFalse(cache.canReadFromCache())
+
+def test_reset_hash_2(
+    application: Application, test_page: WikiPage, default_config: HtmlRenderConfig
+) -> None:
+    """The hash can be reset before it is saved."""
+    # Just created the page, cannot cache
+    cache = HtmlCache(test_page, application)
+
+    assert not cache.canReadFromCache()
+    cache.resetHash()
+
+    cache.saveHash()
+
+    # After generating the page once, if nothing changed, can cache
+    assert cache.canReadFromCache()
+
+    cache.resetHash()
+    assert not cache.canReadFromCache()

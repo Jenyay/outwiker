@@ -1,69 +1,87 @@
-# -*- coding: utf-8 -*-
+"""Tests for the table actions of the HTML page."""
 
-import unittest
+from collections.abc import Iterator
 
-from outwiker.gui.tester import Tester
-from outwiker.gui.guiconfig import GeneralGuiConfig
-from outwiker.pages.html.htmlpage import HtmlPageFactory
+import pytest
+
 from outwiker.actions.polyactionsid import (
-    TABLE_STR_ID,
-    TABLE_ROW_STR_ID,
     TABLE_CELL_STR_ID,
+    TABLE_ROW_STR_ID,
+    TABLE_STR_ID,
 )
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.api.core.tree import WikiDocument
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
+from outwiker.gui.guiconfig import GeneralGuiConfig
+from outwiker.gui.tester import Tester
+from outwiker.gui.texteditor import TextEditor
+from outwiker.pages.html.htmlpage import HtmlPageFactory
 
 
-class HtmlTableActionsTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        config = GeneralGuiConfig(self.application.config)
-        config.tableColsCount.remove_option()
-        factory = HtmlPageFactory()
-        self._testpage = factory.create(self.wikiroot, "Страница 1", [])
+@pytest.fixture
+def wiki(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """
+    Wiki with a single HTML page opened in the application.
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self._testpage
+    The table columns count is reset to the default. The application state is
+    reset on teardown.
+    """
+    config = GeneralGuiConfig(application.config)
+    config.tableColsCount.remove_option()
 
-        Tester.dialogTester.appendOk()
+    page = HtmlPageFactory().create(wikiroot, "Страница 1", [])
+    application.wikiroot = wikiroot
+    application.selectedPage = page
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-        Tester.dialogTester.clear()
+    Tester.dialogTester.clear()
+    Tester.dialogTester.appendOk()
 
-    def testInsertTable_01(self):
-        editor = self._getCodeEditor()
-        self.application.actionController.getAction(TABLE_STR_ID).run(None)
+    yield wikiroot
 
-        validResult = """<table border="1">
+    application.selectedPage = None
+    application.wikiroot = None
+    Tester.dialogTester.clear()
+
+
+def _get_code_editor(application: Application) -> TextEditor:
+    return application.mainWindow.pagePanel.pageView.codeEditor
+
+
+def test_insert_table_01(application: Application, wiki: WikiDocument):
+    """Insert a table into an empty editor."""
+    editor = _get_code_editor(application)
+    application.actionController.getAction(TABLE_STR_ID).run(None)
+
+    validResult = """<table border="1">
 <tr>
 <td></td>
 </tr>
 </table>"""
 
-        self.assertEqual(editor.GetText(), validResult)
+    assert editor.GetText() == validResult
 
-    def testInsertRow_01(self):
-        editor = self._getCodeEditor()
-        self.application.actionController.getAction(TABLE_ROW_STR_ID).run(None)
 
-        validResult = """<tr>
+def test_insert_row_01(application: Application, wiki: WikiDocument):
+    """Insert a row into an empty editor."""
+    editor = _get_code_editor(application)
+    application.actionController.getAction(TABLE_ROW_STR_ID).run(None)
+
+    validResult = """<tr>
 <td></td>
 </tr>"""
 
-        self.assertEqual(editor.GetText(), validResult)
+    assert editor.GetText() == validResult
 
-    def testInsertCell_01(self):
-        editor = self._getCodeEditor()
-        self.application.actionController.getAction(TABLE_CELL_STR_ID).run(None)
 
-        validResult = """<td></td>"""
+def test_insert_cell_01(application: Application, wiki: WikiDocument):
+    """Insert a cell into an empty editor."""
+    editor = _get_code_editor(application)
+    application.actionController.getAction(TABLE_CELL_STR_ID).run(None)
 
-        self.assertEqual(editor.GetText(), validResult)
+    validResult = """<td></td>"""
 
-    def _getPageView(self):
-        return self.application.mainWindow.pagePanel.pageView
-
-    def _getCodeEditor(self):
-        return self._getPageView().codeEditor
+    assert editor.GetText() == validResult

@@ -1,151 +1,117 @@
-# -*- coding: utf-8 -*-
+"""Tests for the wiki table rows dialog controller."""
 
-import unittest
+from collections.abc import Iterator
 
-from outwiker.gui.tester import Tester
-from outwiker.gui.tablerowsdialog import TableRowsDialog
+import pytest
+
+from outwiker.api.core.tree import WikiDocument
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.gui.guiconfig import GeneralGuiConfig
-from outwiker.pages.wiki.wikipage import WikiPageFactory
+from outwiker.gui.tablerowsdialog import TableRowsDialog
+from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.tabledialogcontroller import TableRowsDialogController
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class WikiTableRowsDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
+@pytest.fixture
+def wiki(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """Wiki with a wiki page and the default table columns count."""
+    config = GeneralGuiConfig(application.config)
+    config.tableColsCount.remove_option()
+    WikiPageFactory().create(wikiroot, "Страница 1", [])
 
-        config = GeneralGuiConfig(self.application.config)
-        config.tableColsCount.remove_option()
-        factory = WikiPageFactory()
-        self._testpage = factory.create(self.wikiroot, "Страница 1", [])
+    yield wikiroot
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    Tester.dialogTester.clear()
 
-    def testDefault(self):
-        suffix = ""
-        dlg = TableRowsDialog(self.mainWindow)
-        Tester.dialogTester.appendOk()
 
-        controller = TableRowsDialogController(dlg, suffix, self.application.config)
-        controller.showDialog()
+def test_default(main_window: MainWindow, application: Application, wiki: WikiDocument):
+    """The dialog returns a row with a single cell by default."""
+    suffix = ""
+    dlg = TableRowsDialog(main_window)
+    Tester.dialogTester.appendOk()
 
-        result = controller.getResult()
+    controller = TableRowsDialogController(dlg, suffix, application.config)
+    controller.showDialog()
 
-        validResult = """(:row:)
+    result = controller.getResult()
+
+    validResult = """(:row:)
 (:cell:)"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testDefault_suffix(self):
-        suffix = "20"
-        dlg = TableRowsDialog(self.mainWindow)
-        Tester.dialogTester.appendOk()
 
-        controller = TableRowsDialogController(dlg, suffix, self.application.config)
-        controller.showDialog()
+def test_default_suffix(
+    main_window: MainWindow, application: Application, wiki: WikiDocument
+):
+    """The suffix is added to the row tags."""
+    suffix = "20"
+    dlg = TableRowsDialog(main_window)
+    Tester.dialogTester.appendOk()
 
-        result = controller.getResult()
+    controller = TableRowsDialogController(dlg, suffix, application.config)
+    controller.showDialog()
 
-        validResult = """(:row20:)
+    result = controller.getResult()
+
+    validResult = """(:row20:)
 (:cell20:)"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testCells(self):
-        suffix = ""
-        dlg = TableRowsDialog(self.mainWindow)
-        controller = TableRowsDialogController(dlg, suffix, self.application.config)
 
-        dlg.colsCount = 5
-        Tester.dialogTester.appendOk()
+def test_cells(main_window: MainWindow, application: Application, wiki: WikiDocument):
+    """The dialog creates the requested number of cells."""
+    suffix = ""
+    dlg = TableRowsDialog(main_window)
+    controller = TableRowsDialogController(dlg, suffix, application.config)
 
-        controller.showDialog()
+    dlg.colsCount = 5
+    Tester.dialogTester.appendOk()
 
-        result = controller.getResult()
+    controller.showDialog()
 
-        validResult = """(:row:)
+    result = controller.getResult()
+
+    validResult = """(:row:)
 (:cell:)
 (:cell:)
 (:cell:)
 (:cell:)
 (:cell:)"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testRowsCells(self):
-        suffix = ""
-        dlg = TableRowsDialog(self.mainWindow)
-        controller = TableRowsDialogController(dlg, suffix, self.application.config)
 
-        dlg.colsCount = 5
-        dlg.rowsCount = 3
-        Tester.dialogTester.appendOk()
+def test_rows_cells(
+    main_window: MainWindow, application: Application, wiki: WikiDocument
+):
+    """The dialog creates the requested number of rows and cells."""
+    suffix = ""
+    dlg = TableRowsDialog(main_window)
+    controller = TableRowsDialogController(dlg, suffix, application.config)
 
-        controller.showDialog()
+    dlg.colsCount = 5
+    dlg.rowsCount = 3
+    Tester.dialogTester.appendOk()
 
-        result = controller.getResult()
+    controller.showDialog()
 
-        validResult = """(:row:)
+    result = controller.getResult()
+
+    validResult = """(:row:)
 (:cell:)
 (:cell:)
 (:cell:)
 (:cell:)
 (:cell:)
-(:row:)
-(:cell:)
-(:cell:)
-(:cell:)
-(:cell:)
-(:cell:)
-(:row:)
-(:cell:)
-(:cell:)
-(:cell:)
-(:cell:)
-(:cell:)"""
-
-        self.assertEqual(result, validResult, result)
-
-    def testColsCount(self):
-        suffix = ""
-        dlg = TableRowsDialog(self.mainWindow)
-        Tester.dialogTester.appendOk()
-
-        controller = TableRowsDialogController(dlg, suffix, self.application.config)
-        dlg.colsCount = 10
-        controller.showDialog()
-
-        dlg2 = TableRowsDialog(self.mainWindow)
-        controller2 = TableRowsDialogController(dlg2, suffix, self.application.config)
-
-        self.assertEqual(dlg2.colsCount, 10)
-
-        Tester.dialogTester.appendOk()
-        controller2.showDialog()
-
-    def testHCells(self):
-        suffix = ""
-        dlg = TableRowsDialog(self.mainWindow)
-        controller = TableRowsDialogController(dlg, suffix, self.application.config)
-
-        dlg.colsCount = 5
-        dlg.rowsCount = 3
-        dlg.headerCells = True
-        Tester.dialogTester.appendOk()
-
-        controller.showDialog()
-
-        result = controller.getResult()
-
-        validResult = """(:row:)
-(:hcell:)
-(:hcell:)
-(:hcell:)
-(:hcell:)
-(:hcell:)
 (:row:)
 (:cell:)
 (:cell:)
@@ -159,4 +125,62 @@ class WikiTableRowsDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
 (:cell:)
 (:cell:)"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
+
+
+def test_cols_count(
+    main_window: MainWindow, application: Application, wiki: WikiDocument
+):
+    """The columns count is saved in the configuration."""
+    suffix = ""
+    dlg = TableRowsDialog(main_window)
+    Tester.dialogTester.appendOk()
+
+    controller = TableRowsDialogController(dlg, suffix, application.config)
+    dlg.colsCount = 10
+    controller.showDialog()
+
+    dlg2 = TableRowsDialog(main_window)
+    controller2 = TableRowsDialogController(dlg2, suffix, application.config)
+
+    assert dlg2.colsCount == 10
+
+    Tester.dialogTester.appendOk()
+    controller2.showDialog()
+
+
+def test_hcells(main_window: MainWindow, application: Application, wiki: WikiDocument):
+    """The header cells are created in the first row."""
+    suffix = ""
+    dlg = TableRowsDialog(main_window)
+    controller = TableRowsDialogController(dlg, suffix, application.config)
+
+    dlg.colsCount = 5
+    dlg.rowsCount = 3
+    dlg.headerCells = True
+    Tester.dialogTester.appendOk()
+
+    controller.showDialog()
+
+    result = controller.getResult()
+
+    validResult = """(:row:)
+(:hcell:)
+(:hcell:)
+(:hcell:)
+(:hcell:)
+(:hcell:)
+(:row:)
+(:cell:)
+(:cell:)
+(:cell:)
+(:cell:)
+(:cell:)
+(:row:)
+(:cell:)
+(:cell:)
+(:cell:)
+(:cell:)
+(:cell:)"""
+
+    assert result == validResult

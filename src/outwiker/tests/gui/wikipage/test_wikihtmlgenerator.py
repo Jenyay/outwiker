@@ -1,25 +1,22 @@
-# -*- coding: utf-8 -*-
+"""Tests for the generator of the wiki page HTML."""
 
-import os
-import os.path
-from tempfile import mkdtemp
-from unittest import TestCase
+from collections.abc import Callable, Iterator
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.attachment import Attachment
-from outwiker.core.defines import PAGE_RESULT_HTML
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.core.application import Application
 from outwiker.core.style import Style
 from outwiker.gui.guiconfig import HtmlRenderConfig
-from outwiker.pages.wiki.parser.command import Command
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
 from outwiker.pages.wiki.emptycontent import EmptyContent
+from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
+from outwiker.pages.wiki.parser.command import Command
 from outwiker.pages.wiki.wikiconfig import WikiConfig
-from outwiker.tests.utils import removeDir
-from outwiker.tests.basetestcases import BaseOutWikerMixin
 
 
 class ExampleFooterWikiCommand(Command):
+    """Command appending its content to the footer of the page."""
+
     def execute(self, params, content):
         self.parser.appendToFooter(content)
         return ""
@@ -30,6 +27,8 @@ class ExampleFooterWikiCommand(Command):
 
 
 class ExampleHeadWikiCommand(Command):
+    """Command appending its content to the head of the page."""
+
     def execute(self, params, content):
         self.parser.appendToHead(content)
         return ""
@@ -39,136 +38,166 @@ class ExampleHeadWikiCommand(Command):
         return "head"
 
 
-class WikiHtmlGeneratorTest(BaseOutWikerMixin, TestCase):
-    def setUp(self):
-        self.initApplication()
-        self.filesPath = "testdata/samplefiles/"
-        self.__createWiki()
+@pytest.fixture
+def default_config(application: Application) -> Iterator[HtmlRenderConfig]:
+    """
+    HTML render and wiki settings reset to the default values.
 
-        files = ["image.jpg", "dir"]
-        self.wikicommands = [
-            ExampleFooterWikiCommand,
-            ExampleHeadWikiCommand,
-        ]
+    The application is shared between the tests of the module, so every option
+    changed by the tests is removed on teardown.
+    """
+    html_config = HtmlRenderConfig(application.config)
+    wiki_config = WikiConfig(application.config)
+    empty_content = EmptyContent(application.config)
 
-        fullFilesPath = [os.path.join(self.filesPath, fname) for fname in files]
+    wiki_config.thumbSizeOptions.value = WikiConfig.THUMB_SIZE_DEFAULT
+    html_config.fontName.value = HtmlRenderConfig.FONT_NAME_DEFAULT
 
-        self.attach_page2 = Attachment(self.wikiroot["Страница 2"])
+    yield html_config
 
-        # Прикрепим к двум страницам файлы
-        Attachment(self.testPage).attach(fullFilesPath)
+    html_config.fontName.remove_option()
+    wiki_config.thumbSizeOptions.remove_option()
+    empty_content.option.remove_option()
 
-        self.wikitext = """Бла-бла-бла
+
+@pytest.fixture
+def test_page(
+    page_with_attachments: Callable[[list[str]], WikiPage],
+) -> WikiPage:
+    """Wiki page with the attached files and the wiki notation content."""
+    page = page_with_attachments(["image.jpg", "dir"])
+
+    page.content = """Бла-бла-бла
         %thumb maxsize=250%Attach:image.jpg%%
         Бла-бла-бла"""
 
-        self.testPage.content = self.wikitext
+    return page
 
-        self.__htmlconfig = HtmlRenderConfig(self.application.config)
-        self.__setDefaultConfig()
 
-        self.resultPath = os.path.join(self.testPage.path, PAGE_RESULT_HTML)
+@pytest.fixture
+def parser_commands(application: Application) -> Iterator[None]:
+    """Footer and head commands added to every wiki parser."""
+    commands = [ExampleFooterWikiCommand, ExampleHeadWikiCommand]
 
-        self.application.onWikiParserPrepare += self.__onWikiParserPrepare
+    def _on_wiki_parser_prepare(parser) -> None:
+        for command in commands:
+            parser.addCommand(command(parser))
 
-    def __setDefaultConfig(self):
-        # Установим размер превьюшки, не совпадающий с размером по умолчанию
-        self.application.config.set(
-            WikiConfig.WIKI_SECTION,
-            WikiConfig.THUMB_SIZE_PARAM,
-            WikiConfig.THUMB_SIZE_DEFAULT,
-        )
+    application.onWikiParserPrepare += _on_wiki_parser_prepare
 
-        self.application.config.set(
-            HtmlRenderConfig.HTML_SECTION,
-            HtmlRenderConfig.FONT_FACE_NAME_PARAM,
-            HtmlRenderConfig.FONT_NAME_DEFAULT,
-        )
+    yield
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    application.onWikiParserPrepare -= _on_wiki_parser_prepare
 
-        self.wikiroot = createNotesTree(self.path)
 
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
+def _make_html(application: Application, page: WikiPage) -> str:
+    """Generate the HTML code of the page."""
+    generator = HtmlGenerator(page, application)
+    return generator.makeHtml(Style().getPageStyle(page))
 
-    def __onWikiParserPrepare(self, parser):
-        list([parser.addCommand(command(parser)) for command in self.wikicommands])
 
-    def tearDown(self):
-        self.destroyApplication()
-        removeDir(self.path)
+def test_empty_1(
+    application: Application,
+    test_page: WikiPage,
+    default_config: HtmlRenderConfig,
+    parser_commands: None,
+) -> None:
+    """The template of the empty content is used for an empty page."""
+    text = "бла-бла-бла"
 
-    def testEmpty1(self):
-        text = "бла-бла-бла"
+    content = EmptyContent(application.config)
+    content.content = text
 
-        content = EmptyContent(self.application.config)
-        content.content = text
+    # Clear the content to use EmptyContent
+    test_page.content = ""
 
-        # Очистим содержимое, чтобы использовать EmptyContent
-        self.testPage.content = ""
+    result = _make_html(application, test_page)
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert text in result
 
-        self.assertTrue(text in result)
 
-    def testEmpty2(self):
-        text = "(:attachlist:)"
+def test_empty_2(
+    application: Application,
+    test_page: WikiPage,
+    default_config: HtmlRenderConfig,
+    parser_commands: None,
+) -> None:
+    """The attach list command works inside the empty content template."""
+    text = "(:attachlist:)"
 
-        content = EmptyContent(self.application.config)
-        content.content = text
+    content = EmptyContent(application.config)
+    content.content = text
 
-        # Очистим содержимое, чтобы использовать EmptyContent
-        self.testPage.content = ""
+    # Clear the content to use EmptyContent
+    test_page.content = ""
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    result = _make_html(application, test_page)
 
-        self.assertTrue("image.jpg" in result)
+    assert "image.jpg" in result
 
-    def testFooter_01(self):
-        text = "Бла-бла-бла(:footer:)Подвал 1(:footerend:)"
-        self.testPage.content = text
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+def test_footer_01(
+    application: Application,
+    test_page: WikiPage,
+    default_config: HtmlRenderConfig,
+    parser_commands: None,
+) -> None:
+    """The footer command adds its content to the end of the body."""
+    text = "Бла-бла-бла(:footer:)Подвал 1(:footerend:)"
+    test_page.content = text
 
-        self.assertIn(
-            "Бла-бла-бла<br/>\nПодвал 1\n</body>", result.replace("\r\n", "\n")
-        )
+    result = _make_html(application, test_page)
 
-    def testFooter_02(self):
-        text = "Бла-бла-бла(:footer:)Подвал 1(:footerend:)(:footer:)Подвал 2(:footerend:)11111"
-        self.testPage.content = text
+    assert "Бла-бла-бла<br/>\nПодвал 1\n</body>" in result.replace("\r\n", "\n")
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
 
-        self.assertIn(
-            "Бла-бла-бла11111<br/>\nПодвал 1Подвал 2\n</body>",
-            result.replace("\r\n", "\n"),
-        )
+def test_footer_02(
+    application: Application,
+    test_page: WikiPage,
+    default_config: HtmlRenderConfig,
+    parser_commands: None,
+) -> None:
+    """The contents of several footer commands are joined in the footer."""
+    text = (
+        "Бла-бла-бла(:footer:)Подвал 1(:footerend:)(:footer:)Подвал 2(:footerend:)11111"
+    )
+    test_page.content = text
 
-    def testHead_01(self):
-        text = "Бла-бла-бла(:head:)Заголовок 1(:headend:)"
-        self.testPage.content = text
+    result = _make_html(application, test_page)
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    assert "Бла-бла-бла11111<br/>\nПодвал 1Подвал 2\n</body>" in result.replace(
+        "\r\n", "\n"
+    )
 
-        self.assertIn("Заголовок 1\n</head>", result.replace("\r\n", "\n"))
 
-    def testHead_02(self):
-        text = """Бла-бла-бла
+def test_head_01(
+    application: Application,
+    test_page: WikiPage,
+    default_config: HtmlRenderConfig,
+    parser_commands: None,
+) -> None:
+    """The head command adds its content to the end of the head."""
+    text = "Бла-бла-бла(:head:)Заголовок 1(:headend:)"
+    test_page.content = text
+
+    result = _make_html(application, test_page)
+
+    assert "Заголовок 1\n</head>" in result.replace("\r\n", "\n")
+
+
+def test_head_02(
+    application: Application,
+    test_page: WikiPage,
+    default_config: HtmlRenderConfig,
+    parser_commands: None,
+) -> None:
+    """The contents of several head commands are joined in the head."""
+    text = """Бла-бла-бла
 (:head:)Заголовок 1(:headend:)
 (:head:)Заголовок 2(:headend:)
 """
-        self.testPage.content = text
+    test_page.content = text
 
-        generator = HtmlGenerator(self.testPage, self.application)
-        result = generator.makeHtml(Style().getPageStyle(self.testPage))
+    result = _make_html(application, test_page)
 
-        self.assertIn("Заголовок 1Заголовок 2\n</head>", result.replace("\r\n", "\n"))
+    assert "Заголовок 1Заголовок 2\n</head>" in result.replace("\r\n", "\n")

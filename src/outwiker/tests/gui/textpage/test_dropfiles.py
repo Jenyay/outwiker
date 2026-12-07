@@ -1,84 +1,128 @@
-# -*- coding: utf-8 -*-
+"""Tests for dropping files to the text page editor."""
 
-import os.path
-import unittest
+import os
+from collections.abc import Iterator
 
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
+from outwiker.gui.editorfilesdroptarget import EditorFilesDropTarget
+from outwiker.gui.texteditor import TextEditor
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class TextEditorDropTargetTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    """
-    Test for drop files to the HTML editor
-    """
+@pytest.fixture
+def testpage(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiPage]:
+    """Text page opened and selected in the application."""
+    page = TextPageFactory().create(wikiroot, "Страница", [])
+    application.wikiroot = wikiroot
+    application.selectedPage = page
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self.testpage = TextPageFactory().create(self.wikiroot, "Страница", [])
+    yield page
 
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.testpage
+    application.selectedPage = None
+    application.wikiroot = None
 
-        self.editor = self.application.mainWindow.pagePanel.pageView.GetEditor()
-        self.dropTarget = self.editor.dropTarget
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+@pytest.fixture
+def editor(main_window: MainWindow, testpage: WikiPage) -> TextEditor:
+    """Editor of the selected text page."""
+    return main_window.pagePanel.pageView.GetEditor()
 
-    def test_drop_empty(self):
-        files = []
-        self.dropTarget.OnDropFiles(0, 0, files)
 
-        expected_text = ""
-        self.assertEqual(self.editor.GetText(), expected_text)
+@pytest.fixture
+def drop_target(editor: TextEditor) -> EditorFilesDropTarget:
+    """Drop target of the page editor."""
+    return editor.dropTarget
 
-    def test_drop_single_external(self):
-        files = [os.path.abspath("testdata/images/icon.png")]
-        self.dropTarget.OnDropFiles(0, 0, files)
 
-        expected_text = files[0]
-        self.assertEqual(self.editor.GetText(), expected_text)
+def _image_path(name: str) -> str:
+    """Absolute path of the image used in the drag and drop tests."""
+    return os.path.abspath(os.path.join("testdata", "images", name))
 
-    def test_drop_several_external(self):
-        files = [
-            os.path.abspath("testdata/images/icon.png"),
-            os.path.abspath("testdata/images/first.png"),
-        ]
-        self.dropTarget.OnDropFiles(0, 0, files)
 
-        expected_text = " ".join(files)
-        self.assertEqual(self.editor.GetText(), expected_text)
+def test_drop_empty(editor: TextEditor, drop_target: EditorFilesDropTarget) -> None:
+    """Dropping an empty list of files does not change the text."""
+    files = []
+    drop_target.OnDropFiles(0, 0, files)
 
-    def test_drop_single_attach(self):
-        attach = Attachment(self.testpage)
-        attach.attach(["testdata/images/icon.png"])
+    expected_text = ""
+    assert editor.GetText() == expected_text
 
-        files = sorted(attach.attachmentFull)
-        self.dropTarget.OnDropFiles(0, 0, files)
 
-        expected_text = "icon.png"
-        self.assertEqual(self.editor.GetText(), expected_text)
+def test_drop_single_external(
+    editor: TextEditor, drop_target: EditorFilesDropTarget
+) -> None:
+    """A single external file is inserted as a path."""
+    files = [_image_path("icon.png")]
+    drop_target.OnDropFiles(0, 0, files)
 
-    def test_drop_several_attach(self):
-        attach = Attachment(self.testpage)
-        attach.attach(["testdata/images/icon.png", "testdata/images/first.png"])
+    expected_text = files[0]
+    assert editor.GetText() == expected_text
 
-        files = sorted(attach.attachmentFull)
-        self.dropTarget.OnDropFiles(0, 0, files)
 
-        expected_text = "first.png icon.png"
-        self.assertEqual(self.editor.GetText(), expected_text)
+def test_drop_several_external(
+    editor: TextEditor, drop_target: EditorFilesDropTarget
+) -> None:
+    """Several external files are inserted as space separated paths."""
+    files = [_image_path("icon.png"), _image_path("first.png")]
+    drop_target.OnDropFiles(0, 0, files)
 
-    def test_drop_several_mixed(self):
-        attach = Attachment(self.testpage)
-        attach.attach(["testdata/images/first.png"])
+    expected_text = " ".join(files)
+    assert editor.GetText() == expected_text
 
-        files = attach.attachmentFull + [os.path.abspath("testdata/images/icon.png")]
-        self.dropTarget.OnDropFiles(0, 0, files)
 
-        expected_text = "first.png " + os.path.abspath("testdata/images/icon.png")
+def test_drop_single_attach(
+    editor: TextEditor,
+    drop_target: EditorFilesDropTarget,
+    testpage: WikiPage,
+) -> None:
+    """A single attached file is inserted as a file name."""
+    attach = Attachment(testpage)
+    attach.attach([_image_path("icon.png")])
 
-        self.assertEqual(self.editor.GetText(), expected_text)
+    files = sorted(attach.attachmentFull)
+    drop_target.OnDropFiles(0, 0, files)
+
+    expected_text = "icon.png"
+    assert editor.GetText() == expected_text
+
+
+def test_drop_several_attach(
+    editor: TextEditor,
+    drop_target: EditorFilesDropTarget,
+    testpage: WikiPage,
+) -> None:
+    """Several attached files are inserted as file names."""
+    attach = Attachment(testpage)
+    attach.attach([_image_path("icon.png"), _image_path("first.png")])
+
+    files = sorted(attach.attachmentFull)
+    drop_target.OnDropFiles(0, 0, files)
+
+    expected_text = "first.png icon.png"
+    assert editor.GetText() == expected_text
+
+
+def test_drop_several_mixed(
+    editor: TextEditor,
+    drop_target: EditorFilesDropTarget,
+    testpage: WikiPage,
+) -> None:
+    """The attached files and the external files are inserted together."""
+    attach = Attachment(testpage)
+    attach.attach([_image_path("first.png")])
+
+    files = attach.attachmentFull + [_image_path("icon.png")]
+    drop_target.OnDropFiles(0, 0, files)
+
+    expected_text = "first.png " + _image_path("icon.png")
+    assert editor.GetText() == expected_text

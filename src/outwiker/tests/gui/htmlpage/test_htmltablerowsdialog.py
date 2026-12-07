@@ -1,57 +1,66 @@
-# -*- coding: utf-8 -*-
+"""Tests for the HTML table rows dialog controller."""
 
-import unittest
+from collections.abc import Iterator
 
-from outwiker.gui.tester import Tester
+import pytest
+
+from outwiker.api.core.tree import WikiDocument
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.app.owapplication import OutWikerApplication
+from outwiker.core.application import Application
 from outwiker.gui.guiconfig import GeneralGuiConfig
 from outwiker.gui.tablerowsdialog import TableRowsDialog
+from outwiker.gui.tester import Tester
 from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.pages.html.tabledialogcontroller import TableRowsDialogController
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 
 
-class HtmlTableRowsDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-        self._application = self.application
+@pytest.fixture
+def wiki(
+    application: Application,
+    ow_application: OutWikerApplication,
+    wikiroot: WikiDocument,
+) -> Iterator[WikiDocument]:
+    """Wiki with an HTML page and the default table columns count."""
+    config = GeneralGuiConfig(application.config)
+    config.tableColsCount.remove_option()
+    HtmlPageFactory().create(wikiroot, "Страница 1", [])
 
-        config = GeneralGuiConfig(self._application.config)
-        config.tableColsCount.remove_option()
-        factory = HtmlPageFactory()
-        self._testpage = factory.create(self.wikiroot, "Страница 1", [])
+    yield wikiroot
 
-    def tearDown(self):
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
+    Tester.dialogTester.clear()
 
-    def testDefault(self):
-        dlg = TableRowsDialog(self.mainWindow)
-        Tester.dialogTester.appendOk()
 
-        controller = TableRowsDialogController(dlg, self._application.config)
-        controller.showDialog()
+def test_default(main_window: MainWindow, application: Application, wiki: WikiDocument):
+    """The dialog returns a row with a single cell by default."""
+    dlg = TableRowsDialog(main_window)
+    Tester.dialogTester.appendOk()
 
-        result = controller.getResult()
+    controller = TableRowsDialogController(dlg, application.config)
+    controller.showDialog()
 
-        validResult = """<tr>
+    result = controller.getResult()
+
+    validResult = """<tr>
 <td></td>
 </tr>"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testCells(self):
-        dlg = TableRowsDialog(self.mainWindow)
-        controller = TableRowsDialogController(dlg, self._application.config)
 
-        dlg.colsCount = 5
-        Tester.dialogTester.appendOk()
+def test_cells(main_window: MainWindow, application: Application, wiki: WikiDocument):
+    """The dialog creates the requested number of cells."""
+    dlg = TableRowsDialog(main_window)
+    controller = TableRowsDialogController(dlg, application.config)
 
-        controller.showDialog()
+    dlg.colsCount = 5
+    Tester.dialogTester.appendOk()
 
-        result = controller.getResult()
+    controller.showDialog()
 
-        validResult = """<tr>
+    result = controller.getResult()
+
+    validResult = """<tr>
 <td></td>
 <td></td>
 <td></td>
@@ -59,21 +68,25 @@ class HtmlTableRowsDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
 <td></td>
 </tr>"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testRowsCells(self):
-        dlg = TableRowsDialog(self.mainWindow)
-        controller = TableRowsDialogController(dlg, self._application.config)
 
-        dlg.colsCount = 5
-        dlg.rowsCount = 3
-        Tester.dialogTester.appendOk()
+def test_rows_cells(
+    main_window: MainWindow, application: Application, wiki: WikiDocument
+):
+    """The dialog creates the requested number of rows and cells."""
+    dlg = TableRowsDialog(main_window)
+    controller = TableRowsDialogController(dlg, application.config)
 
-        controller.showDialog()
+    dlg.colsCount = 5
+    dlg.rowsCount = 3
+    Tester.dialogTester.appendOk()
 
-        result = controller.getResult()
+    controller.showDialog()
 
-        validResult = """<tr>
+    result = controller.getResult()
+
+    validResult = """<tr>
 <td></td>
 <td></td>
 <td></td>
@@ -95,38 +108,44 @@ class HtmlTableRowsDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
 <td></td>
 </tr>"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult
 
-    def testColsCount(self):
-        dlg = TableRowsDialog(self.mainWindow)
-        Tester.dialogTester.appendOk()
 
-        controller = TableRowsDialogController(dlg, self._application.config)
-        dlg.colsCount = 10
-        controller.showDialog()
+def test_cols_count(
+    main_window: MainWindow, application: Application, wiki: WikiDocument
+):
+    """The columns count is saved in the configuration."""
+    dlg = TableRowsDialog(main_window)
+    Tester.dialogTester.appendOk()
 
-        dlg2 = TableRowsDialog(self.mainWindow)
-        controller2 = TableRowsDialogController(dlg2, self._application.config)
+    controller = TableRowsDialogController(dlg, application.config)
+    dlg.colsCount = 10
+    controller.showDialog()
 
-        self.assertEqual(dlg2.colsCount, 10)
+    dlg2 = TableRowsDialog(main_window)
+    controller2 = TableRowsDialogController(dlg2, application.config)
 
-        Tester.dialogTester.appendOk()
-        controller2.showDialog()
+    assert dlg2.colsCount == 10
 
-    def testHCells(self):
-        dlg = TableRowsDialog(self.mainWindow)
-        controller = TableRowsDialogController(dlg, self._application.config)
+    Tester.dialogTester.appendOk()
+    controller2.showDialog()
 
-        dlg.colsCount = 5
-        dlg.rowsCount = 3
-        dlg.headerCells = True
-        Tester.dialogTester.appendOk()
 
-        controller.showDialog()
+def test_hcells(main_window: MainWindow, application: Application, wiki: WikiDocument):
+    """The header cells are created in the first row."""
+    dlg = TableRowsDialog(main_window)
+    controller = TableRowsDialogController(dlg, application.config)
 
-        result = controller.getResult()
+    dlg.colsCount = 5
+    dlg.rowsCount = 3
+    dlg.headerCells = True
+    Tester.dialogTester.appendOk()
 
-        validResult = """<tr>
+    controller.showDialog()
+
+    result = controller.getResult()
+
+    validResult = """<tr>
 <th></th>
 <th></th>
 <th></th>
@@ -148,4 +167,4 @@ class HtmlTableRowsDialogTest(unittest.TestCase, BaseOutWikerGUIMixin):
 <td></td>
 </tr>"""
 
-        self.assertEqual(result, validResult, result)
+    assert result == validResult

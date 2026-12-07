@@ -1,82 +1,82 @@
-# -*- coding: utf-8 -*-
+"""Tests for the HTML pages."""
 
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Iterator
 
-from outwiker.api.core.tree import createNotesTree, loadNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, loadNotesTree
 from outwiker.pages.html.htmlpage import HtmlPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class HtmlPagesTest(unittest.TestCase):
-    """
-    Тесты HTML-страниц
-    """
+@pytest.fixture
+def html_wiki(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with two HTML pages."""
+    factory = HtmlPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
 
-    def setUp(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    return wikiroot
 
-        self.__eventcount = 0
-        self.__eventSender = None
 
-        self.wikiroot = createNotesTree(self.path)
+@pytest.fixture
+def page_updates(html_wiki: WikiDocument) -> Iterator[list]:
+    """Senders of the page update events of the wiki."""
+    senders: list = []
 
-        factory = HtmlPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
+    def _on_page_update(sender, **kwargs) -> None:
+        senders.append(sender)
 
-        self.wikiroot.onPageUpdate += self.__onPageUpdate
+    html_wiki.onPageUpdate += _on_page_update
 
-    def tearDown(self):
-        self.wikiroot.onPageUpdate -= self.__onPageUpdate
-        removeDir(self.path)
+    yield senders
 
-    def __onPageUpdate(self, sender, **kwargs):
-        self.__eventcount += 1
-        self.__eventSender = sender
+    html_wiki.onPageUpdate -= _on_page_update
 
-    def testAutoLineWrap(self):
-        factory = HtmlPageFactory()
-        page = self.wikiroot["Страница 1"]
-        page_adapter = factory.createPageAdapter(page)
-        self.assertTrue(page_adapter.autoLineWrap)
 
-        page_adapter.autoLineWrap = False
-        self.assertFalse(page_adapter.autoLineWrap)
+def test_auto_line_wrap(html_wiki: WikiDocument):
+    factory = HtmlPageFactory()
+    page = html_wiki["Страница 1"]
+    page_adapter = factory.createPageAdapter(page)
+    assert page_adapter.autoLineWrap
 
-    def testAutoLineWrapReload(self):
-        factory = HtmlPageFactory()
-        page = self.wikiroot["Страница 1"]
-        page_adapter = factory.createPageAdapter(page)
-        page_adapter.autoLineWrap = False
-        self.assertFalse(page_adapter.autoLineWrap)
+    page_adapter.autoLineWrap = False
+    assert not page_adapter.autoLineWrap
 
-        wiki = loadNotesTree(self.path)
-        page2 = wiki["Страница 1"]
-        page_adapter2 = factory.createPageAdapter(page2)
-        self.assertFalse(page_adapter2.autoLineWrap)
 
-    def testAutoLineWrapRename(self):
-        factory = HtmlPageFactory()
-        page = self.wikiroot["Страница 1"]
-        page_adapter = factory.createPageAdapter(page)
-        page_adapter.autoLineWrap = False
+def test_auto_line_wrap_reload(html_wiki: WikiDocument):
+    factory = HtmlPageFactory()
+    page = html_wiki["Страница 1"]
+    page_adapter = factory.createPageAdapter(page)
+    page_adapter.autoLineWrap = False
+    assert not page_adapter.autoLineWrap
 
-        self.wikiroot["Страница 1"].title = "Страница 666"
-        page2 = self.wikiroot["Страница 666"]
-        page_adapter2 = factory.createPageAdapter(page2)
-        self.assertFalse(page_adapter2.autoLineWrap)
+    wiki = loadNotesTree(html_wiki.path)
+    page2 = wiki["Страница 1"]
+    page_adapter2 = factory.createPageAdapter(page2)
+    assert not page_adapter2.autoLineWrap
 
-        wiki = loadNotesTree(self.path)
-        page3 = wiki["Страница 666"]
-        page_adapter3 = factory.createPageAdapter(page3)
-        self.assertFalse(page_adapter3.autoLineWrap)
 
-    def testLineWrapEvent(self):
-        page = self.wikiroot["Страница 1"]
-        page_adapter = HtmlPageFactory().createPageAdapter(page)
-        page_adapter.autoLineWrap = False
+def test_auto_line_wrap_rename(html_wiki: WikiDocument):
+    factory = HtmlPageFactory()
+    page = html_wiki["Страница 1"]
+    page_adapter = factory.createPageAdapter(page)
+    page_adapter.autoLineWrap = False
 
-        self.assertEqual(self.__eventcount, 1)
-        self.assertEqual(self.__eventSender, self.wikiroot["Страница 1"])
+    html_wiki["Страница 1"].title = "Страница 666"
+    page2 = html_wiki["Страница 666"]
+    page_adapter2 = factory.createPageAdapter(page2)
+    assert not page_adapter2.autoLineWrap
+
+    wiki = loadNotesTree(html_wiki.path)
+    page3 = wiki["Страница 666"]
+    page_adapter3 = factory.createPageAdapter(page3)
+    assert not page_adapter3.autoLineWrap
+
+
+def test_line_wrap_event(html_wiki: WikiDocument, page_updates: list):
+    page = html_wiki["Страница 1"]
+    page_adapter = HtmlPageFactory().createPageAdapter(page)
+    page_adapter.autoLineWrap = False
+
+    assert len(page_updates) == 1
+    assert page_updates[0] == html_wiki["Страница 1"]

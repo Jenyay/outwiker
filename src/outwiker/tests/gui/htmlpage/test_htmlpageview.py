@@ -1,369 +1,322 @@
-# -*- coding: utf-8 -*-
+"""Tests for the HTML page view."""
 
-import os.path
-import unittest
+import os
+from collections.abc import Iterator
 
+import pytest
 import wx
 
-from outwiker.api.core.tree import loadNotesTree
-from outwiker.core.defines import PAGE_RESULT_HTML
-from outwiker.core.defines import PAGE_MODE_TEXT, PAGE_MODE_PREVIEW
+from outwiker.api.core.tree import WikiDocument, loadNotesTree
+from outwiker.app.gui.mainwindow import MainWindow
+from outwiker.core.application import Application
+from outwiker.core.defines import PAGE_MODE_PREVIEW, PAGE_MODE_TEXT, PAGE_RESULT_HTML
 from outwiker.gui.rootpagepanel import RootPagePanel
+from outwiker.gui.texteditor import TextEditor
 from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.pages.html.htmlpageview import HtmlPageView
-from outwiker.tests.basetestcases import BaseOutWikerGUIMixin
 from outwiker.utilites.textfile import readTextFile
 
 
-class HtmlPageViewTest(unittest.TestCase, BaseOutWikerGUIMixin):
+@pytest.fixture(autouse=True)
+def _reset_events(application: Application, main_window: MainWindow) -> Iterator[None]:
     """
-    Тесты вида HTML-страниц
+    Clear the page processing handlers before and after the test.
+
+    The application is shared between the tests of the module, so the
+    handlers added by a test should not leak into the next one.
     """
+    application.onPostprocessing.clear()
+    application.onPreprocessing.clear()
 
-    def setUp(self):
-        self.initApplication()
-        self.wikiroot = self.createWiki()
-
-        self.application.onPostprocessing.clear()
-        self.application.onPreprocessing.clear()
-
-        HtmlPageFactory().create(self.wikiroot, "HTML-страница", [])
-        HtmlPageFactory().create(self.wikiroot, "HTML-страница 2", [])
-
-    def tearDown(self):
-        self.application.onPostprocessing.clear()
-        self.application.onPreprocessing.clear()
-
-        self.destroyApplication()
-        self.destroyWiki(self.wikiroot)
-
-    def testType(self):
-        self.application.wikiroot = self.wikiroot
-        self.assertEqual(RootPagePanel, type(self.mainWindow.pagePanel.pageView))
-
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        self.assertEqual(
-            HtmlPageView, type(self.application.mainWindow.pagePanel.pageView)
-        )
-
-        self.application.selectedPage = self.wikiroot["HTML-страница 2"]
-        self.assertEqual(
-            HtmlPageView, type(self.application.mainWindow.pagePanel.pageView)
-        )
-
-        self.application.selectedPage = None
-        self.assertEqual(RootPagePanel, type(self.mainWindow.pagePanel.pageView))
-
-    def testDefaultSelectedPage(self):
-        """
-        Тест на выбор вкладок по умолчанию
-        """
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-
-        # Т.к. страница пустая, то по умолчанию выбирается вкладка с кодом
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(), PAGE_MODE_TEXT
-        )
-
-        self.wikiroot["HTML-страница 2"].content = "Бла-бла-бла"
-        self.application.selectedPage = self.wikiroot["HTML-страница 2"]
-
-        # Т.к. страница НЕ пустая, то по умолчанию выбирается
-        # вкладка с просмотром
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(),
-            PAGE_MODE_PREVIEW,
-        )
-
-    def testSelectedPage(self):
-        """
-        Тест на выбор вкладок
-        """
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-
-        # Т.к. страница пустая, то по умолчанию выбирается вкладка с кодом
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(), PAGE_MODE_TEXT
-        )
-
-        self.application.mainWindow.pagePanel.pageView._selectedPageIndex = (
-            HtmlPageView.RESULT_PAGE_INDEX
-        )
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(),
-            PAGE_MODE_PREVIEW,
-        )
-
-        self.application.mainWindow.pagePanel.pageView._selectedPageIndex = (
-            HtmlPageView.CODE_PAGE_INDEX
-        )
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(), PAGE_MODE_TEXT
-        )
-
-    def testInvalidPageIndex(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-
-        # Т.к. страница пустая, то по умолчанию выбирается вкладка с кодом
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(), PAGE_MODE_TEXT
-        )
-
-        self.application.mainWindow.pagePanel.pageView._selectedPageIndex = 100
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(), PAGE_MODE_TEXT
-        )
-
-        self.application.mainWindow.pagePanel.pageView._selectedPageIndex = -1
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(), PAGE_MODE_TEXT
-        )
-
-        self.application.mainWindow.pagePanel.pageView._selectedPageIndex = (
-            HtmlPageView.RESULT_PAGE_INDEX
-        )
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(),
-            PAGE_MODE_PREVIEW,
-        )
-
-        self.application.mainWindow.pagePanel.pageView._selectedPageIndex = 1000
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(),
-            PAGE_MODE_PREVIEW,
-        )
-
-        self.application.mainWindow.pagePanel.pageView._selectedPageIndex = -1
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(),
-            PAGE_MODE_PREVIEW,
-        )
-
-    def testSavePageIndex(self):
-        """
-        Тест на сохранение текущей вкладки страницы
-        """
-        self.wikiroot["HTML-страница"].content = "Бла-бла-бла"
-        self.wikiroot["HTML-страница 2"].content = "Бла-бла-бла 2"
-
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-
-        # В начале по умолчанию выбирается вкладка с просмотром
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(),
-            PAGE_MODE_PREVIEW,
-        )
-
-        # Переключимся на вкладку с кодом
-        self.application.mainWindow.pagePanel.pageView._selectedPageIndex = (
-            HtmlPageView.CODE_PAGE_INDEX
-        )
-
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        wx.GetApp().Yield()
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(), PAGE_MODE_TEXT
-        )
-
-        # Переключимся на другую страницу. Опять должна быть выбрана
-        # вкладка с просмотром
-        self.application.selectedPage = self.wikiroot["HTML-страница 2"]
-        wx.GetApp().Yield()
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(),
-            HtmlPageView.RESULT_PAGE_INDEX,
-        )
-
-        # А при возврате на предыдущую страницу, должна быть выбрана
-        # страница с кодом
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        wx.GetApp().Yield()
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(), PAGE_MODE_TEXT
-        )
-
-        # При переключении на другую страницу, выбиается вкладка с
-        # результирующим HTML
-        self.application.selectedPage = self.wikiroot["HTML-страница 2"]
-        wx.GetApp().Yield()
-
-        self.assertEqual(
-            self.application.mainWindow.pagePanel.pageView.GetPageMode(),
-            PAGE_MODE_PREVIEW,
-        )
-
-    def testCursorPosition_01(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
-
-        self.wikiroot["HTML-страница"].content = "Бла-бла-бла"
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        self._getCodeEditor().SetSelection(3, 3)
-
-        self.application.selectedPage = None
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        self.assertEqual(self._getCodeEditor().GetCurrentPosition(), 3)
-
-    def testCursorPosition_02(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
-
-        self.wikiroot["HTML-страница"].content = "Бла-бла-бла"
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        self._getCodeEditor().SetSelection(0, 0)
+    yield
 
-        self.application.selectedPage = None
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        self.assertEqual(self._getCodeEditor().GetCurrentPosition(), 0)
-
-    def testCursorPosition_readonly_01(self):
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = None
-
-        # В исходном файле установим курсор на 3-ю позицию
-        self.wikiroot["HTML-страница"].content = "Бла-бла-бла"
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        self._getCodeEditor().SetSelection(3, 3)
-        self.application.selectedPage = None
+    application.onPostprocessing.clear()
+    application.onPreprocessing.clear()
 
-        # Теперь загрузим эту вики в режиме только для чтения
-        # и поменяем позицию
-        wikiroot_ro = loadNotesTree(self.wikiroot.path, readonly=True)
-        self.application.wikiroot = wikiroot_ro
-        self.application.selectedPage = wikiroot_ro["HTML-страница"]
-        self.assertEqual(self._getCodeEditor().GetCurrentPosition(), 3)
-        self._getCodeEditor().SetSelection(0, 0)
 
-        # После возвращения на страницу положение курсора не должно поменяться
-        self.application.selectedPage = None
-        self.application.selectedPage = wikiroot_ro["HTML-страница"]
-        self.assertEqual(self._getCodeEditor().GetCurrentPosition(), 3)
+@pytest.fixture
+def wiki(application: Application, wikiroot: WikiDocument) -> Iterator[WikiDocument]:
+    """Wiki with two HTML pages. It is not opened in the application."""
+    HtmlPageFactory().create(wikiroot, "HTML-страница", [])
+    HtmlPageFactory().create(wikiroot, "HTML-страница 2", [])
 
-    def testPostprocessing_01(self):
-        """
-        Тест на работу постпроцессинга
-        """
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        self.application.onPostprocessing += self._onPostProcessing
+    yield wikiroot
 
-        pageView = self.application.mainWindow.pagePanel.pageView
+    application.selectedPage = None
+    application.wikiroot = None
 
-        # В начале по умолчанию выбирается вкладка с просмотром
-        wx.GetApp().Yield()
 
-        # Переключимся на вкладку с кодом
-        pageView._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
-        wx.GetApp().Yield()
+def _get_page_view(application: Application):
+    return application.mainWindow.pagePanel.pageView
 
-        pageView.codeEditor.SetText("Абырвалг")
 
-        # Переключимся на результирующий HTML
-        pageView._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
-        wx.GetApp().Yield()
+def _get_code_editor(application: Application) -> TextEditor:
+    return _get_page_view(application).codeEditor
 
-        self.application.onPostprocessing -= self._onPostProcessing
 
-        result = readTextFile(
-            os.path.join(self.wikiroot["HTML-страница"].path, PAGE_RESULT_HTML)
-        )
+def _on_postprocessing(page, params) -> None:
+    params.result += " 111"
 
-        self.assertTrue(result.endswith(" 111"))
 
-    def testPostprocessing_02(self):
-        """
-        Тест на работу постпроцессинга
-        """
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        self.application.onPostprocessing += self._onPostProcessing
+def _on_preprocessing(page, params) -> None:
+    params.result += " 000"
 
-        pageView = self.application.mainWindow.pagePanel.pageView
 
-        # В начале по умолчанию выбирается вкладка с просмотром
-        wx.GetApp().Yield()
+def test_type(application: Application, wiki: WikiDocument):
+    """The page view depends on the selected page."""
+    application.wikiroot = wiki
+    assert isinstance(_get_page_view(application), RootPagePanel)
 
-        # Переключимся на вкладку с кодом
-        pageView._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
-        wx.GetApp().Yield()
+    application.selectedPage = wiki["HTML-страница"]
+    assert isinstance(_get_page_view(application), HtmlPageView)
 
-        pageView.codeEditor.SetText("Абырвалг")
+    application.selectedPage = wiki["HTML-страница 2"]
+    assert isinstance(_get_page_view(application), HtmlPageView)
 
-        # Попереключаемся между вкладками
-        pageView._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
-        wx.GetApp().Yield()
+    application.selectedPage = None
+    assert isinstance(_get_page_view(application), RootPagePanel)
 
-        pageView._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
-        wx.GetApp().Yield()
 
-        pageView._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
-        wx.GetApp().Yield()
+def test_default_selected_page(application: Application, wiki: WikiDocument):
+    """The default tab is selected depending on the page content."""
+    application.wikiroot = wiki
+    application.selectedPage = wiki["HTML-страница"]
 
-        pageView._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
-        wx.GetApp().Yield()
+    # The page is empty, so the code tab is selected by default
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_TEXT
 
-        self.application.onPostprocessing -= self._onPostProcessing
+    wiki["HTML-страница 2"].content = "Бла-бла-бла"
+    application.selectedPage = wiki["HTML-страница 2"]
 
-        result = readTextFile(
-            os.path.join(self.wikiroot["HTML-страница"].path, PAGE_RESULT_HTML)
-        )
+    # The page is NOT empty, so the preview tab is selected by default
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_PREVIEW
 
-        self.assertTrue(result.endswith(" 111"))
-        self.assertFalse(result.endswith(" 111 111"))
 
-    def testPreprocessing_01(self):
-        """
-        Тест на работу препроцессинга
-        """
-        self.application.wikiroot = self.wikiroot
-        self.application.selectedPage = self.wikiroot["HTML-страница"]
-        self.application.onPreprocessing += self._onPreProcessing
+def test_selected_page(application: Application, wiki: WikiDocument):
+    """The page mode can be switched between the code and the preview."""
+    application.wikiroot = wiki
+    application.selectedPage = wiki["HTML-страница"]
 
-        pageView = self.application.mainWindow.pagePanel.pageView
+    # The page is empty, so the code tab is selected by default
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_TEXT
 
-        # Сначала по умолчанию выбирается вкладка с просмотром
-        wx.GetApp().Yield()
+    _get_page_view(application)._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
 
-        # Переключимся на вкладку с кодом
-        pageView._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
-        wx.GetApp().Yield()
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_PREVIEW
 
-        pageView.codeEditor.SetText("Абырвалг")
+    _get_page_view(application)._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
 
-        # Переключимся на результирующий HTML
-        pageView._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
-        wx.GetApp().Yield()
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_TEXT
 
-        self.application.onPreprocessing -= self._onPreProcessing
 
-        result = readTextFile(
-            os.path.join(self.wikiroot["HTML-страница"].path, PAGE_RESULT_HTML)
-        )
+def test_invalid_page_index(application: Application, wiki: WikiDocument):
+    """An invalid tab index does not change the page mode."""
+    application.wikiroot = wiki
+    application.selectedPage = wiki["HTML-страница"]
 
-        self.assertIn("Абырвалг 000", result)
+    # The page is empty, so the code tab is selected by default
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_TEXT
 
-    def _getPageView(self):
-        return self.application.mainWindow.pagePanel.pageView
+    _get_page_view(application)._selectedPageIndex = 100
 
-    def _getCodeEditor(self):
-        return self._getPageView().codeEditor
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_TEXT
 
-    def _onPostProcessing(self, page, params):
-        params.result += " 111"
+    _get_page_view(application)._selectedPageIndex = -1
 
-    def _onPreProcessing(self, page, params):
-        params.result += " 000"
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_TEXT
+
+    _get_page_view(application)._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
+
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_PREVIEW
+
+    _get_page_view(application)._selectedPageIndex = 1000
+
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_PREVIEW
+
+    _get_page_view(application)._selectedPageIndex = -1
+
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_PREVIEW
+
+
+def test_save_page_index(application: Application, wiki: WikiDocument):
+    """The selected tab is saved for each page."""
+    wiki["HTML-страница"].content = "Бла-бла-бла"
+    wiki["HTML-страница 2"].content = "Бла-бла-бла 2"
+
+    application.wikiroot = wiki
+    application.selectedPage = wiki["HTML-страница"]
+
+    # The preview tab is selected by default at first
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_PREVIEW
+
+    # Switch to the code tab
+    _get_page_view(application)._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
+
+    application.selectedPage = wiki["HTML-страница"]
+    wx.GetApp().Yield()
+
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_TEXT
+
+    # Switch to another page. The preview tab should be selected again
+    application.selectedPage = wiki["HTML-страница 2"]
+    wx.GetApp().Yield()
+
+    assert _get_page_view(application).GetPageMode() == HtmlPageView.RESULT_PAGE_INDEX
+
+    # On the return to the previous page the code tab should be selected
+    application.selectedPage = wiki["HTML-страница"]
+    wx.GetApp().Yield()
+
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_TEXT
+
+    # When switching to another page, the result HTML tab is selected
+    application.selectedPage = wiki["HTML-страница 2"]
+    wx.GetApp().Yield()
+
+    assert _get_page_view(application).GetPageMode() == PAGE_MODE_PREVIEW
+
+
+def test_cursor_position_01(application: Application, wiki: WikiDocument):
+    """The cursor position is restored when the page is selected again."""
+    application.wikiroot = wiki
+    application.selectedPage = None
+
+    wiki["HTML-страница"].content = "Бла-бла-бла"
+    application.selectedPage = wiki["HTML-страница"]
+    _get_code_editor(application).SetSelection(3, 3)
+
+    application.selectedPage = None
+    application.selectedPage = wiki["HTML-страница"]
+    assert _get_code_editor(application).GetCurrentPosition() == 3
+
+
+def test_cursor_position_02(application: Application, wiki: WikiDocument):
+    """The cursor position at the beginning of the page is restored."""
+    application.wikiroot = wiki
+    application.selectedPage = None
+
+    wiki["HTML-страница"].content = "Бла-бла-бла"
+    application.selectedPage = wiki["HTML-страница"]
+    _get_code_editor(application).SetSelection(0, 0)
+
+    application.selectedPage = None
+    application.selectedPage = wiki["HTML-страница"]
+    assert _get_code_editor(application).GetCurrentPosition() == 0
+
+
+def test_cursor_position_readonly_01(application: Application, wiki: WikiDocument):
+    """The cursor position is not changed for a read-only wiki."""
+    application.wikiroot = wiki
+    application.selectedPage = None
+
+    # Set the cursor to the third position in the source file
+    wiki["HTML-страница"].content = "Бла-бла-бла"
+    application.selectedPage = wiki["HTML-страница"]
+    _get_code_editor(application).SetSelection(3, 3)
+    application.selectedPage = None
+
+    # Load the wiki in the read-only mode and change the cursor position
+    wikiroot_ro = loadNotesTree(wiki.path, readonly=True)
+    application.wikiroot = wikiroot_ro
+    application.selectedPage = wikiroot_ro["HTML-страница"]
+    assert _get_code_editor(application).GetCurrentPosition() == 3
+    _get_code_editor(application).SetSelection(0, 0)
+
+    # The cursor position must not change after the return to the page
+    application.selectedPage = None
+    application.selectedPage = wikiroot_ro["HTML-страница"]
+    assert _get_code_editor(application).GetCurrentPosition() == 3
+
+
+def test_postprocessing_01(application: Application, wiki: WikiDocument):
+    """The postprocessing handlers are applied to the result HTML."""
+    application.wikiroot = wiki
+    application.selectedPage = wiki["HTML-страница"]
+    application.onPostprocessing += _on_postprocessing
+
+    page_view = _get_page_view(application)
+
+    # The preview tab is selected by default at first
+    wx.GetApp().Yield()
+
+    # Switch to the code tab
+    page_view._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
+    wx.GetApp().Yield()
+
+    page_view.codeEditor.SetText("Абырвалг")
+
+    # Switch to the result HTML
+    page_view._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
+    wx.GetApp().Yield()
+
+    application.onPostprocessing -= _on_postprocessing
+
+    result = readTextFile(os.path.join(wiki["HTML-страница"].path, PAGE_RESULT_HTML))
+
+    assert result.endswith(" 111")
+
+
+def test_postprocessing_02(application: Application, wiki: WikiDocument):
+    """The postprocessing is applied only once per HTML result."""
+    application.wikiroot = wiki
+    application.selectedPage = wiki["HTML-страница"]
+    application.onPostprocessing += _on_postprocessing
+
+    page_view = _get_page_view(application)
+
+    # The preview tab is selected by default at first
+    wx.GetApp().Yield()
+
+    # Switch to the code tab
+    page_view._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
+    wx.GetApp().Yield()
+
+    page_view.codeEditor.SetText("Абырвалг")
+
+    # Switch between the tabs several times
+    page_view._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
+    wx.GetApp().Yield()
+
+    page_view._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
+    wx.GetApp().Yield()
+
+    page_view._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
+    wx.GetApp().Yield()
+
+    page_view._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
+    wx.GetApp().Yield()
+
+    application.onPostprocessing -= _on_postprocessing
+
+    result = readTextFile(os.path.join(wiki["HTML-страница"].path, PAGE_RESULT_HTML))
+
+    assert result.endswith(" 111")
+    assert not result.endswith(" 111 111")
+
+
+def test_preprocessing_01(application: Application, wiki: WikiDocument):
+    """The preprocessing handlers are applied to the page content."""
+    application.wikiroot = wiki
+    application.selectedPage = wiki["HTML-страница"]
+    application.onPreprocessing += _on_preprocessing
+
+    page_view = _get_page_view(application)
+
+    # The preview tab is selected by default at first
+    wx.GetApp().Yield()
+
+    # Switch to the code tab
+    page_view._selectedPageIndex = HtmlPageView.CODE_PAGE_INDEX
+    wx.GetApp().Yield()
+
+    page_view.codeEditor.SetText("Абырвалг")
+
+    # Switch to the result HTML
+    page_view._selectedPageIndex = HtmlPageView.RESULT_PAGE_INDEX
+    wx.GetApp().Yield()
+
+    application.onPreprocessing -= _on_preprocessing
+
+    result = readTextFile(os.path.join(wiki["HTML-страница"].path, PAGE_RESULT_HTML))
+
+    assert "Абырвалг 000" in result
