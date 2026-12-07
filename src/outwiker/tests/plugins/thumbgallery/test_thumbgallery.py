@@ -78,9 +78,9 @@ def test_attach_thumbgallery_full2(single_wiki_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery_full2(single_wiki_page, parser, samplefiles_path):
+def test_attach_thumblist_full2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery:)
+    (:thumblist:)
     бла-бла-бла"""
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
@@ -100,10 +100,10 @@ def test_attach_gallery_full2(single_wiki_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_empty1(single_wiki_page, parser, samplefiles_path):
+def test_attach_thumblist_empty1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery:)
-    (:thumbgalleryend:)
+    (:thumblist:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
@@ -148,10 +148,44 @@ def test_attach_gallery_empty1(single_wiki_page, parser, samplefiles_path):
 
 def test_attach_list1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery:)
+    (:thumblist:)
+        Attach:first.jpg
+        Attach:particle_01.PNG
+    (:thumblistend:)
+    бла-бла-бла"""
+
+    files = [
+        "first.jpg",
+        "image_01.JPG",
+        "particle_01.PNG",
+        "image.png",
+        "html.txt",
+    ]
+    fullpath = [samplefiles_path / fname for fname in files]
+    Attachment(single_wiki_page).attach(fullpath)
+
+    result = parser.toHtml(text)
+
+    assert '<a href="__attach/first.jpg">' in result
+    assert "_first.jpg" in result
+    assert "__thumb" in result
+
+    assert '<a href="__attach/particle_01.PNG">' in result
+    assert "_particle_01.PNG" in result
+
+    assert '<a href="__attach/image_01.JPG">' not in result
+    assert "_image_01.JPG" not in result
+
+    assert "html.txt" not in result
+    assert "<table" not in result
+
+
+def test_list2(single_wiki_page, parser, samplefiles_path):
+    text = """Бла-бла-бла
+    (:thumblist:)
         first.jpg
         particle_01.PNG
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -180,7 +214,7 @@ def test_attach_list1(single_wiki_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_list2(single_wiki_page, parser, samplefiles_path):
+def test_attach_gallery2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
     (:thumbgallery:)
         Attach:first.jpg
@@ -214,51 +248,17 @@ def test_attach_list2(single_wiki_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_attach_gallery_list2(single_wiki_page, parser, samplefiles_path):
+def test_list3(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery:)
-        Attach:first.jpg
-        Attach:particle_01.PNG
-    (:thumbgalleryend:)
-    бла-бла-бла"""
+    (:thumblist:)
 
-    files = [
-        "first.jpg",
-        "image_01.JPG",
-        "particle_01.PNG",
-        "image.png",
-        "html.txt",
-    ]
-    fullpath = [samplefiles_path / fname for fname in files]
-    Attachment(single_wiki_page).attach(fullpath)
-
-    result = parser.toHtml(text)
-
-    assert '<a href="__attach/first.jpg">' in result
-    assert "_first.jpg" in result
-    assert "__thumb" in result
-
-    assert '<a href="__attach/particle_01.PNG">' in result
-    assert "_particle_01.PNG" in result
-
-    assert '<a href="__attach/image_01.JPG">' not in result
-    assert "_image_01.JPG" not in result
-
-    assert "html.txt" not in result
-    assert "<table" not in result
+        first.jpg
 
 
-def test_attach_list3(single_wiki_page, parser, samplefiles_path):
-    text = """Бла-бла-бла
-    (:thumbgallery:)
-
-        Attach:first.jpg
+        particle_01.PNG
 
 
-        Attach:particle_01.PNG
-
-
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -328,10 +328,10 @@ def test_attach_gallery3(single_wiki_page, parser, samplefiles_path):
 
 def test_attach_list4_single_quotes(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery:)
+    (:thumblist:)
         Attach:'first.jpg'
         Attach:'particle_01.PNG'
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -396,10 +396,10 @@ def test_attach_gallery4_single_quotes(single_wiki_page, parser, samplefiles_pat
 
 def test_attach_list5_double_quotes(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery:)
+    (:thumblist:)
         Attach:"first.jpg"
         Attach:"particle_01.PNG"
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -626,7 +626,7 @@ def test_attach_gallery_size2(single_wiki_page, parser, samplefiles_path):
 
 def test_attach_list_size1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery maxsize=100:)
+    (:thumblist maxsize=100:)
 
         Attach:first.jpg
 
@@ -634,7 +634,7 @@ def test_attach_list_size1(single_wiki_page, parser, samplefiles_path):
         Attach:particle_01.PNG
 
 
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -665,7 +665,7 @@ def test_attach_list_size1(single_wiki_page, parser, samplefiles_path):
 
 def test_attach_list_size2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery px=100:)
+    (:thumblist px=100:)
 
         Attach:first.jpg
 
@@ -673,7 +673,7 @@ def test_attach_list_size2(single_wiki_page, parser, samplefiles_path):
         Attach:particle_01.PNG
 
 
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -704,7 +704,7 @@ def test_attach_list_size2(single_wiki_page, parser, samplefiles_path):
 
 def test_attach_list_comments1(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery px=100:)
+    (:thumblist px=100:)
 
         Attach:first.jpg    | Первый
 
@@ -712,7 +712,7 @@ def test_attach_list_comments1(single_wiki_page, parser, samplefiles_path):
         Attach:particle_01.PNG|Комментарий к картинке
 
 
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -743,10 +743,10 @@ def test_attach_list_comments1(single_wiki_page, parser, samplefiles_path):
 
 def test_attach_list_comments2(single_wiki_page, parser, samplefiles_path):
     text = """Бла-бла-бла
-    (:thumbgallery:)
+    (:thumblist:)
         Attach:first.jpg    | Первый
         Attach:particle_01.PNG|Комментарий к картинке
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -775,10 +775,10 @@ def test_attach_list_comments3_single_quotes(
     single_wiki_page, parser, samplefiles_path
 ):
     text = """Бла-бла-бла
-    (:thumbgallery:)
+    (:thumblist:)
         Attach:'first.jpg'    | Первый
         Attach:'particle_01.PNG'|Комментарий к картинке
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -807,10 +807,10 @@ def test_attach_list_comments3_double_quotes(
     single_wiki_page, parser, samplefiles_path
 ):
     text = """Бла-бла-бла
-    (:thumbgallery:)
+    (:thumblist:)
         Attach:"first.jpg"    | Первый
         Attach:"particle_01.PNG"|Комментарий к картинке
-    (:thumbgalleryend:)
+    (:thumblistend:)
     бла-бла-бла"""
 
     files = [
@@ -963,7 +963,7 @@ def test_invalid_cols3(single_wiki_page, parser, samplefiles_path):
     assert "<table" not in result
 
 
-def test_invalid_thumb_size_stream(single_wiki_page, parser, samplefiles_path):
+def test_invalid_thumb_size(single_wiki_page, parser, samplefiles_path):
     text = """Абырвалг
     (:thumbgallery px=abyrvalg:)
     бла-бла-бла"""
@@ -985,7 +985,7 @@ def test_invalid_thumb_size_stream(single_wiki_page, parser, samplefiles_path):
 
 def test_invalid_thumb_size_table(single_wiki_page, parser, samplefiles_path):
     text = """Абырвалг
-    (:thumbgallery px=abyrvalg сщды=3:)
+    (:thumbgallery px=abyrvalg cols=3:)
     бла-бла-бла"""
 
     files = ["first.jpg", "image_01.JPG", "html.txt"]
