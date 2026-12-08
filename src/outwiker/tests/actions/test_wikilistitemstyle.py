@@ -9,7 +9,6 @@ import wx
 from outwiker.api.core.tree import WikiDocument
 from outwiker.app.gui.mainwindow import MainWindow
 from outwiker.core.application import Application
-from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.actions.listitemstyle import ListItemStyleAction
 from outwiker.pages.wiki.gui.listitemstyledialog import ListItemStyleDialog
@@ -26,16 +25,6 @@ class SingleTestParams:
     dialog_result: int
     expected_text: str
     expected_position: int
-
-
-@pytest.fixture
-def action_controller(
-    application: Application, main_window: MainWindow
-) -> ActionController:
-    """Controller of the application actions."""
-    controller = application.actionController
-    assert controller is not None
-    return controller
 
 
 @pytest.fixture

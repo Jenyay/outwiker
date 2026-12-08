@@ -33,7 +33,6 @@ from outwiker.actions.polyactionsid import (
 )
 from outwiker.api.core.tree import WikiDocument, WikiPage
 from outwiker.app.gui.mainwindow import MainWindow
-from outwiker.app.owapplication import OutWikerApplication
 from outwiker.core.application import Application
 from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.texteditor import TextEditor
@@ -75,19 +74,6 @@ def replace_syntax() -> list[tuple[str, str]]:
     return [
         (HORLINE_STR_ID, "<hr>"),
     ]
-
-
-@pytest.fixture
-def action_controller(ow_application: OutWikerApplication) -> ActionController:
-    """
-    Controller of the main window with all the actions registered.
-
-    The tests take the actions from the registry, so the main window has to be
-    created before the controller is read.
-    """
-    controller = ow_application.application.actionController
-    assert controller is not None
-    return controller
 
 
 @pytest.fixture

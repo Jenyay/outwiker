@@ -18,16 +18,6 @@ from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
 @pytest.fixture
-def action_controller(
-    application: Application, main_window: MainWindow
-) -> ActionController:
-    """Controller of the application actions."""
-    controller = application.actionController
-    assert controller is not None
-    return controller
-
-
-@pytest.fixture
 def wiki_page(
     application: Application, main_window: MainWindow, wikiroot: WikiDocument
 ) -> Iterator[WikiPage]:

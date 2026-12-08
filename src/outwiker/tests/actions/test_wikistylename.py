@@ -8,20 +8,9 @@ import wx
 from outwiker.api.core.tree import WikiDocument
 from outwiker.app.gui.mainwindow import MainWindow
 from outwiker.core.application import Application
-from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.actions.wikistyle import WikiStyleOnlyAction
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-
-
-@pytest.fixture
-def action_controller(
-    application: Application, main_window: MainWindow
-) -> ActionController:
-    """Controller of the application actions."""
-    controller = application.actionController
-    assert controller is not None
-    return controller
 
 
 @pytest.fixture

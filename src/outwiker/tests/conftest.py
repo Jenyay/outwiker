@@ -237,9 +237,18 @@ def main_window(ow_application: OutWikerApplication) -> MainWindow:
 
 
 @pytest.fixture
-def action_controller(application: Application) -> ActionController:
-    """Controller of the application actions."""
-    return application.actionController
+def action_controller(
+    application: Application, main_window: MainWindow
+) -> ActionController:
+    """
+    Controller of the application actions.
+
+    The main window is requested first, so the controller is not None and
+    all the actions are registered in it.
+    """
+    controller = application.actionController
+    assert controller is not None
+    return controller
 
 
 @pytest.fixture

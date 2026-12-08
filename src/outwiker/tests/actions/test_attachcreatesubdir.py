@@ -16,19 +16,6 @@ from outwiker.pages.text.textpage import TextPageFactory
 
 
 @pytest.fixture
-def action_controller(ow_application: OutWikerApplication) -> ActionController:
-    """
-    Controller of the main window with all the actions registered.
-
-    The tests take the actions from the registry, so the main window has to be
-    created before the controller is read.
-    """
-    controller = ow_application.application.actionController
-    assert controller is not None
-    return controller
-
-
-@pytest.fixture
 def page(
     application: Application,
     ow_application: OutWikerApplication,

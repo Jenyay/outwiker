@@ -23,21 +23,6 @@ def main_window(ow_application_factory) -> MainWindow:
 
 
 @pytest.fixture
-def action_controller(
-    application: Application, main_window: MainWindow
-) -> ActionController:
-    """
-    Controller of the main window with all the actions registered.
-
-    The main window is requested to create it with the pages tree panel before
-    the actions are read.
-    """
-    controller = application.actionController
-    assert controller is not None
-    return controller
-
-
-@pytest.fixture
 def wiki(
     application: Application,
     main_window: MainWindow,
