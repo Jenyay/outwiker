@@ -155,17 +155,7 @@ def test_content_invalid_03(parser: Any) -> None:
     assert "<div class='__error'>" in result
 
 
-def test_file_empty_01(parser: Any, create_snippet: Callable[[str, str], Path]) -> None:
-    """The empty snippet file produces the empty result."""
-    text = '(:snip file="testsnip":)(:snipend:)'
-    create_snippet("testsnip", "")
-
-    result = parser.toHtml(text)
-
-    assert result == ""
-
-
-def test_file_empty_02(parser: Any, create_snippet: Callable[[str, str], Path]) -> None:
+def test_file_empty(parser: Any, create_snippet: Callable[[str, str], Path]) -> None:
     """The empty snippet file produces the empty result."""
     text = '(:snip file="testsnip":)(:snipend:)'
     create_snippet("testsnip", "")
@@ -185,19 +175,7 @@ def test_file_simple(parser: Any, create_snippet: Callable[[str, str], Path]) ->
     assert result == "Текст шаблона"
 
 
-def test_file_global_var_title_01(
-    parser: Any, create_snippet: Callable[[str, str], Path]
-) -> None:
-    """The __title variable in the snippet file is replaced with the page title."""
-    text = '(:snip file="testsnip":)(:snipend:)'
-    create_snippet("testsnip", "{{__title}}")
-
-    result = parser.toHtml(text)
-
-    assert result == "Страница 1"
-
-
-def test_file_global_var_title_02(
+def test_file_global_var_title(
     parser: Any, create_snippet: Callable[[str, str], Path]
 ) -> None:
     """The __title variable in the snippet file is replaced with the page title."""

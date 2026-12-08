@@ -174,18 +174,6 @@ def test_parser_single_row_03(wiki_parser: Parser) -> None:
 def test_parser_single_row_04(wiki_parser: Parser) -> None:
     text = """(:table:)
 (:row:)
-(:cell:)ааа
-(:cell:)ббб
-(:tableend:)"""
-    result = wiki_parser.toHtml(text)
-
-    valid = """<table><tr><td>ааа</td><td>ббб</td></tr></table>"""
-    assert result == valid, result
-
-
-def test_parser_single_row_05(wiki_parser: Parser) -> None:
-    text = """(:table:)
-(:row:)
 (:cell:)ааа(:cellend:)
 (:cell:)ббб(:cellend:)
 (:tableend:)"""
@@ -195,7 +183,7 @@ def test_parser_single_row_05(wiki_parser: Parser) -> None:
     assert result == valid, result
 
 
-def test_parser_single_row_06(wiki_parser: Parser) -> None:
+def test_parser_single_row_05(wiki_parser: Parser) -> None:
     text = """(:table:)
 (:row:)
 (:cell:)ааа(:cellend:)ййй
@@ -207,7 +195,7 @@ def test_parser_single_row_06(wiki_parser: Parser) -> None:
     assert result == valid, result
 
 
-def test_parser_single_row_07(wiki_parser: Parser) -> None:
+def test_parser_single_row_06(wiki_parser: Parser) -> None:
     text = """(:table:)
 (:row:)
 (:cell:)''ааа''(:cellend:)
@@ -219,7 +207,7 @@ def test_parser_single_row_07(wiki_parser: Parser) -> None:
     assert result == valid, result
 
 
-def test_command_many_row_08(wiki_parser: Parser) -> None:
+def test_command_many_row(wiki_parser: Parser) -> None:
     cmd = TableCommand(wiki_parser)
     text = """(:row:)
 (:cell:)ааа

@@ -706,7 +706,7 @@ def test_style_bgcolor_name_02() -> None:
 
 def test_style_color_name_repeat_01() -> None:
     style_generator = StyleGenerator({})
-    params = [("bg-red", "")]
+    params = [("bg-red", ""), ("bg-red", "")]
 
     styles_info = style_generator.getStyle(params)
 

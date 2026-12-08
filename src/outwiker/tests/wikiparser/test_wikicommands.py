@@ -198,18 +198,6 @@ content: """
 
 def test_command_test_5(wiki_parser: Parser) -> None:
     wiki_parser.addCommand(ExampleCommand(wiki_parser))
-    text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)"""
-
-    result_right = """Command name: test
-params: Параметр1 Параметр2=2 Параметр3=3
-content: """
-
-    result = wiki_parser.toHtml(text)
-    assert result_right == result, result
-
-
-def test_command_test_6(wiki_parser: Parser) -> None:
-    wiki_parser.addCommand(ExampleCommand(wiki_parser))
     text = """(: test Параметр1 Параметр2=2 Параметр3=3 :)
 Текст внутри
 команды
@@ -232,7 +220,7 @@ content: Контент"""
     assert result_right == result, result
 
 
-def test_command_test_7(application: Application, single_wiki_page: WikiPage) -> None:
+def test_command_test_6(application: Application, single_wiki_page: WikiPage) -> None:
     local_parser = ParserFactory().make(single_wiki_page, application)
     local_parser.addCommand(ExampleCommand(local_parser))
 

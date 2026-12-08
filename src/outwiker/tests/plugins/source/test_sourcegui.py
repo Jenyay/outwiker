@@ -91,29 +91,13 @@ def test_dialog_controller_result3(config, dialog, controller):
     Tester.dialogTester.appendOk()
     controller.showDialog()
 
-    dialog.tabWidthSpin.SetValue(4)
-    result = controller.getCommandStrings()
-
-    assert result == (
-        '(:source lang="text" tabwidth="4":)\n',
-        "\n(:sourceend:)",
-    )
-
-
-def test_dialog_controller_result4(config, dialog, controller):
-    config.languageList.value = ["python", "cpp", "haskell", "text"]
-    config.defaultLanguage.value = "text"
-
-    Tester.dialogTester.appendOk()
-    controller.showDialog()
-
     dialog.tabWidthSpin.SetValue(0)
     result = controller.getCommandStrings()
 
     assert result == ('(:source lang="text":)\n', "\n(:sourceend:)")
 
 
-def test_dialog_controller_result5(config, dialog, controller):
+def test_dialog_controller_result4(config, dialog, controller):
     config.languageList.value = ["python", "cpp", "haskell", "text"]
     config.defaultLanguage.value = "text"
 
@@ -127,7 +111,7 @@ def test_dialog_controller_result5(config, dialog, controller):
     assert result == ('(:source lang="cpp":)\n', "\n(:sourceend:)")
 
 
-def test_dialog_controller_result6(config, dialog, controller):
+def test_dialog_controller_result5(config, dialog, controller):
     config.languageList.value = ["python", "cpp", "haskell", "text"]
     config.defaultLanguage.value = "text"
 

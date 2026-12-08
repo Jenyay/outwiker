@@ -403,16 +403,16 @@ def test_thumb_max_size_jpg(parser: Parser, wiki_page: WikiPage) -> None:
 
 
 def test_thumb_max_size_jpg2(parser: Parser, wiki_page: WikiPage) -> None:
-    text = "бла-бла-бла \nкхм % maxsize = 300 % Attach:image.jpg %% бла-бла-бла\nбла-бла-бла"
-    path = os.path.join("__attach", "__thumb", "th_maxsize_300_image.jpg")
-    expected_regex = 'бла-бла-бла \nкхм <a href="__attach/image.jpg"><img src="{path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'.format(
+    text = "бла-бла-бла \nкхм % maxsize = 300 % Attach:image.jpeg %% бла-бла-бла\nбла-бла-бла"
+    path = os.path.join("__attach", "__thumb", "th_maxsize_300_image.jpeg")
+    expected_regex = 'бла-бла-бла \nкхм <a href="__attach/image.jpeg"><img src="{path}\\?rnd=\\d+"/></a> бла-бла-бла\nбла-бла-бла'.format(
         path=path.replace("\\", "/")
     )
 
     result = parser.toHtml(text)
 
     thumb_path_full = os.path.join(
-        Attachment(wiki_page).getAttachPath(), "__thumb", "th_maxsize_300_image.jpg"
+        Attachment(wiki_page).getAttachPath(), "__thumb", "th_maxsize_300_image.jpeg"
     )
 
     assert re.match(expected_regex, result) is not None

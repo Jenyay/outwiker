@@ -1,220 +1,222 @@
-# -*- coding: utf-8 -*-
+"""Tests for the PageUidDepot class."""
 
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Iterator
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from outwiker.api.core.tree import createNotesTree, generateLink
-from outwiker.core.tree import PageUidDepot
 from outwiker.core.application import Application
 from outwiker.core.exceptions import ReadonlyException
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class PageUidDepotTest(unittest.TestCase):
-    """Тест класса PageUidDepot"""
+@pytest.fixture
+def env(tmp_path: Path) -> Iterator[SimpleNamespace]:
+    application = Application()
+    wikiroot = createNotesTree(tmp_path)
 
-    def setUp(self):
-        self._application = Application()
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
 
-        self.wikiroot = createNotesTree(self.path)
+    page_1 = wikiroot["Страница 1"]
+    application.wikiroot = None
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        # factory.create(self.wikiroot, "Страница 2", [])
-        # factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
-        # factory.create(self.wikiroot["Страница 2/Страница 3"],
-        #                "Страница 4",
-        #                [])
-        # factory.create(self.wikiroot["Страница 1"], "Страница 5", [])
+    yield SimpleNamespace(application=application, wikiroot=wikiroot, page_1=page_1)
 
-        self.page_1 = self.wikiroot["Страница 1"]
-        self._application.wikiroot = None
+    application.wikiroot = None
 
-    def tearDown(self):
-        self._application.wikiroot = None
-        removeDir(self.path)
 
-    def test_invalid_uid(self):
-        self.assertEqual(self.wikiroot.getPageByUid("Абырвалг"), None)
+def test_invalid_uid(env) -> None:
+    assert env.wikiroot.getPageByUid("Абырвалг") is None
 
-    def test_empty_uid_not_generate(self):
-        self.page_1._clearUid()
-        uid = self.page_1.getUid(generate=False)
-        self.assertIsNone(uid)
 
-    def test_empty_uid_generate(self):
-        self.page_1._clearUid()
-        uid = self.page_1.getUid(generate=True)
-        self.assertIsNotNone(uid)
+def test_empty_uid_not_generate(env) -> None:
+    env.page_1._clearUid()
+    uid = env.page_1.getUid(generate=False)
+    assert uid is None
 
-    def test_default_uid(self):
-        uid = self.page_1.getUid(generate=False)
-        self.assertIsNotNone(uid)
 
-    def test_uid_not_changed(self):
-        uid_1 = self.page_1.getUid(generate=False)
-        uid_2 = self.page_1.getUid(generate=True)
-        self.assertEqual(uid_1, uid_2)
+def test_empty_uid_generate(env) -> None:
+    env.page_1._clearUid()
+    uid = env.page_1.getUid(generate=True)
+    assert uid is not None
 
-    def test_get_page_by_uid(self):
-        uid = self.page_1.getUid(generate=False)
-        self.assertIsNotNone(self.wikiroot.getPageByUid(uid))
 
-    def test_get_page_by_uid_deeper(self):
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 2", [])
-        new_page = factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
+def test_default_uid(env) -> None:
+    uid = env.page_1.getUid(generate=False)
+    assert uid is not None
 
-        uid = new_page.getUid(generate=False)
-        self.assertIsNotNone(self.wikiroot.getPageByUid(uid))
 
-    def test_get_page_by_uid_upper(self):
-        uid = self.page_1.getUid(generate=False)
-        self.assertIsNotNone(self.wikiroot.getPageByUid(uid.upper()))
+def test_uid_not_changed(env) -> None:
+    uid_1 = env.page_1.getUid(generate=False)
+    uid_2 = env.page_1.getUid(generate=True)
+    assert uid_1 == uid_2
 
-    def test_change_uid(self):
-        old_uid = self.page_1.getUid(generate=True)
-        new_uid = "new_uid"
-        self.page_1.setUid(new_uid)
 
-        self.assertEqual(
-            self.wikiroot.getPageByUid(new_uid).subpath, self.page_1.subpath
-        )
-        self.assertIsNone(self.wikiroot.getPageByUid(old_uid))
+def test_get_page_by_uid(env) -> None:
+    uid = env.page_1.getUid(generate=False)
+    assert env.wikiroot.getPageByUid(uid) is not None
 
-    def test_change_uid_not_unique(self):
-        factory = TextPageFactory()
-        page_1_uid = self.page_1.getUid(generate=True)
-        page_2 = factory.create(self.wikiroot, "Страница 2", [])
 
-        with self.assertRaises(KeyError):
-            page_2.setUid(page_1_uid)
+def test_get_page_by_uid_deeper(env) -> None:
+    factory = TextPageFactory()
+    factory.create(env.wikiroot, "Страница 2", [])
+    new_page = factory.create(env.wikiroot["Страница 2"], "Страница 3", [])
 
-    def test_change_uid_not_unique_upper(self):
-        factory = TextPageFactory()
-        page_1_uid = self.page_1.getUid(generate=True)
-        page_2 = factory.create(self.wikiroot, "Страница 2", [])
+    uid = new_page.getUid(generate=False)
+    assert env.wikiroot.getPageByUid(uid) is not None
 
-        with self.assertRaises(KeyError):
-            page_2.setUid(page_1_uid.upper())
 
-    def test_change_uid_empty(self):
-        factory = TextPageFactory()
-        page_2 = factory.create(self.wikiroot, "Страница 2", [])
+def test_get_page_by_uid_upper(env) -> None:
+    uid = env.page_1.getUid(generate=False)
+    assert env.wikiroot.getPageByUid(uid.upper()) is not None
 
-        with self.assertRaises(ValueError):
-            page_2.setUid("")
 
-    def test_change_uid_spaces(self):
-        factory = TextPageFactory()
-        page_2 = factory.create(self.wikiroot, "Страница 2", [])
+def test_change_uid(env) -> None:
+    old_uid = env.page_1.getUid(generate=True)
+    new_uid = "new_uid"
+    env.page_1.setUid(new_uid)
 
-        with self.assertRaises(ValueError):
-            page_2.setUid("    ")
+    assert env.wikiroot.getPageByUid(new_uid).subpath == env.page_1.subpath
+    assert env.wikiroot.getPageByUid(old_uid) is None
 
-    def test_change_uid_slash(self):
-        factory = TextPageFactory()
-        page_2 = factory.create(self.wikiroot, "Страница 2", [])
 
-        with self.assertRaises(ValueError):
-            page_2.setUid("1111/222")
+def test_change_uid_not_unique(env) -> None:
+    factory = TextPageFactory()
+    page_1_uid = env.page_1.getUid(generate=True)
+    page_2 = factory.create(env.wikiroot, "Страница 2", [])
 
-    def test_change_uid_none(self):
-        factory = TextPageFactory()
-        page_2 = factory.create(self.wikiroot, "Страница 2", [])
+    with pytest.raises(KeyError):
+        page_2.setUid(page_1_uid)
 
-        with self.assertRaises(ValueError):
-            page_2.setUid(None)
 
-    def test_change_uid_readonly(self):
-        new_uid = "new_uid"
-        self.page_1.readonly = True
+def test_change_uid_not_unique_upper(env) -> None:
+    factory = TextPageFactory()
+    page_1_uid = env.page_1.getUid(generate=True)
+    page_2 = factory.create(env.wikiroot, "Страница 2", [])
 
-        with self.assertRaises(ReadonlyException):
-            self.page_1.setUid(new_uid)
+    with pytest.raises(KeyError):
+        page_2.setUid(page_1_uid.upper())
 
-        self.wikiroot.getPageByUid(new_uid)
 
-    def test_change_uid_equal(self):
-        uid = self.page_1.getUid(generate=True)
-        self.page_1.setUid(uid)
+def test_change_uid_empty(env) -> None:
+    factory = TextPageFactory()
+    page_2 = factory.create(env.wikiroot, "Страница 2", [])
 
-        self.assertIsNotNone(self.wikiroot.getPageByUid(uid))
+    with pytest.raises(ValueError):
+        page_2.setUid("")
 
-    def test_get_new_uid_readonly_generate_true(self):
-        self.page_1._clearUid()
-        self.page_1.readonly = True
 
-        with self.assertRaises(ReadonlyException):
-            self.page_1.getUid(generate=True)
+def test_change_uid_spaces(env) -> None:
+    factory = TextPageFactory()
+    page_2 = factory.create(env.wikiroot, "Страница 2", [])
 
-    def test_get_new_uid_readonly_generate_false(self):
-        self.page_1._clearUid()
-        self.page_1.readonly = True
+    with pytest.raises(ValueError):
+        page_2.setUid("    ")
 
-        uid = self.page_1.getUid(generate=False)
-        self.assertIsNone(uid)
 
-    def test_get_new_uid_readonly_generate_default(self):
-        self.page_1._clearUid()
-        self.page_1.readonly = True
+def test_change_uid_slash(env) -> None:
+    factory = TextPageFactory()
+    page_2 = factory.create(env.wikiroot, "Страница 2", [])
 
-        uid = self.page_1.getUid(generate=False)
-        self.assertIsNone(uid)
+    with pytest.raises(ValueError):
+        page_2.setUid("1111/222")
 
-    def test_rename_page(self):
-        uid = self.page_1.getUid()
-        new_title = "Новый заголовок"
-        self.page_1.title = new_title
-        self.assertEqual(self.wikiroot.getPageByUid(uid).title, new_title)
 
-    def test_remove_page(self):
-        uid = self.page_1.getUid()
-        self.assertIsNotNone(self.wikiroot.getPageByUid(uid))
+def test_change_uid_none(env) -> None:
+    factory = TextPageFactory()
+    page_2 = factory.create(env.wikiroot, "Страница 2", [])
 
-        self.page_1.remove()
-        self.assertIsNone(self.wikiroot.getPageByUid(uid))
+    with pytest.raises(ValueError):
+        page_2.setUid(None)
 
-    def test_move_page(self):
-        uid = self.page_1.getUid()
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 2", [])
-        new_page = factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
+def test_change_uid_readonly(env) -> None:
+    new_uid = "new_uid"
+    env.page_1.readonly = True
 
-        self.page_1.moveTo(new_page)
-        self.assertEqual(self.wikiroot.getPageByUid(uid).subpath, self.page_1.subpath)
+    with pytest.raises(ReadonlyException):
+        env.page_1.setUid(new_uid)
 
-    def test_generate_link_01(self):
-        self._application.wikiroot = self.wikiroot
-        page = self.wikiroot["Страница 1"]
-        uid = page.getUid()
+    env.wikiroot.getPageByUid(new_uid)
 
-        link = generateLink(self._application, page)
-        self.assertIn("page://", link)
-        self.assertIn(uid, link)
 
-    def test_generate_link_02(self):
-        self._application.wikiroot = self.wikiroot
-        page = self.wikiroot["Страница 1"]
+def test_change_uid_equal(env) -> None:
+    uid = env.page_1.getUid(generate=True)
+    env.page_1.setUid(uid)
 
-        newUid = "Абырвалг"
-        page.setUid(newUid)
+    assert env.wikiroot.getPageByUid(uid) is not None
 
-        link = generateLink(self._application, page)
-        self.assertIn("page://", link)
-        self.assertIn("абырвалг", link)
 
-    def test_generate_link_03(self):
-        self._application.wikiroot = self.wikiroot
-        page = self.wikiroot["Страница 1"]
+def test_get_new_uid_readonly_generate_true(env) -> None:
+    env.page_1._clearUid()
+    env.page_1.readonly = True
 
-        newUid = "Абырвалг"
-        page.setUid(newUid)
+    with pytest.raises(ReadonlyException):
+        env.page_1.getUid(generate=True)
 
-        link = generateLink(self._application, page)
-        self.assertIn("page://", link)
-        self.assertIn("абырвалг", link)
+
+def test_get_new_uid_readonly_generate_false(env) -> None:
+    env.page_1._clearUid()
+    env.page_1.readonly = True
+
+    uid = env.page_1.getUid(generate=False)
+    assert uid is None
+
+
+def test_get_new_uid_readonly_generate_default(env) -> None:
+    env.page_1._clearUid()
+    env.page_1.readonly = True
+
+    uid = env.page_1.getUid()
+    assert uid is None
+
+
+def test_rename_page(env) -> None:
+    uid = env.page_1.getUid()
+    new_title = "Новый заголовок"
+    env.page_1.title = new_title
+    assert env.wikiroot.getPageByUid(uid).title == new_title
+
+
+def test_remove_page(env) -> None:
+    uid = env.page_1.getUid()
+    assert env.wikiroot.getPageByUid(uid) is not None
+
+    env.page_1.remove()
+    assert env.wikiroot.getPageByUid(uid) is None
+
+
+def test_move_page(env) -> None:
+    uid = env.page_1.getUid()
+
+    factory = TextPageFactory()
+    factory.create(env.wikiroot, "Страница 2", [])
+    new_page = factory.create(env.wikiroot["Страница 2"], "Страница 3", [])
+
+    env.page_1.moveTo(new_page)
+    assert env.wikiroot.getPageByUid(uid).subpath == env.page_1.subpath
+
+
+def test_generate_link_01(env) -> None:
+    env.application.wikiroot = env.wikiroot
+    page = env.wikiroot["Страница 1"]
+    uid = page.getUid()
+
+    link = generateLink(env.application, page)
+    assert "page://" in link
+    assert uid in link
+
+
+def test_generate_link_02(env) -> None:
+    env.application.wikiroot = env.wikiroot
+    page = env.wikiroot["Страница 1"]
+
+    new_uid = "Абырвалг"
+    page.setUid(new_uid)
+
+    link = generateLink(env.application, page)
+    assert "page://" in link
+    assert "абырвалг" in link

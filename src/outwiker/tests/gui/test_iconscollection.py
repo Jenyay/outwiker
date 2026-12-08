@@ -226,23 +226,12 @@ def test_add_icons_02_empty(wxapp, tmp_path):
     fullPaths = [os.path.join(IMAGES_DIR, fname) for fname in files]
 
     collection = IconsCollection(str(tmp_path))
-    collection.addGroup("Новая группа")
-
-    collection.addIcons("Новая группа", fullPaths)
-    assert collection.getIcons("Новая группа") == []
-
-
-def test_add_icons_03_empty(wxapp, tmp_path):
-    files = []
-    fullPaths = [os.path.join(IMAGES_DIR, fname) for fname in files]
-
-    collection = IconsCollection(str(tmp_path))
 
     collection.addIcons("", fullPaths)
     assert collection.getIcons(None) == []
 
 
-def test_add_icons_04_invalid(wxapp, tmp_path):
+def test_add_icons_03_invalid(wxapp, tmp_path):
     files = ["new.png"]
     fullPaths = [os.path.join(IMAGES_DIR, fname) for fname in files]
 

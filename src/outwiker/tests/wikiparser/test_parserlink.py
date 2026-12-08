@@ -543,30 +543,6 @@ def test_ad_hoc8(parser: Parser, url2: str) -> None:
 
 def test_ad_hoc9(parser: Parser, url2: str) -> None:
     comment = "Ссылко"
-    text = f"бла-бла-бла \n[[{url2} | ''''{comment}'''']] бла-бла-бла\nбла-бла-бла"
-    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
-
-    assert parser.toHtml(text) == result
-
-
-def test_ad_hoc10(parser: Parser, url2: str) -> None:
-    comment = "Ссылко"
-    text = f"бла-бла-бла \n[[ ''''{comment}'''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
-    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
-
-    assert parser.toHtml(text) == result
-
-
-def test_ad_hoc11(parser: Parser, url2: str) -> None:
-    comment = "Ссылко"
-    text = f"бла-бла-бла \n[[{url2} | ''''{comment}'''']] бла-бла-бла\nбла-бла-бла"
-    result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
-
-    assert parser.toHtml(text) == result
-
-
-def test_ad_hoc12(parser: Parser, url2: str) -> None:
-    comment = "Ссылко"
     text = f"бла-бла-бла \n[[ ''''{comment}'''' -> {url2}]] бла-бла-бла\nбла-бла-бла"
     result = f'бла-бла-бла \n<a class="ow-wiki" href="{url2}"><b><i>{comment}</i></b></a> бла-бла-бла\nбла-бла-бла'
 

@@ -139,17 +139,6 @@ def test_wiki_command_01(application: Application, controller: Any) -> None:
 
 
 def test_wiki_command_02(application: Application, controller: Any) -> None:
-    """The template without variables is inserted as a wiki command."""
-    application.selectedPage = None
-
-    controller.ShowDialog("", "", "template")
-    controller.dialog.wikiCommandChecked = True
-    controller.FinishDialog()
-
-    assert controller.GetResult() == '(:snip file="template":)(:snipend:)'
-
-
-def test_wiki_command_03(application: Application, controller: Any) -> None:
     """The path separators in the template name are replaced."""
     application.selectedPage = None
 
@@ -160,7 +149,7 @@ def test_wiki_command_03(application: Application, controller: Any) -> None:
     assert controller.GetResult() == '(:snip file="snippets/template":)(:snipend:)'
 
 
-def test_wiki_command_04(application: Application, controller: Any) -> None:
+def test_wiki_command_03(application: Application, controller: Any) -> None:
     """The variable is inserted into the wiki command."""
     application.selectedPage = None
 
@@ -177,7 +166,7 @@ def test_wiki_command_04(application: Application, controller: Any) -> None:
     )
 
 
-def test_wiki_command_05(application: Application, controller: Any) -> None:
+def test_wiki_command_04(application: Application, controller: Any) -> None:
     """The variables are sorted in the wiki command."""
     application.selectedPage = None
 

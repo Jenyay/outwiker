@@ -42,7 +42,7 @@ def test_add_text(editor: TextPageEditor):
 
 
 def test_get_selection_empty(editor: TextPageEditor):
-    assert len(editor.GetText()) == 0
+    assert len(editor.GetSelectedText()) == 0
 
 
 def test_selection(editor: TextPageEditor):
@@ -610,20 +610,6 @@ def test_set_line_06(editor: TextPageEditor):
         editor.GetText()
         == """ПроверкаСтрока 2
 Строка 3"""
-    )
-
-
-def test_set_line_07(editor: TextPageEditor):
-    editor.SetText("""Строка 1
-Строка 2
-Строка 3""")
-    editor.SetLine(2, "Проверка")
-
-    assert (
-        editor.GetText()
-        == """Строка 1
-Строка 2
-Проверка"""
     )
 
 

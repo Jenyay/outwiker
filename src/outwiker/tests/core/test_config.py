@@ -1,742 +1,801 @@
-# -*- coding: utf-8 -*-
-"""
-Тесты, связанные с конфигом
-"""
+"""Tests for the configuration classes."""
 
-import unittest
-import os
-import os.path
 import configparser
-import shutil
 import datetime
-import tempfile
+import os
+import shutil
+from pathlib import Path
+
+import pytest
 
 from outwiker.core.config import (
-    Config,
-    StringOption,
-    IntegerOption,
-    DateTimeOption,
     BooleanOption,
-    ListOption,
-    StringListSection,
-    StcStyleOption,
+    Config,
+    DateTimeOption,
+    IntegerOption,
     JSONOption,
+    ListOption,
+    StcStyleOption,
+    StringListSection,
+    StringOption,
 )
-from outwiker.core.system import getCurrentDir, getConfigPath, getOS
-from outwiker.gui.guiconfig import TrayConfig, EditorConfig
+from outwiker.core.system import getConfigPath, getCurrentDir, getOS
+from outwiker.gui.guiconfig import EditorConfig, TrayConfig
 from outwiker.gui.stcstyle import StcStyle
 
-from outwiker.tests.utils import removeDir
 
+@pytest.fixture
+def config_file(tmp_path: Path) -> Path:
+    """Path to a new config file in a temporary directory."""
+    return tmp_path / "testconfig.ini"
 
-class ConfigTest(unittest.TestCase):
-    def setUp(self):
-        self.tempdir = tempfile.mkdtemp()
-        self.path = os.path.join(self.tempdir, "testconfig.ini")
 
-    def tearDown(self):
-        removeDir(self.tempdir)
+@pytest.fixture
+def config(config_file: Path) -> Config:
+    """Config over a new file in a temporary directory."""
+    return Config(str(config_file))
 
-    def testGetSet(self):
-        config = Config(self.path)
-        config.set("Секция 1", "Параметр 1", "Значение 1")
-        config.set("Секция 1", "Параметр 2", 111)
 
-        self.assertEqual(config.get("Секция 1", "Параметр 1"), "Значение 1")
-        self.assertEqual(config.getint("Секция 1", "Параметр 2"), 111)
+def test_get_set(config: Config) -> None:
+    config.set("Секция 1", "Параметр 1", "Значение 1")
+    config.set("Секция 1", "Параметр 2", 111)
 
-    def testWrite(self):
-        """
-        Тесты на то, что измененные значения сразу сохраняются в файл
-        """
-        config = Config(self.path)
-        config.set("Секция 1", "Параметр 1", "Значение 1")
-        config.set("Секция 1", "Параметр 2", 111)
+    assert config.get("Секция 1", "Параметр 1") == "Значение 1"
+    assert config.getint("Секция 1", "Параметр 2") == 111
 
-        config2 = Config(self.path)
-        self.assertEqual(config2.get("Секция 1", "Параметр 1"), "Значение 1")
-        self.assertEqual(config2.getint("Секция 1", "Параметр 2"), 111)
 
-    def testRemoveSection(self):
-        config = Config(self.path)
-        config.set("Секция 1", "Параметр 1", "Значение 1")
-        config.set("Секция 1", "Параметр 2", 111)
+def test_write(config: Config, config_file: Path) -> None:
+    """Changed values are saved to the file immediately."""
+    config.set("Секция 1", "Параметр 1", "Значение 1")
+    config.set("Секция 1", "Параметр 2", 111)
 
-        config.remove_section("Секция 1")
+    config2 = Config(str(config_file))
+    assert config2.get("Секция 1", "Параметр 1") == "Значение 1"
+    assert config2.getint("Секция 1", "Параметр 2") == 111
 
-        config2 = Config(self.path)
-        self.assertRaises(
-            configparser.NoSectionError, config2.get, "Секция 1", "Параметр 1"
-        )
 
-    def testHasSection(self):
-        config = Config(self.path)
-        config.set("Секция 1", "Параметр 1", "Значение 1")
-        config.set("Секция 1", "Параметр 2", 111)
+def test_remove_section(config: Config, config_file: Path) -> None:
+    config.set("Секция 1", "Параметр 1", "Значение 1")
+    config.set("Секция 1", "Параметр 2", 111)
 
-        self.assertEqual(config.has_section("Секция 1"), True)
-
-        config.remove_section("Секция 1")
-        self.assertEqual(config.has_section("Секция 1"), False)
-
-    def testPortableConfig(self):
-        """
-        Проверка правильности определения расположения конфига при хранении его
-        в папке с программой
-        """
-        dirname = ".outwiker_test"
-        fname = "outwiker_test.ini"
-
-        programDir = getCurrentDir()
-        localPath = os.path.join(programDir, fname)
-
-        # Создадим файл рядом с запускаемым файлом
-        fp = open(localPath, "w")
-        fp.close()
-
-        fullpath = getConfigPath(dirname, fname)
-
-        self.assertEqual(localPath, fullpath)
-
-        # Удалим созданный файл
-        os.remove(localPath)
-
-    def testNotPortableConfig1(self):
-        """
-        Проверка правильности определения расположения конфига при хранении его
-        в папке профиля
-        """
-        dirname = ".outwiker_test"
-        fname = "outwiker_test.ini"
-
-        programDir = getCurrentDir()
-        localPath = os.path.join(programDir, fname)
-
-        # На всякий случай проверим, что файла в локальной папке нет,
-        # иначе удалим его
-        if os.path.exists(localPath):
-            os.remove(localPath)
+    config.remove_section("Секция 1")
 
-        homeDir = os.path.join(getOS().settingsDir, dirname)
-        homePath = os.path.join(homeDir, fname)
+    config2 = Config(str(config_file))
+    with pytest.raises(configparser.NoSectionError):
+        config2.get("Секция 1", "Параметр 1")
 
-        # Удалим папку в профиле
-        if os.path.exists(homeDir):
-            shutil.rmtree(homeDir)
 
-        fullpath = getConfigPath(dirname, fname)
+def test_has_section(config: Config) -> None:
+    config.set("Секция 1", "Параметр 1", "Значение 1")
+    config.set("Секция 1", "Параметр 2", 111)
 
-        self.assertEqual(homePath, fullpath)
-        self.assertTrue(os.path.exists(homeDir))
-
-        # Удалим папку в профиле
-        if os.path.exists(homeDir):
-            shutil.rmtree(homeDir)
-
-    def testInvalidConfigFile(self):
-        invalid_fname = "outwiker_invalid.ini"
-        src_invalid_full_path = os.path.abspath(
-            os.path.join("testdata", "samplefiles", invalid_fname)
-        )
+    assert config.has_section("Секция 1") is True
 
-        shutil.copy(src_invalid_full_path, self.tempdir)
+    config.remove_section("Секция 1")
+    assert config.has_section("Секция 1") is False
 
-        fullpath = os.path.join(self.tempdir, invalid_fname)
 
-        Config(fullpath)
-        self.assertTrue(os.path.exists(fullpath))
-        self.assertTrue(os.path.exists(fullpath + ".bak"))
+def test_portable_config() -> None:
+    """
+    Check that the config location is determined correctly when it is stored
+    in the folder with the program.
+    """
+    dirname = ".outwiker_test"
+    fname = "outwiker_test.ini"
 
+    program_dir = getCurrentDir()
+    local_path = os.path.join(program_dir, fname)
 
-class ConfigOptionsTest(unittest.TestCase):
-    def setUp(self):
-        self.path = "testdata/testconfig.ini"
+    # Create the file next to the executable file
+    with open(local_path, "w"):
+        pass
 
-        # Создадим небольшой файл настроек
-        with open(self.path, "w", encoding="utf8") as fp:
-            fp.write("[Test]\n")
-            fp.write("intval=100\n")
-            fp.write("boolval=True\n")
-            fp.write("datetimeval=2012-08-25 16:18:24.171654\n")
-            fp.write("datetimeerror=sdfasdfasdf\n")
-            fp.write("strval=тест\n")
+    fullpath = getConfigPath(dirname, fname)
 
-            fp.write("style_01=fore:#AAAAAA,back:#111111,bold,italic,underline\n")
-            fp.write("style_02=back:#111111,bold,italic,underline\n")
-            fp.write("style_03=bold\n")
-            fp.write("style_invalid_01=asdfadsfads\n")
+    assert local_path == fullpath
 
-            fp.write("list1=элемент 1;элемент 2;элемент 3\n")
-            fp.write("list2=элемент 1\n")
-            fp.write("list3=\n")
-            fp.write("list4=;\n")
-            fp.write("list5=;;\n")
-            fp.write("list6=элемент 1;\n")
+    # Remove the created file
+    os.remove(local_path)
 
-            fp.write("list8=элемент 1|элемент 2|элемент 3\n")
-            fp.write("list9=элемент 1\n")
-            fp.write("list10=\n")
-            fp.write("list11=|\n")
-            fp.write("list12=элемент 1|\n")
-            fp.write("list13=элемент 1 , элемент 2, элемент 3\n")
 
-            fp.write("jsonval_01={}\n")
-            fp.write('jsonval_02="строка"\n')
-            fp.write("jsonval_03=[]\n")
-            fp.write("jsonval_04=[1, 2, 3]\n")
-            fp.write('jsonval_05={"x": 100}\n')
+def test_not_portable_config1() -> None:
+    """
+    Check that the config location is determined correctly when it is stored
+    in the profile folder.
+    """
+    dirname = ".outwiker_test"
+    fname = "outwiker_test.ini"
 
-        self.config = Config(self.path)
+    program_dir = getCurrentDir()
+    local_path = os.path.join(program_dir, fname)
 
-    def tearDown(self):
-        os.remove(self.path)
+    # Just in case, check that there is no file in the local folder,
+    # otherwise remove it
+    if os.path.exists(local_path):
+        os.remove(local_path)
 
-    # Строковые опции
-    def testStringOpt1(self):
-        opt = StringOption(self.config, "Test", "strval", "defaultval")
-        self.assertEqual(opt.value, "тест")
+    home_dir = os.path.join(getOS().settingsDir, dirname)
+    home_path = os.path.join(home_dir, fname)
 
-    def testStringOpt2(self):
-        opt = StringOption(self.config, "Test", "strval2", "defaultval")
-        self.assertEqual(opt.value, "defaultval")
+    # Remove the folder in the profile
+    if os.path.exists(home_dir):
+        shutil.rmtree(home_dir)
 
-    def testStringOpt3(self):
-        opt = StringOption(self.config, "Test", "strval3", "defaultval")
-        opt.value = "проверка"
+    fullpath = getConfigPath(dirname, fname)
 
-        newconfig = Config(self.path)
-        newopt = StringOption(newconfig, "Test", "strval3", "defaultval")
+    assert home_path == fullpath
+    assert os.path.exists(home_dir)
 
-        self.assertEqual(newopt.value, "проверка")
+    # Remove the folder in the profile
+    if os.path.exists(home_dir):
+        shutil.rmtree(home_dir)
 
-    def testStringOpt4(self):
-        opt = StringOption(self.config, "Test", "strval3", "defaultval")
-        newopt = StringOption(self.config, "Test", "strval3", "defaultval")
 
-        opt.value = "проверка"
+def test_invalid_config_file(tmp_path: Path, samplefiles_path: Path) -> None:
+    invalid_fname = "outwiker_invalid.ini"
+    src_invalid_full_path = samplefiles_path / invalid_fname
 
-        self.assertEqual(newopt.value, "проверка")
+    shutil.copy(src_invalid_full_path, tmp_path)
 
-    # Целочисленные опции
-    def testIntOpt1(self):
-        opt = IntegerOption(self.config, "Test", "intval", 777)
-        self.assertEqual(opt.value, 100)
+    fullpath = tmp_path / invalid_fname
 
-    def testIntOpt2(self):
-        opt = IntegerOption(self.config, "Test", "intval2", 777)
-        self.assertEqual(opt.value, 777)
+    Config(str(fullpath))
+    assert fullpath.exists()
+    assert (tmp_path / (invalid_fname + ".bak")).exists()
 
-    def testIntOpt3(self):
-        opt = IntegerOption(self.config, "Test", "intval3", 777)
-        opt.value = 666
 
-        newconfig = Config(self.path)
-        newopt = IntegerOption(newconfig, "Test", "intval3", 888)
+@pytest.fixture
+def options_config_file(tmp_path: Path) -> Path:
+    """Config file with a small set of test values in a temporary directory."""
+    path = tmp_path / "testconfig.ini"
 
-        self.assertEqual(newopt.value, 666)
+    with open(path, "w", encoding="utf8") as fp:
+        fp.write("[Test]\n")
+        fp.write("intval=100\n")
+        fp.write("boolval=True\n")
+        fp.write("datetimeval=2012-08-25 16:18:24.171654\n")
+        fp.write("datetimeerror=sdfasdfasdf\n")
+        fp.write("strval=тест\n")
 
-    def testIntOpt4(self):
-        opt = IntegerOption(self.config, "Test", "intval3", 777)
-        newopt = IntegerOption(self.config, "Test", "intval3", 888)
+        fp.write("style_01=fore:#AAAAAA,back:#111111,bold,italic,underline\n")
+        fp.write("style_02=back:#111111,bold,italic,underline\n")
+        fp.write("style_03=bold\n")
+        fp.write("style_invalid_01=asdfadsfads\n")
 
-        opt.value = 666
+        fp.write("list1=элемент 1;элемент 2;элемент 3\n")
+        fp.write("list2=элемент 1\n")
+        fp.write("list3=\n")
+        fp.write("list4=;\n")
+        fp.write("list5=;;\n")
+        fp.write("list6=элемент 1;\n")
 
-        self.assertEqual(newopt.value, 666)
+        fp.write("list8=элемент 1|элемент 2|элемент 3\n")
+        fp.write("list9=элемент 1\n")
+        fp.write("list10=\n")
+        fp.write("list11=|\n")
+        fp.write("list12=элемент 1|\n")
+        fp.write("list13=элемент 1 , элемент 2, элемент 3\n")
 
-    # Опции для хранения даты/времени
-    def testDateTimeOpt1(self):
-        strdatetime = "2012-08-25 16:18:24.171654"
+        fp.write("jsonval_01={}\n")
+        fp.write('jsonval_02="строка"\n')
+        fp.write("jsonval_03=[]\n")
+        fp.write("jsonval_04=[1, 2, 3]\n")
+        fp.write('jsonval_05={"x": 100}\n')
 
-        opt = DateTimeOption(self.config, "Test", "datetimeval", None)
-        self.assertEqual(
-            opt.value,
-            datetime.datetime.strptime(strdatetime, DateTimeOption.formatDate),
-        )
+    return path
 
-    def testDateTimeOpt2(self):
-        opt = DateTimeOption(self.config, "Test", "datetimeval_invalid", None)
-        self.assertEqual(opt.value, None)
 
-    def testDateTimeOpt3(self):
-        defaultValue = datetime.datetime(2012, 8, 25)
+@pytest.fixture
+def options_config(options_config_file: Path) -> Config:
+    """Config over the file with the test values."""
+    return Config(str(options_config_file))
 
-        opt = DateTimeOption(self.config, "Test", "datetimeval_invalid", defaultValue)
-        self.assertEqual(opt.value, defaultValue)
 
-    def testDateTimeOpt4(self):
-        newdate = datetime.datetime(2012, 8, 25)
-        opt = DateTimeOption(self.config, "Test", "datetimeval2", None)
-        opt.value = newdate
+# String options
 
-        newconfig = Config(self.path)
-        newopt = DateTimeOption(newconfig, "Test", "datetimeval2", None)
 
-        self.assertEqual(newopt.value, newdate)
+def test_string_opt1(options_config: Config) -> None:
+    opt = StringOption(options_config, "Test", "strval", "defaultval")
+    assert opt.value == "тест"
 
-    def testDateTimeOpt5(self):
-        defaultValue = datetime.datetime(2012, 8, 25)
 
-        opt = DateTimeOption(self.config, "Test", "datetimeerror", defaultValue)
-        self.assertEqual(opt.value, defaultValue)
+def test_string_opt2(options_config: Config) -> None:
+    opt = StringOption(options_config, "Test", "strval2", "defaultval")
+    assert opt.value == "defaultval"
 
-    # Булевы опции
-    def testBoolOpt1(self):
-        opt = BooleanOption(self.config, "Test", "Boolval", False)
-        self.assertEqual(opt.value, True)
 
-    def testBoolOpt2(self):
-        opt = BooleanOption(self.config, "Test", "Boolval2", False)
-        self.assertEqual(opt.value, False)
+def test_string_opt3(options_config: Config, options_config_file: Path) -> None:
+    opt = StringOption(options_config, "Test", "strval3", "defaultval")
+    opt.value = "проверка"
 
-    def testBoolOpt3(self):
-        opt = BooleanOption(self.config, "Test", "Boolval3", False)
-        opt.value = True
+    newconfig = Config(str(options_config_file))
+    newopt = StringOption(newconfig, "Test", "strval3", "defaultval")
 
-        newconfig = Config(self.path)
-        newopt = BooleanOption(newconfig, "Test", "Boolval3", False)
+    assert newopt.value == "проверка"
 
-        self.assertEqual(newopt.value, True)
 
-    def testBoolOpt4(self):
-        opt = BooleanOption(self.config, "Test", "Boolval3", False)
-        newopt = BooleanOption(self.config, "Test", "Boolval3", False)
+def test_string_opt4(options_config: Config) -> None:
+    opt = StringOption(options_config, "Test", "strval3", "defaultval")
+    newopt = StringOption(options_config, "Test", "strval3", "defaultval")
 
-        opt.value = True
+    opt.value = "проверка"
 
-        self.assertEqual(newopt.value, True)
+    assert newopt.value == "проверка"
 
-    def testBoolOpt5(self):
-        self.config.set("Test", "Boolval", True)
-        self.assertEqual(self.config.getbool("Test", "Boolval"), True)
 
-    def testBoolOpt6(self):
-        self.config.set("Test", "Boolval", False)
-        self.assertEqual(self.config.getbool("Test", "Boolval"), False)
+# Integer options
 
-    def testBoolOpt7(self):
-        self.config.set("Test", "Boolval", "True")
-        self.assertEqual(self.config.getbool("Test", "Boolval"), True)
 
-    def testBoolOpt8(self):
-        self.config.set("Test", "Boolval", "False")
-        self.assertEqual(self.config.getbool("Test", "Boolval"), False)
+def test_int_opt1(options_config: Config) -> None:
+    opt = IntegerOption(options_config, "Test", "intval", 777)
+    assert opt.value == 100
 
-    def testBoolOpt9(self):
-        self.config.set("Test", "Boolval", "   True   ")
-        self.assertEqual(self.config.getbool("Test", "Boolval"), True)
 
-    def testBoolOpt10(self):
-        self.config.set("Test", "Boolval", "   False   ")
-        self.assertEqual(self.config.getbool("Test", "Boolval"), False)
+def test_int_opt2(options_config: Config) -> None:
+    opt = IntegerOption(options_config, "Test", "intval2", 777)
+    assert opt.value == 777
 
-    def testBoolOpt11(self):
-        self.config.set("Test", "Boolval", "   sdfasgfadsf   ")
-        self.assertEqual(self.config.getbool("Test", "Boolval"), False)
 
-    def testRemoveOption1(self):
-        opt = StringOption(self.config, "Test", "strval", "Значение по умолчанию")
-        self.assertEqual(opt.value, "тест")
+def test_int_opt3(options_config: Config, options_config_file: Path) -> None:
+    opt = IntegerOption(options_config, "Test", "intval3", 777)
+    opt.value = 666
 
-        opt.remove_option()
-        self.assertEqual(opt.value, "Значение по умолчанию")
+    newconfig = Config(str(options_config_file))
+    newopt = IntegerOption(newconfig, "Test", "intval3", 888)
 
-    def testRemoveOption2(self):
-        opt = StringOption(self.config, "Test", "strval", "Значение по умолчанию")
-        opt.remove_option()
+    assert newopt.value == 666
 
-        opt2 = StringOption(self.config, "Test", "strval", "Значение по умолчанию")
-        self.assertEqual(opt2.value, "Значение по умолчанию")
 
-    def testRemoveOption3(self):
-        opt = StringOption(self.config, "Test", "invalid", "Значение по умолчанию")
-        opt.remove_option()
+def test_int_opt4(options_config: Config) -> None:
+    opt = IntegerOption(options_config, "Test", "intval3", 777)
+    newopt = IntegerOption(options_config, "Test", "intval3", 888)
 
-    def testListOption1(self):
-        opt1 = ListOption(self.config, "Test", "list1", [])
-        self.assertEqual(opt1.value, ["элемент 1", "элемент 2", "элемент 3"])
+    opt.value = 666
 
-        opt2 = ListOption(self.config, "Test", "list2", [])
-        self.assertEqual(opt2.value, ["элемент 1"])
+    assert newopt.value == 666
 
-        opt3 = ListOption(self.config, "Test", "list3", [])
-        self.assertEqual(opt3.value, [""])
 
-        opt4 = ListOption(self.config, "Test", "list4", [])
-        self.assertEqual(opt4.value, ["", ""])
+# Date/time options
 
-        opt5 = ListOption(self.config, "Test", "list5", [])
-        self.assertEqual(opt5.value, ["", "", ""])
 
-        opt6 = ListOption(self.config, "Test", "list6", [])
-        self.assertEqual(opt6.value, ["элемент 1", ""])
+def test_date_time_opt1(options_config: Config) -> None:
+    strdatetime = "2012-08-25 16:18:24.171654"
 
-        opt7 = ListOption(self.config, "Test", "list7", [])
-        self.assertEqual(opt7.value, [])
+    opt = DateTimeOption(options_config, "Test", "datetimeval", None)
+    assert opt.value == datetime.datetime.strptime(
+        strdatetime, DateTimeOption.formatDate
+    )
 
-    def testListOption2(self):
-        opt8 = ListOption(self.config, "Test", "list8", [], separator="|")
-        self.assertEqual(opt8.value, ["элемент 1", "элемент 2", "элемент 3"])
 
-        opt9 = ListOption(self.config, "Test", "list9", [], separator="|")
-        self.assertEqual(opt9.value, ["элемент 1"])
+def test_date_time_opt2(options_config: Config) -> None:
+    opt = DateTimeOption(options_config, "Test", "datetimeval_invalid", None)
+    assert opt.value is None
 
-        opt10 = ListOption(self.config, "Test", "list10", [], separator="|")
-        self.assertEqual(opt10.value, [""])
 
-        opt11 = ListOption(self.config, "Test", "list11", [], separator="|")
-        self.assertEqual(opt11.value, ["", ""])
+def test_date_time_opt3(options_config: Config) -> None:
+    default_value = datetime.datetime(2012, 8, 25)
 
-        opt12 = ListOption(self.config, "Test", "list12", [], separator="|")
-        self.assertEqual(opt12.value, ["элемент 1", ""])
+    opt = DateTimeOption(options_config, "Test", "datetimeval_invalid", default_value)
+    assert opt.value == default_value
 
-    def testListOptionStrip(self):
-        opt13_1 = ListOption(
-            self.config, "Test", "list13", [], separator=",", strip=False
-        )
-        self.assertEqual(opt13_1.value, ["элемент 1 ", " элемент 2", " элемент 3"])
 
-        opt13_2 = ListOption(
-            self.config, "Test", "list13", [], separator=",", strip=True
-        )
-        self.assertEqual(opt13_2.value, ["элемент 1", "элемент 2", "элемент 3"])
+def test_date_time_opt4(options_config: Config, options_config_file: Path) -> None:
+    newdate = datetime.datetime(2012, 8, 25)
+    opt = DateTimeOption(options_config, "Test", "datetimeval2", None)
+    opt.value = newdate
 
-    def testSaveListOption1(self):
-        testlist = ["элемент 1", "элемент 2", "элемент 3"]
+    newconfig = Config(str(options_config_file))
+    newopt = DateTimeOption(newconfig, "Test", "datetimeval2", None)
 
-        opt = ListOption(self.config, "Test", "savelist", [])
-        opt.value = testlist
+    assert newopt.value == newdate
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [])
 
-        self.assertEqual(newopt.value, testlist)
+def test_date_time_opt5(options_config: Config) -> None:
+    default_value = datetime.datetime(2012, 8, 25)
 
-        stringopt = StringOption(newconfig, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "элемент 1;элемент 2;элемент 3")
+    opt = DateTimeOption(options_config, "Test", "datetimeerror", default_value)
+    assert opt.value == default_value
 
-    def testSaveListOption2(self):
-        testlist = ["элемент 1"]
 
-        opt = ListOption(self.config, "Test", "savelist", [])
-        opt.value = testlist
+# Boolean options
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [])
 
-        self.assertEqual(newopt.value, testlist)
+def test_bool_opt1(options_config: Config) -> None:
+    opt = BooleanOption(options_config, "Test", "Boolval", False)
+    assert opt.value is True
 
-        stringopt = StringOption(newconfig, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "элемент 1")
 
-    def testSaveListOption3(self):
-        testlist = []
+def test_bool_opt2(options_config: Config) -> None:
+    opt = BooleanOption(options_config, "Test", "Boolval2", False)
+    assert opt.value is False
 
-        opt = ListOption(self.config, "Test", "savelist", [])
-        opt.value = testlist
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [])
+def test_bool_opt3(options_config: Config, options_config_file: Path) -> None:
+    opt = BooleanOption(options_config, "Test", "Boolval3", False)
+    opt.value = True
 
-        self.assertEqual(newopt.value, [""])
+    newconfig = Config(str(options_config_file))
+    newopt = BooleanOption(newconfig, "Test", "Boolval3", False)
 
-        stringopt = StringOption(newconfig, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "")
+    assert newopt.value is True
 
-    def testSaveListOption4(self):
-        testlist = ["элемент 1", "элемент 2", "элемент 3"]
 
-        opt = ListOption(self.config, "Test", "savelist", [], separator="|")
-        opt.value = testlist
+def test_bool_opt4(options_config: Config) -> None:
+    opt = BooleanOption(options_config, "Test", "Boolval3", False)
+    newopt = BooleanOption(options_config, "Test", "Boolval3", False)
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
+    opt.value = True
 
-        self.assertEqual(newopt.value, testlist)
+    assert newopt.value is True
 
-        stringopt = StringOption(newconfig, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "элемент 1|элемент 2|элемент 3")
 
-    def testSaveListOptionStrip(self):
-        testlist = [" элемент 1 ", " элемент 2", "элемент 3 "]
+def test_bool_opt5(options_config: Config) -> None:
+    options_config.set("Test", "Boolval", True)
+    assert options_config.getbool("Test", "Boolval") is True
 
-        opt = ListOption(self.config, "Test", "savelist", [], separator="|", strip=True)
-        opt.value = testlist
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
+def test_bool_opt6(options_config: Config) -> None:
+    options_config.set("Test", "Boolval", False)
+    assert options_config.getbool("Test", "Boolval") is False
 
-        self.assertEqual(newopt.value, ["элемент 1", "элемент 2", "элемент 3"])
 
-        stringopt = StringOption(newconfig, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "элемент 1|элемент 2|элемент 3")
+def test_bool_opt7(options_config: Config) -> None:
+    options_config.set("Test", "Boolval", "True")
+    assert options_config.getbool("Test", "Boolval") is True
 
-    def testSaveListOption5(self):
-        testlist = ["элемент 1"]
 
-        opt = ListOption(self.config, "Test", "savelist", [], separator="|")
-        opt.value = testlist
+def test_bool_opt8(options_config: Config) -> None:
+    options_config.set("Test", "Boolval", "False")
+    assert options_config.getbool("Test", "Boolval") is False
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
 
-        self.assertEqual(newopt.value, testlist)
+def test_bool_opt9(options_config: Config) -> None:
+    options_config.set("Test", "Boolval", "   True   ")
+    assert options_config.getbool("Test", "Boolval") is True
 
-        stringopt = StringOption(newconfig, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "элемент 1")
 
-    def testSaveListOption6(self):
-        testlist = []
+def test_bool_opt10(options_config: Config) -> None:
+    options_config.set("Test", "Boolval", "   False   ")
+    assert options_config.getbool("Test", "Boolval") is False
 
-        opt = ListOption(self.config, "Test", "savelist", [], separator="|")
-        opt.value = testlist
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
+def test_bool_opt11(options_config: Config) -> None:
+    options_config.set("Test", "Boolval", "   sdfasgfadsf   ")
+    assert options_config.getbool("Test", "Boolval") is False
 
-        self.assertEqual(newopt.value, [""])
 
-        stringopt = StringOption(newconfig, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "")
+def test_remove_option1(options_config: Config) -> None:
+    opt = StringOption(options_config, "Test", "strval", "Значение по умолчанию")
+    assert opt.value == "тест"
 
-    def testSaveListOption7(self):
-        testlist = [""]
+    opt.remove_option()
+    assert opt.value == "Значение по умолчанию"
 
-        opt = ListOption(self.config, "Test", "savelist", [], separator="|")
-        opt.value = testlist
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
+def test_remove_option2(options_config: Config) -> None:
+    opt = StringOption(options_config, "Test", "strval", "Значение по умолчанию")
+    opt.remove_option()
 
-        self.assertEqual(newopt.value, testlist)
+    opt2 = StringOption(options_config, "Test", "strval", "Значение по умолчанию")
+    assert opt2.value == "Значение по умолчанию"
 
-        stringopt = StringOption(newconfig, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "")
 
-    def testSaveListOption8(self):
-        testlist = [""]
+def test_remove_option3(options_config: Config) -> None:
+    opt = StringOption(options_config, "Test", "invalid", "Значение по умолчанию")
+    opt.remove_option()
 
-        opt = ListOption(self.config, "Test", "savelist", [])
-        opt.value = testlist
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [])
+def test_list_option1(options_config: Config) -> None:
+    opt1 = ListOption(options_config, "Test", "list1", [])
+    assert opt1.value == ["элемент 1", "элемент 2", "элемент 3"]
 
-        self.assertEqual(newopt.value, testlist)
+    opt2 = ListOption(options_config, "Test", "list2", [])
+    assert opt2.value == ["элемент 1"]
 
-        stringopt = StringOption(self.config, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "")
+    opt3 = ListOption(options_config, "Test", "list3", [])
+    assert opt3.value == [""]
 
-    def testSaveListOption9(self):
-        testlist = [""]
+    opt4 = ListOption(options_config, "Test", "list4", [])
+    assert opt4.value == ["", ""]
 
-        opt = ListOption(self.config, "Test", "savelist", [], separator="|")
-        opt.value = testlist
+    opt5 = ListOption(options_config, "Test", "list5", [])
+    assert opt5.value == ["", "", ""]
 
-        newconfig = Config(self.path)
-        newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
+    opt6 = ListOption(options_config, "Test", "list6", [])
+    assert opt6.value == ["элемент 1", ""]
 
-        self.assertEqual(newopt.value, testlist)
+    opt7 = ListOption(options_config, "Test", "list7", [])
+    assert opt7.value == []
 
-        stringopt = StringOption(self.config, "Test", "savelist", "")
-        self.assertEqual(stringopt.value.strip(), "")
 
-    def testStringListSection1(self):
-        section = "listSection"
-        paramname = "param_"
+def test_list_option2(options_config: Config) -> None:
+    opt8 = ListOption(options_config, "Test", "list8", [], separator="|")
+    assert opt8.value == ["элемент 1", "элемент 2", "элемент 3"]
 
-        testlist = ["Бла-бла-бла", "Строка 1", "Строка 2"]
+    opt9 = ListOption(options_config, "Test", "list9", [], separator="|")
+    assert opt9.value == ["элемент 1"]
 
-        self.config.remove_section(section)
-        opt = StringListSection(self.config, section, paramname)
-        self.assertEqual(opt.value, [])
+    opt10 = ListOption(options_config, "Test", "list10", [], separator="|")
+    assert opt10.value == [""]
 
-        # Установим список
-        opt.value = testlist
-        self.assertEqual(len(opt.value), 3)
-        self.assertEqual(opt.value[0], "Бла-бла-бла")
-        self.assertEqual(opt.value[1], "Строка 1")
-        self.assertEqual(opt.value[2], "Строка 2")
+    opt11 = ListOption(options_config, "Test", "list11", [], separator="|")
+    assert opt11.value == ["", ""]
 
-        self.assertTrue(self.config.has_section(section))
-        self.assertEqual(self.config.get(section, "param_0"), "Бла-бла-бла")
-        self.assertEqual(self.config.get(section, "param_1"), "Строка 1")
-        self.assertEqual(self.config.get(section, "param_2"), "Строка 2")
-        self.config.remove_section(section)
+    opt12 = ListOption(options_config, "Test", "list12", [], separator="|")
+    assert opt12.value == ["элемент 1", ""]
 
-    def testStringListSection2(self):
-        section = "listSection"
-        paramname = "param_"
 
-        testlist = ["Бла-бла-бла", "Строка 1", "Строка 2"]
+def test_list_option_strip(options_config: Config) -> None:
+    opt13_1 = ListOption(
+        options_config, "Test", "list13", [], separator=",", strip=False
+    )
+    assert opt13_1.value == ["элемент 1 ", " элемент 2", " элемент 3"]
 
-        self.config.remove_section(section)
-        opt = StringListSection(self.config, section, paramname)
-        self.assertEqual(opt.value, [])
+    opt13_2 = ListOption(
+        options_config, "Test", "list13", [], separator=",", strip=True
+    )
+    assert opt13_2.value == ["элемент 1", "элемент 2", "элемент 3"]
 
-        # Установим список
-        opt.value = testlist
 
-        opt_other = StringListSection(self.config, section, paramname)
-        self.assertEqual(len(opt_other.value), 3)
-        self.assertEqual(opt_other.value[0], "Бла-бла-бла")
-        self.assertEqual(opt_other.value[1], "Строка 1")
-        self.assertEqual(opt_other.value[2], "Строка 2")
-        self.config.remove_section(section)
+def test_save_list_option1(options_config: Config, options_config_file: Path) -> None:
+    testlist = ["элемент 1", "элемент 2", "элемент 3"]
 
-    def testStcStyle_01(self):
-        defaultStyle = StcStyle()
+    opt = ListOption(options_config, "Test", "savelist", [])
+    opt.value = testlist
 
-        opt = StcStyleOption(self.config, "Test", "style_01", defaultStyle)
-        self.assertEqual(opt.value.fore, "#AAAAAA")
-        self.assertEqual(opt.value.back, "#111111")
-        self.assertEqual(opt.value.bold, True)
-        self.assertEqual(opt.value.italic, True)
-        self.assertEqual(opt.value.underline, True)
+    newconfig = Config(str(options_config_file))
+    newopt = ListOption(newconfig, "Test", "savelist", [])
 
-    def testStcStyle_02(self):
-        defaultStyle = StcStyle()
+    assert newopt.value == testlist
 
-        opt = StcStyleOption(self.config, "Test", "style_02", defaultStyle)
-        self.assertEqual(opt.value.fore, "#000000")
-        self.assertEqual(opt.value.back, "#111111")
-        self.assertEqual(opt.value.bold, True)
-        self.assertEqual(opt.value.italic, True)
-        self.assertEqual(opt.value.underline, True)
+    stringopt = StringOption(newconfig, "Test", "savelist", "")
+    assert stringopt.value.strip() == "элемент 1;элемент 2;элемент 3"
 
-    def testStcStyle_03(self):
-        defaultStyle = StcStyle()
 
-        opt = StcStyleOption(self.config, "Test", "style_03", defaultStyle)
-        self.assertEqual(opt.value.fore, "#000000")
-        self.assertEqual(opt.value.back, "#FFFFFF")
-        self.assertEqual(opt.value.bold, True)
-        self.assertEqual(opt.value.italic, False)
-        self.assertEqual(opt.value.underline, False)
+def test_save_list_option2(options_config: Config, options_config_file: Path) -> None:
+    testlist = ["элемент 1"]
 
-    def testStcStyle_invalid_01(self):
-        defaultStyle = StcStyle()
+    opt = ListOption(options_config, "Test", "savelist", [])
+    opt.value = testlist
 
-        opt = StcStyleOption(self.config, "Test", "style_invalid_01", defaultStyle)
-        self.assertEqual(opt.value.fore, "#000000")
-        self.assertEqual(opt.value.back, "#FFFFFF")
-        self.assertEqual(opt.value.bold, False)
-        self.assertEqual(opt.value.italic, False)
-        self.assertEqual(opt.value.underline, False)
+    newconfig = Config(str(options_config_file))
+    newopt = ListOption(newconfig, "Test", "savelist", [])
 
-    def testJSON_01(self):
-        opt = JSONOption(self.config, "Test", "jsonval_none", None)
-        self.assertEqual(opt.value, None)
+    assert newopt.value == testlist
 
-    def testJSON_02(self):
-        opt = JSONOption(self.config, "Test", "jsonval_01", None)
-        self.assertEqual(opt.value, {})
+    stringopt = StringOption(newconfig, "Test", "savelist", "")
+    assert stringopt.value.strip() == "элемент 1"
 
-    def testJSON_03(self):
-        opt = JSONOption(self.config, "Test", "jsonval_02", None)
-        self.assertEqual(opt.value, "строка")
 
-    def testJSON_04(self):
-        opt = JSONOption(self.config, "Test", "jsonval_03", None)
-        self.assertEqual(opt.value, [])
+def test_save_list_option3(options_config: Config, options_config_file: Path) -> None:
+    testlist: list[str] = []
 
-    def testJSON_05(self):
-        opt = JSONOption(self.config, "Test", "jsonval_04", None)
-        self.assertEqual(opt.value, [1, 2, 3])
+    opt = ListOption(options_config, "Test", "savelist", [])
+    opt.value = testlist
 
-    def testJSON_06(self):
-        opt = JSONOption(self.config, "Test", "jsonval_05", None)
-        self.assertEqual(opt.value["x"], 100)
+    newconfig = Config(str(options_config_file))
+    newopt = ListOption(newconfig, "Test", "savelist", [])
 
-    def testJSON_07(self):
-        opt = JSONOption(self.config, "Test", "json_test", None)
-        newopt = JSONOption(self.config, "Test", "json_test", None)
+    assert newopt.value == [""]
 
-        opt.value = [1, 2, 3]
+    stringopt = StringOption(newconfig, "Test", "savelist", "")
+    assert stringopt.value.strip() == ""
 
-        self.assertEqual(newopt.value, [1, 2, 3])
 
-    def testJSON_08(self):
-        opt = JSONOption(self.config, "Test", "json_test", None)
-        newopt = JSONOption(self.config, "Test", "json_test", None)
+def test_save_list_option4(options_config: Config, options_config_file: Path) -> None:
+    testlist = ["элемент 1", "элемент 2", "элемент 3"]
 
-        opt.value = {"x": 100, "y": 200}
+    opt = ListOption(options_config, "Test", "savelist", [], separator="|")
+    opt.value = testlist
 
-        self.assertEqual(newopt.value, {"x": 100, "y": 200})
+    newconfig = Config(str(options_config_file))
+    newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
 
-    def testJSON_09(self):
-        opt = JSONOption(self.config, "Test", "json_test", None)
-        newopt = JSONOption(self.config, "Test", "json_test", None)
+    assert newopt.value == testlist
 
-        opt.value = "111\n222\n333"
+    stringopt = StringOption(newconfig, "Test", "savelist", "")
+    assert stringopt.value.strip() == "элемент 1|элемент 2|элемент 3"
 
-        self.assertEqual(newopt.value, "111\n222\n333")
 
+def test_save_list_option_strip(
+    options_config: Config, options_config_file: Path
+) -> None:
+    testlist = [" элемент 1 ", " элемент 2", "элемент 3 "]
 
-class TrayConfigTest(unittest.TestCase):
-    def setUp(self):
-        self.path = "testdata/testconfig.ini"
-        self.config = Config(self.path)
+    opt = ListOption(options_config, "Test", "savelist", [], separator="|", strip=True)
+    opt.value = testlist
 
-        self.trayConfig = TrayConfig(self.config)
+    newconfig = Config(str(options_config_file))
+    newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
 
-    def tearDown(self):
-        if os.path.exists(self.path):
-            os.remove(self.path)
+    assert newopt.value == ["элемент 1", "элемент 2", "элемент 3"]
 
-    def testDefault(self):
-        self.assertEqual(self.trayConfig.minimizeToTray.value, 0)
-        self.assertEqual(self.trayConfig.startIconized.value, False)
-        self.assertEqual(self.trayConfig.alwaysShowTrayIcon.value, False)
+    stringopt = StringOption(newconfig, "Test", "savelist", "")
+    assert stringopt.value.strip() == "элемент 1|элемент 2|элемент 3"
 
-    def testChange(self):
-        newConfig = TrayConfig(self.config)
 
-        newConfig.minimizeToTray.value = False
-        self.assertEqual(self.trayConfig.minimizeToTray.value, False)
+def test_save_list_option5(options_config: Config, options_config_file: Path) -> None:
+    testlist = ["элемент 1"]
 
-        newConfig.startIconized.value = True
-        self.assertEqual(self.trayConfig.startIconized.value, True)
+    opt = ListOption(options_config, "Test", "savelist", [], separator="|")
+    opt.value = testlist
 
-        newConfig.alwaysShowTrayIcon.value = True
-        self.assertEqual(self.trayConfig.alwaysShowTrayIcon.value, True)
+    newconfig = Config(str(options_config_file))
+    newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
 
+    assert newopt.value == testlist
 
-class EditorConfigTest(unittest.TestCase):
-    def setUp(self):
-        self.path = "testdata/testconfig.ini"
-        self.config = Config(self.path)
+    stringopt = StringOption(newconfig, "Test", "savelist", "")
+    assert stringopt.value.strip() == "элемент 1"
 
-        self.editorConfig = EditorConfig(self.config)
 
-    def tearDown(self):
-        if os.path.exists(self.path):
-            os.remove(self.path)
+def test_save_list_option6(options_config: Config, options_config_file: Path) -> None:
+    testlist: list[str] = []
 
-    def testDefault(self):
-        self.assertEqual(self.editorConfig.lineNumbers.value, False)
-        self.assertEqual(self.editorConfig.tabWidth.value, 4)
-        self.assertEqual(self.editorConfig.fontSize.value, 10)
-        self.assertEqual(self.editorConfig.fontName.value, "")
-        self.assertEqual(self.editorConfig.fontIsBold.value, False)
-        self.assertEqual(self.editorConfig.fontIsItalic.value, False)
+    opt = ListOption(options_config, "Test", "savelist", [], separator="|")
+    opt.value = testlist
 
-    def testChange(self):
-        newConfig = EditorConfig(self.config)
+    newconfig = Config(str(options_config_file))
+    newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
 
-        newConfig.lineNumbers.value = True
-        self.assertEqual(self.editorConfig.lineNumbers.value, True)
+    assert newopt.value == [""]
 
-        newConfig.tabWidth.value = 8
-        self.assertEqual(self.editorConfig.tabWidth.value, 8)
+    stringopt = StringOption(newconfig, "Test", "savelist", "")
+    assert stringopt.value.strip() == ""
 
-        newConfig.fontSize.value = 12
-        self.assertEqual(self.editorConfig.fontSize.value, 12)
 
-        newConfig.fontName.value = "Arial"
-        self.assertEqual(self.editorConfig.fontName.value, "Arial")
+def test_save_list_option7(options_config: Config, options_config_file: Path) -> None:
+    testlist = [""]
 
-        newConfig.fontIsBold.value = True
-        self.assertEqual(self.editorConfig.fontIsBold.value, True)
+    opt = ListOption(options_config, "Test", "savelist", [], separator="|")
+    opt.value = testlist
 
-        newConfig.fontIsItalic.value = True
-        self.assertEqual(self.editorConfig.fontIsItalic.value, True)
+    newconfig = Config(str(options_config_file))
+    newopt = ListOption(newconfig, "Test", "savelist", [], separator="|")
+
+    assert newopt.value == testlist
+
+    stringopt = StringOption(newconfig, "Test", "savelist", "")
+    assert stringopt.value.strip() == ""
+
+
+def test_save_list_option8(options_config: Config, options_config_file: Path) -> None:
+    testlist = [""]
+
+    opt = ListOption(options_config, "Test", "savelist", [])
+    opt.value = testlist
+
+    newconfig = Config(str(options_config_file))
+    newopt = ListOption(newconfig, "Test", "savelist", [])
+
+    assert newopt.value == testlist
+
+    stringopt = StringOption(options_config, "Test", "savelist", "")
+    assert stringopt.value.strip() == ""
+
+
+def test_string_list_section1(options_config: Config) -> None:
+    section = "listSection"
+    paramname = "param_"
+
+    testlist = ["Бла-бла-бла", "Строка 1", "Строка 2"]
+
+    options_config.remove_section(section)
+    opt = StringListSection(options_config, section, paramname)
+    assert opt.value == []
+
+    # Set the list
+    opt.value = testlist
+    assert len(opt.value) == 3
+    assert opt.value[0] == "Бла-бла-бла"
+    assert opt.value[1] == "Строка 1"
+    assert opt.value[2] == "Строка 2"
+
+    assert options_config.has_section(section)
+    assert options_config.get(section, "param_0") == "Бла-бла-бла"
+    assert options_config.get(section, "param_1") == "Строка 1"
+    assert options_config.get(section, "param_2") == "Строка 2"
+    options_config.remove_section(section)
+
+
+def test_string_list_section2(options_config: Config) -> None:
+    section = "listSection"
+    paramname = "param_"
+
+    testlist = ["Бла-бла-бла", "Строка 1", "Строка 2"]
+
+    options_config.remove_section(section)
+    opt = StringListSection(options_config, section, paramname)
+    assert opt.value == []
+
+    # Set the list
+    opt.value = testlist
+
+    opt_other = StringListSection(options_config, section, paramname)
+    assert len(opt_other.value) == 3
+    assert opt_other.value[0] == "Бла-бла-бла"
+    assert opt_other.value[1] == "Строка 1"
+    assert opt_other.value[2] == "Строка 2"
+    options_config.remove_section(section)
+
+
+def test_stc_style_01(options_config: Config) -> None:
+    default_style = StcStyle()
+
+    opt = StcStyleOption(options_config, "Test", "style_01", default_style)
+    assert opt.value.fore == "#AAAAAA"
+    assert opt.value.back == "#111111"
+    assert opt.value.bold is True
+    assert opt.value.italic is True
+    assert opt.value.underline is True
+
+
+def test_stc_style_02(options_config: Config) -> None:
+    default_style = StcStyle()
+
+    opt = StcStyleOption(options_config, "Test", "style_02", default_style)
+    assert opt.value.fore == "#000000"
+    assert opt.value.back == "#111111"
+    assert opt.value.bold is True
+    assert opt.value.italic is True
+    assert opt.value.underline is True
+
+
+def test_stc_style_03(options_config: Config) -> None:
+    default_style = StcStyle()
+
+    opt = StcStyleOption(options_config, "Test", "style_03", default_style)
+    assert opt.value.fore == "#000000"
+    assert opt.value.back == "#FFFFFF"
+    assert opt.value.bold is True
+    assert opt.value.italic is False
+    assert opt.value.underline is False
+
+
+def test_stc_style_invalid_01(options_config: Config) -> None:
+    default_style = StcStyle()
+
+    opt = StcStyleOption(options_config, "Test", "style_invalid_01", default_style)
+    assert opt.value.fore == "#000000"
+    assert opt.value.back == "#FFFFFF"
+    assert opt.value.bold is False
+    assert opt.value.italic is False
+    assert opt.value.underline is False
+
+
+def test_json_01(options_config: Config) -> None:
+    opt = JSONOption(options_config, "Test", "jsonval_none", None)
+    assert opt.value is None
+
+
+def test_json_02(options_config: Config) -> None:
+    opt = JSONOption(options_config, "Test", "jsonval_01", None)
+    assert opt.value == {}
+
+
+def test_json_03(options_config: Config) -> None:
+    opt = JSONOption(options_config, "Test", "jsonval_02", None)
+    assert opt.value == "строка"
+
+
+def test_json_04(options_config: Config) -> None:
+    opt = JSONOption(options_config, "Test", "jsonval_03", None)
+    assert opt.value == []
+
+
+def test_json_05(options_config: Config) -> None:
+    opt = JSONOption(options_config, "Test", "jsonval_04", None)
+    assert opt.value == [1, 2, 3]
+
+
+def test_json_06(options_config: Config) -> None:
+    opt = JSONOption(options_config, "Test", "jsonval_05", None)
+    assert opt.value["x"] == 100
+
+
+def test_json_07(options_config: Config) -> None:
+    opt = JSONOption(options_config, "Test", "json_test", None)
+    newopt = JSONOption(options_config, "Test", "json_test", None)
+
+    opt.value = [1, 2, 3]
+
+    assert newopt.value == [1, 2, 3]
+
+
+def test_json_08(options_config: Config) -> None:
+    opt = JSONOption(options_config, "Test", "json_test", None)
+    newopt = JSONOption(options_config, "Test", "json_test", None)
+
+    opt.value = {"x": 100, "y": 200}
+
+    assert newopt.value == {"x": 100, "y": 200}
+
+
+def test_json_09(options_config: Config) -> None:
+    opt = JSONOption(options_config, "Test", "json_test", None)
+    newopt = JSONOption(options_config, "Test", "json_test", None)
+
+    opt.value = "111\n222\n333"
+
+    assert newopt.value == "111\n222\n333"
+
+
+@pytest.fixture
+def tray_config_file(tmp_path: Path) -> Path:
+    """Path to a new config file for the tray config tests."""
+    return tmp_path / "testconfig.ini"
+
+
+@pytest.fixture
+def tray_config(tray_config_file: Path) -> TrayConfig:
+    """TrayConfig over a new config file in a temporary directory."""
+    return TrayConfig(Config(str(tray_config_file)))
+
+
+def test_tray_config_default(tray_config: TrayConfig) -> None:
+    assert tray_config.minimizeToTray.value == 0
+    assert tray_config.startIconized.value is False
+    assert tray_config.alwaysShowTrayIcon.value is False
+
+
+def test_tray_config_change(tray_config_file: Path) -> None:
+    config = Config(str(tray_config_file))
+    trayConfig = TrayConfig(config)
+
+    newConfig = TrayConfig(config)
+
+    newConfig.minimizeToTray.value = False
+    # minimizeToTray is an IntegerOption, False is stored as 0
+    assert trayConfig.minimizeToTray.value == 0
+
+    newConfig.startIconized.value = True
+    assert trayConfig.startIconized.value is True
+
+    newConfig.alwaysShowTrayIcon.value = True
+    assert trayConfig.alwaysShowTrayIcon.value is True
+
+
+@pytest.fixture
+def editor_config_file(tmp_path: Path) -> Path:
+    """Path to a new config file for the editor config tests."""
+    return tmp_path / "testconfig.ini"
+
+
+@pytest.fixture
+def editor_config(editor_config_file: Path) -> EditorConfig:
+    """EditorConfig over a new config file in a temporary directory."""
+    return EditorConfig(Config(str(editor_config_file)))
+
+
+def test_editor_config_default(editor_config: EditorConfig) -> None:
+    assert editor_config.lineNumbers.value is False
+    assert editor_config.tabWidth.value == 4
+    assert editor_config.fontSize.value == 10
+    assert editor_config.fontName.value == ""
+    assert editor_config.fontIsBold.value is False
+    assert editor_config.fontIsItalic.value is False
+
+
+def test_editor_config_change(editor_config_file: Path) -> None:
+    config = Config(str(editor_config_file))
+    editorConfig = EditorConfig(config)
+
+    newConfig = EditorConfig(config)
+
+    newConfig.lineNumbers.value = True
+    assert editorConfig.lineNumbers.value is True
+
+    newConfig.tabWidth.value = 8
+    assert editorConfig.tabWidth.value == 8
+
+    newConfig.fontSize.value = 12
+    assert editorConfig.fontSize.value == 12
+
+    newConfig.fontName.value = "Arial"
+    assert editorConfig.fontName.value == "Arial"
+
+    newConfig.fontIsBold.value = True
+    assert editorConfig.fontIsBold.value is True
+
+    newConfig.fontIsItalic.value = True
+    assert editorConfig.fontIsItalic.value is True
