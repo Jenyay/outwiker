@@ -1,142 +1,170 @@
-# -*- coding: utf-8 -*-
+"""Tests for the page title testers."""
 
-import unittest
+import pytest
 
 from outwiker.core.pagetitletester import (
-    WindowsPageTitleTester,
     LinuxPageTitleTester,
     PageTitleError,
     PageTitleWarning,
+    WindowsPageTitleTester,
 )
 
 
-class PageTitleTesterTest(unittest.TestCase):
-    def testValidWin(self):
-        title = "Обычный нормальный заголовок %gg"
+def test_valid_win() -> None:
+    title = "Обычный нормальный заголовок %gg"
 
-        tester = WindowsPageTitleTester()
+    tester = WindowsPageTitleTester()
+    tester.test(title)
+
+
+def test_valid_linux() -> None:
+    title = "Обычный нормальный заголовок %gg"
+
+    tester = LinuxPageTitleTester()
+    tester.test(title)
+
+
+def test_dot_win() -> None:
+    title = " . "
+
+    tester = WindowsPageTitleTester()
+    with pytest.raises(PageTitleError):
         tester.test(title)
 
-    def testValidLinux(self):
-        title = "Обычный нормальный заголовок %gg"
 
-        tester = LinuxPageTitleTester()
+def test_dot_linux() -> None:
+    title = " . "
+
+    tester = LinuxPageTitleTester()
+    with pytest.raises(PageTitleError):
         tester.test(title)
 
-    def testDotWin(self):
-        title = " . "
 
-        tester = WindowsPageTitleTester()
-        self.assertRaises(PageTitleError, tester.test, title)
+def test_empty_title_win() -> None:
+    title = ""
 
-    def testDotLinux(self):
-        title = " . "
+    tester = WindowsPageTitleTester()
+    with pytest.raises(PageTitleError):
+        tester.test(title)
 
-        tester = LinuxPageTitleTester()
-        self.assertRaises(PageTitleError, tester.test, title)
 
-    def testEmptyTitleWin(self):
-        title = ""
+def test_empty_title_linux() -> None:
+    title = ""
 
-        tester = WindowsPageTitleTester()
-        self.assertRaises(PageTitleError, tester.test, title)
+    tester = LinuxPageTitleTester()
+    with pytest.raises(PageTitleError):
+        tester.test(title)
 
-    def testEmptyTitleLinux(self):
-        title = ""
 
-        tester = LinuxPageTitleTester()
-        self.assertRaises(PageTitleError, tester.test, title)
+def test_space_title_win() -> None:
+    title = "  "
 
-    def testSpaceTitleWin(self):
-        title = "  "
+    tester = WindowsPageTitleTester()
+    with pytest.raises(PageTitleError):
+        tester.test(title)
 
-        tester = WindowsPageTitleTester()
-        self.assertRaises(PageTitleError, tester.test, title)
 
-    def testSpaceTitleLinux(self):
-        title = "  "
+def test_space_title_linux() -> None:
+    title = "  "
 
-        tester = LinuxPageTitleTester()
-        self.assertRaises(PageTitleError, tester.test, title)
+    tester = LinuxPageTitleTester()
+    with pytest.raises(PageTitleError):
+        tester.test(title)
 
-    def testInvalidSymbolsWindows(self):
-        invalidCharacters = '><|?*/\\:"\0'
 
-        template = "Бла-бла-бла {0} И еще текст"
-        tester = WindowsPageTitleTester()
+def test_invalid_symbols_windows() -> None:
+    invalid_characters = '><|?*/\\:"\0'
 
-        for char in invalidCharacters:
-            title = template.format(char)
-            self.assertRaises(PageTitleError, tester.test, title)
+    template = "Бла-бла-бла {0} И еще текст"
+    tester = WindowsPageTitleTester()
 
-    def testInvalidSymbolsLinux(self):
-        invalidCharacters = "\0\\/"
+    for char in invalid_characters:
+        title = template.format(char)
+        with pytest.raises(PageTitleError):
+            tester.test(title)
 
-        template = "Бла-бла-бла {0} И еще текст"
-        tester = LinuxPageTitleTester()
 
-        for char in invalidCharacters:
-            title = template.format(char)
-            self.assertRaises(PageTitleError, tester.test, title)
+def test_invalid_symbols_linux() -> None:
+    invalid_characters = "\0\\/"
 
-    def testWarningSymbolsLinux(self):
-        invalidCharacters = '><|?*:"'
+    template = "Бла-бла-бла {0} И еще текст"
+    tester = LinuxPageTitleTester()
 
-        template = "Бла-бла-бла {0} И еще текст"
-        tester = LinuxPageTitleTester()
+    for char in invalid_characters:
+        title = template.format(char)
+        with pytest.raises(PageTitleError):
+            tester.test(title)
 
-        for char in invalidCharacters:
-            title = template.format(char)
-            self.assertRaises(PageTitleWarning, tester.test, title)
 
-    def testWarningPercentWindows(self):
-        titleList = [
-            "Заголовок %10 бла-бла-бла",
-            "Заголовок %aa бла-бла-бла",
-            "Заголовок %AA бла-бла-бла",
-            "Заголовок %1f бла-бла-бла",
-            "Заголовок %1F бла-бла-бла",
-        ]
+def test_warning_symbols_linux() -> None:
+    invalid_characters = '><|?*:"'
 
-        tester = WindowsPageTitleTester()
-        for title in titleList:
-            self.assertRaises(PageTitleWarning, tester.test, title)
+    template = "Бла-бла-бла {0} И еще текст"
+    tester = LinuxPageTitleTester()
 
-    def testWarningPercentLinux(self):
-        titleList = [
-            "Заголовок %10 бла-бла-бла",
-            "Заголовок %aa бла-бла-бла",
-            "Заголовок %AA бла-бла-бла",
-            "Заголовок %1f бла-бла-бла",
-            "Заголовок %1F бла-бла-бла",
-        ]
+    for char in invalid_characters:
+        title = template.format(char)
+        with pytest.raises(PageTitleWarning):
+            tester.test(title)
 
-        tester = LinuxPageTitleTester()
-        for title in titleList:
-            self.assertRaises(PageTitleWarning, tester.test, title)
 
-    def testUnderlineLinux(self):
-        title = "__Заголовок с подчеркиванием"
+def test_warning_percent_windows() -> None:
+    title_list = [
+        "Заголовок %10 бла-бла-бла",
+        "Заголовок %aa бла-бла-бла",
+        "Заголовок %AA бла-бла-бла",
+        "Заголовок %1f бла-бла-бла",
+        "Заголовок %1F бла-бла-бла",
+    ]
 
-        tester = LinuxPageTitleTester()
-        self.assertRaises(PageTitleError, tester.test, title)
+    tester = WindowsPageTitleTester()
+    for title in title_list:
+        with pytest.raises(PageTitleWarning):
+            tester.test(title)
 
-    def testUnderlineWindows(self):
-        title = "__Заголовок с подчеркиванием"
 
-        tester = WindowsPageTitleTester()
-        self.assertRaises(PageTitleError, tester.test, title)
+def test_warning_percent_linux() -> None:
+    title_list = [
+        "Заголовок %10 бла-бла-бла",
+        "Заголовок %aa бла-бла-бла",
+        "Заголовок %AA бла-бла-бла",
+        "Заголовок %1f бла-бла-бла",
+        "Заголовок %1F бла-бла-бла",
+    ]
 
-    def testReplace_01(self):
-        title = 'А>б<ы|р?в\\а:л"г*А/бырвалг'
-        tester = WindowsPageTitleTester()
+    tester = LinuxPageTitleTester()
+    for title in title_list:
+        with pytest.raises(PageTitleWarning):
+            tester.test(title)
 
-        result = tester.replaceDangerousSymbols(title, "_")
-        self.assertEqual(result, "А_б_ы_р_в_а_л_г_А_бырвалг")
 
-    def testReplace_02(self):
-        title = "Абырвалг%aa%12%1a%a1Абырвалг"
-        tester = WindowsPageTitleTester()
+def test_underline_linux() -> None:
+    title = "__Заголовок с подчеркиванием"
 
-        result = tester.replaceDangerousSymbols(title, "_")
-        self.assertEqual(result, "Абырвалг____Абырвалг")
+    tester = LinuxPageTitleTester()
+    with pytest.raises(PageTitleError):
+        tester.test(title)
+
+
+def test_underline_windows() -> None:
+    title = "__Заголовок с подчеркиванием"
+
+    tester = WindowsPageTitleTester()
+    with pytest.raises(PageTitleError):
+        tester.test(title)
+
+
+def test_replace_01() -> None:
+    title = 'А>б<ы|р?в\\а:л"г*А/бырвалг'
+    tester = WindowsPageTitleTester()
+
+    result = tester.replaceDangerousSymbols(title, "_")
+    assert result == "А_б_ы_р_в_а_л_г_А_бырвалг"
+
+
+def test_replace_02() -> None:
+    title = "Абырвалг%aa%12%1a%a1Абырвалг"
+    tester = WindowsPageTitleTester()
+
+    result = tester.replaceDangerousSymbols(title, "_")
+    assert result == "Абырвалг____Абырвалг"

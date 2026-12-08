@@ -1,89 +1,84 @@
-# -*- coding: utf-8 -*-
+"""Tests for changes of pages made by external means."""
 
-import os.path
 import os
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Iterator
 
-from outwiker.api.core.tree import createNotesTree, loadNotesTree
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, createNotesTree, loadNotesTree
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class ManualEditTest(unittest.TestCase):
-    """
-    Класс тестов, связанных с изменением страниц внешними средствами
-    """
+@pytest.fixture
+def wikiroot(tmp_path) -> Iterator[WikiDocument]:
+    """A wiki created in a temporary directory (a fresh one per test)."""
+    wikiroot = createNotesTree(tmp_path)
 
-    def setUp(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    factory.create(wikiroot["Страница 1"], "Страница 5", [])
 
-        self.wikiroot = createNotesTree(self.path)
+    wikiroot["Страница 1"].content = "1234567"
+    wikiroot["Страница 2/Страница 3"].content = "Абырвалг"
+    wikiroot["Страница 2/Страница 3/Страница 4"].content = "Тарам-пам-пам"
+    wikiroot["Страница 1/Страница 5"].content = "111111"
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
-        factory.create(self.wikiroot["Страница 2/Страница 3"], "Страница 4", [])
-        factory.create(self.wikiroot["Страница 1"], "Страница 5", [])
+    wikiroot["Страница 1"].tags = ["метка 1"]
+    wikiroot["Страница 2/Страница 3"].tags = ["метка 2", "метка 3"]
+    wikiroot["Страница 2/Страница 3/Страница 4"].tags = [
+        "метка 1",
+        "метка 2",
+        "метка 4",
+    ]
 
-        self.wikiroot["Страница 1"].content = "1234567"
-        self.wikiroot["Страница 2/Страница 3"].content = "Абырвалг"
-        self.wikiroot["Страница 2/Страница 3/Страница 4"].content = "Тарам-пам-пам"
-        self.wikiroot["Страница 1/Страница 5"].content = "111111"
+    wikiroot["Страница 2/Страница 3/Страница 4"].icon = "testdata/images/feed.gif"
 
-        self.wikiroot["Страница 1"].tags = ["метка 1"]
-        self.wikiroot["Страница 2/Страница 3"].tags = ["метка 2", "метка 3"]
-        self.wikiroot["Страница 2/Страница 3/Страница 4"].tags = [
-            "метка 1",
-            "метка 2",
-            "метка 4",
-        ]
+    yield wikiroot
 
-        self.wikiroot[
-            "Страница 2/Страница 3/Страница 4"
-        ].icon = "testdata/images/feed.gif"
 
-    def tearDown(self):
-        removeDir(self.path)
+def _change_content(page, new_content) -> None:
+    page.content = new_content
 
-    def __changeContent(self, page, newcontent):
-        page.content = newcontent
 
-    def testContentRenamedPage(self):
-        page = self.wikiroot["Страница 1"]
+def test_content_renamed_page(wikiroot: WikiDocument) -> None:
+    page = wikiroot["Страница 1"]
 
-        newtitle = "Новый заголовок"
-        newpath = os.path.join(page.root.path, newtitle)
+    newtitle = "Новый заголовок"
+    newpath = os.path.join(page.root.path, newtitle)
 
-        os.renames(page.path, newpath)
+    os.renames(page.path, newpath)
 
-        self.assertRaises(IOError, self.__changeContent, page, "bla-bla-bla")
+    with pytest.raises(OSError):
+        _change_content(page, "bla-bla-bla")
 
-    def testTagsRenamedPage(self):
-        page = self.wikiroot["Страница 1"]
 
-        newtitle = "Новый заголовок"
-        newpath = os.path.join(page.root.path, newtitle)
+def test_tags_renamed_page(wikiroot: WikiDocument) -> None:
+    page = wikiroot["Страница 1"]
 
-        os.renames(page.path, newpath)
+    newtitle = "Новый заголовок"
+    newpath = os.path.join(page.root.path, newtitle)
 
-        page.tags = ["bla-bla-bla"]
-        self.assertTrue(os.path.exists(page.path))
-        self.assertEqual(self.wikiroot["Страница 1"], page)
+    os.renames(page.path, newpath)
 
-    def testReloadWiki(self):
-        page = self.wikiroot["Страница 1"]
+    page.tags = ["bla-bla-bla"]
+    assert os.path.exists(page.path)
+    assert wikiroot["Страница 1"] == page
 
-        newtitle = "Новый заголовок"
-        newpath = os.path.join(page.root.path, newtitle)
 
-        os.renames(page.path, newpath)
+def test_reload_wiki(wikiroot: WikiDocument) -> None:
+    page = wikiroot["Страница 1"]
 
-        # Заново загрузим вики
-        newroot = loadNotesTree(self.path)
+    newtitle = "Новый заголовок"
+    newpath = os.path.join(page.root.path, newtitle)
 
-        self.assertEqual(newroot["Страница 1"], None)
-        self.assertNotEqual(newroot[newtitle], None)
-        self.assertEqual(newroot[newtitle].title, newtitle)
+    os.renames(page.path, newpath)
+
+    # Reload the wiki from the disk
+    newroot = loadNotesTree(page.root.path)
+
+    assert newroot["Страница 1"] is None
+    assert newroot[newtitle] is not None
+    assert newroot[newtitle].title == newtitle

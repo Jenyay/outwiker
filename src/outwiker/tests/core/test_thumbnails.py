@@ -1,105 +1,77 @@
-# -*- coding: utf-8 -*-
+"""Tests for the Thumbnails class."""
 
 import os
-import os.path
-from tempfile import mkdtemp
-import unittest
+from collections.abc import Callable
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.application import Application
+import pytest
+
+from outwiker.api.core.tree import WikiPage
 from outwiker.core.attachment import Attachment
 from outwiker.core.thumbnails import Thumbnails
-from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.utils import removeDir
+from outwiker.pages.wiki.parser.wikiparser import Parser
 
 
-class ThumbnailsTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self.filesPath = "testdata/samplefiles/"
-        self.__createWiki()
-        self.parser = ParserFactory().make(self.testPage, self._application)
+@pytest.fixture
+def page(page_with_attachments: Callable[[list[str]], WikiPage]) -> WikiPage:
+    """Wiki page with the attached accept.png file."""
+    return page_with_attachments(["accept.png"])
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
 
-        self.wikiroot = createNotesTree(self.path)
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
+def test_thumbnails_1(wiki_parser: Parser) -> None:
+    thumb = Thumbnails(wiki_parser.page)
+    thumb_dir = thumb.getThumbPath(create=False)
 
-    def tearDown(self):
-        removeDir(self.path)
+    assert thumb_dir == os.path.join(
+        Attachment(wiki_parser.page).getAttachPath(), Thumbnails.thumbDir
+    ), thumb_dir
 
-    def testThumbnails1(self):
-        thumb = Thumbnails(self.parser.page)
-        thumbDir = thumb.getThumbPath(create=False)
 
-        self.assertEqual(
-            thumbDir,
-            os.path.join(
-                Attachment(self.parser.page).getAttachPath(), Thumbnails.thumbDir
-            ),
-            thumbDir,
-        )
+def test_thumbnails_2(wiki_parser: Parser) -> None:
+    thumb = Thumbnails(wiki_parser.page)
+    thumb_dir = thumb.getThumbPath(create=False)
 
-    def testThumbnails2(self):
-        thumb = Thumbnails(self.parser.page)
-        thumbDir = thumb.getThumbPath(create=False)
+    assert not os.path.exists(thumb_dir)
 
-        self.assertFalse(os.path.exists(thumbDir))
 
-    def testThumbnails3(self):
-        thumb = Thumbnails(self.parser.page)
-        thumbDir = thumb.getThumbPath(create=True)
+def test_thumbnails_3(wiki_parser: Parser) -> None:
+    thumb = Thumbnails(wiki_parser.page)
+    thumb_dir = thumb.getThumbPath(create=True)
 
-        self.assertTrue(os.path.exists(thumbDir))
+    assert os.path.exists(thumb_dir)
 
-    def testThumbnailsClear1(self):
-        thumb = Thumbnails(self.parser.page)
-        thumb.clearDir()
 
-        self.assertFalse(os.path.exists(thumb.getThumbPath(create=False)))
+def test_thumbnails_clear_1(wiki_parser: Parser) -> None:
+    thumb = Thumbnails(wiki_parser.page)
+    thumb.clearDir()
 
-    def testThumbnails1_attach(self):
-        thumb = Thumbnails(self.parser.page)
-        thumbDir = thumb.getThumbPath(create=False)
+    assert not os.path.exists(thumb.getThumbPath(create=False))
 
-        self.assertEqual(
-            thumbDir,
-            os.path.join(
-                Attachment(self.parser.page).getAttachPath(), Thumbnails.thumbDir
-            ),
-            thumbDir,
-        )
 
-    def testThumbnails2_attach(self):
-        fname = "accept.png"
-        attachPath = os.path.join(self.filesPath, fname)
-        Attachment(self.parser.page).attach([attachPath])
+def test_thumbnails_1_attach(wiki_parser: Parser, page: WikiPage) -> None:
+    thumb = Thumbnails(page)
+    thumb_dir = thumb.getThumbPath(create=False)
 
-        thumb = Thumbnails(self.parser.page)
-        thumbDir = thumb.getThumbPath(create=False)
+    assert thumb_dir == os.path.join(
+        Attachment(page).getAttachPath(), Thumbnails.thumbDir
+    ), thumb_dir
 
-        self.assertFalse(os.path.exists(thumbDir))
 
-    def testThumbnails3_attach(self):
-        fname = "accept.png"
-        attachPath = os.path.join(self.filesPath, fname)
-        Attachment(self.parser.page).attach([attachPath])
+def test_thumbnails_2_attach(wiki_parser: Parser, page: WikiPage) -> None:
+    thumb = Thumbnails(page)
+    thumb_dir = thumb.getThumbPath(create=False)
 
-        thumb = Thumbnails(self.parser.page)
-        thumbDir = thumb.getThumbPath(create=True)
+    assert not os.path.exists(thumb_dir)
 
-        self.assertTrue(os.path.exists(thumbDir))
 
-    def testThumbnailsClear1_attach(self):
-        fname = "accept.png"
-        attachPath = os.path.join(self.filesPath, fname)
-        Attachment(self.parser.page).attach([attachPath])
+def test_thumbnails_3_attach(wiki_parser: Parser, page: WikiPage) -> None:
+    thumb = Thumbnails(page)
+    thumb_dir = thumb.getThumbPath(create=True)
 
-        thumb = Thumbnails(self.parser.page)
-        thumb.clearDir()
+    assert os.path.exists(thumb_dir)
 
-        self.assertFalse(os.path.exists(thumb.getThumbPath(create=False)))
+
+def test_thumbnails_clear_1_attach(wiki_parser: Parser, page: WikiPage) -> None:
+    thumb = Thumbnails(page)
+    thumb.clearDir()
+
+    assert not os.path.exists(thumb.getThumbPath(create=False))

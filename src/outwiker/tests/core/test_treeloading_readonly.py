@@ -1,382 +1,326 @@
-# -*- coding: utf-8 -*-
+"""Tests for loading the wiki tree in the read-only mode."""
 
-import os.path
-import unittest
-from tempfile import mkdtemp
+from pathlib import Path
 
-from outwiker.api.core.tree import createNotesTree, loadNotesTree
-from outwiker.core.exceptions import ReadonlyException
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, loadNotesTree
 from outwiker.core.attachment import Attachment
-from outwiker.core.style import Style
 from outwiker.core.config import StringOption
-
-from outwiker.pages.text.textpage import TextPageFactory
-
-from outwiker.pages.text.defines import PAGE_TYPE_STRING as TEXT_TS
-from outwiker.pages.wiki.defines import PAGE_TYPE_STRING as WIKI_TS
+from outwiker.core.exceptions import ReadonlyException
+from outwiker.core.style import Style
 from outwiker.pages.html.defines import PAGE_TYPE_STRING as HTML_TS
 from outwiker.pages.search.defines import PAGE_TYPE_STRING as SEARCH_TS
+from outwiker.pages.text.defines import PAGE_TYPE_STRING as TEXT_TS
+from outwiker.pages.text.textpage import TextPageFactory
+from outwiker.pages.wiki.defines import PAGE_TYPE_STRING as WIKI_TS
 
-from outwiker.tests.utils import removeDir
+
+def _change_title(page, new_title: str) -> None:
+    page.title = new_title
 
 
-class ReadonlyLoadTest(unittest.TestCase):
-    """
-    Тест на открытие вики
-    """
+def _change_tags(page, new_tags: list[str]) -> None:
+    page.tags = new_tags
 
-    def setUp(self):
-        self.path = "testdata/samplewiki"
-        self.root = loadNotesTree(self.path, readonly=True)
 
-    def testLoadWiki(self):
-        self.assertEqual(len(self.root), 7)
+def _change_icon(page, new_icon: str) -> None:
+    page.icon = new_icon
 
-    def testPageType(self):
-        self.assertEqual(
-            self.root["Типы страниц/HTML-страница"].getTypeString(), HTML_TS
+
+def _change_content(page, new_content: str) -> None:
+    page.content = new_content
+
+
+def _change_order(page, new_order: int) -> None:
+    page.order = new_order
+
+
+@pytest.fixture
+def samplewiki_path() -> Path:
+    """Path to the sample wiki used by the tests."""
+    return Path("testdata/samplewiki")
+
+
+@pytest.fixture
+def readonly_root(samplewiki_path: Path) -> WikiDocument:
+    """Sample wiki loaded in the read-only mode."""
+    return loadNotesTree(samplewiki_path, readonly=True)
+
+
+@pytest.fixture
+def readonly_wiki(wikiroot: WikiDocument, samplefiles_path: Path) -> WikiDocument:
+    """Wiki created in a temporary directory and loaded in the read-only mode."""
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    factory.create(wikiroot["Страница 1"], "Страница 5", [])
+    factory.create(wikiroot, "страница 4", [])
+
+    files = ["accept.png", "add.png", "anchor.png"]
+
+    full_files = [str(samplefiles_path / fname) for fname in files]
+
+    Attachment(wikiroot["Страница 4"]).attach(full_files)
+    Attachment(wikiroot["Страница 1/Страница 5"]).attach(full_files)
+
+    return loadNotesTree(wikiroot.path, readonly=True)
+
+
+def test_load_wiki(readonly_root: WikiDocument) -> None:
+    assert len(readonly_root) == 7
+
+
+def test_page_type(readonly_root: WikiDocument) -> None:
+    assert readonly_root["Типы страниц/HTML-страница"].getTypeString() == HTML_TS
+
+    assert readonly_root["Типы страниц/wiki-страница"].getTypeString() == WIKI_TS
+
+    assert readonly_root["Типы страниц/wiki-страница"].getTypeString() == WIKI_TS
+
+    assert readonly_root["Типы страниц/Страница поиска"].getTypeString() == SEARCH_TS
+
+    assert readonly_root["Типы страниц/Текстовая страница"].getTypeString() == TEXT_TS
+
+
+def test_pages_access(readonly_root: WikiDocument) -> None:
+    """Check access to the separate pages and their titles."""
+    assert readonly_root["page 4"].title == "page 4"
+    assert readonly_root["Страница 1"].title == "Страница 1"
+    assert readonly_root["стрАниЦа 3"].title == "Страница 3"
+    assert readonly_root["Страница 1/Страница 2"].title == "Страница 2"
+    assert readonly_root["СтраНица 1/стРаниЦА 2/СтраНицА 5"].title == "Страница 5"
+    assert readonly_root["Страница 1"]["Страница 2"].title == "Страница 2"
+
+    assert readonly_root["Страница 111"] is None
+
+
+def test_pages_parent(readonly_root: WikiDocument) -> None:
+    """Check access to the separate pages and their parents."""
+    assert readonly_root["page 4"].parent == readonly_root
+    assert readonly_root["Страница 1"].parent == readonly_root
+    assert readonly_root["Страница 1/Страница 2"].parent == readonly_root["Страница 1"]
+    assert (
+        readonly_root["Страница 1/Страница 2/Страница 5"].parent
+        == readonly_root["Страница 1/Страница 2"]
+    )
+
+    assert readonly_root.parent is None
+
+
+def test_pages_path(readonly_root: WikiDocument, samplewiki_path: Path) -> None:
+    """Check the paths to the pages."""
+    assert readonly_root["page 4"].path == str(samplewiki_path / "page 4")
+    assert readonly_root["Страница 1"].path == str(samplewiki_path / "Страница 1")
+    assert readonly_root["Страница 3"].path == str(samplewiki_path / "Страница 3")
+
+    fullpath = str(samplewiki_path / "Страница 1")
+    fullpath = str(Path(fullpath) / "Страница 2")
+
+    assert readonly_root["Страница 1/Страница 2"].path == fullpath
+
+
+def test_tags(readonly_root: WikiDocument) -> None:
+    assert "тест" in readonly_root["Страница 1"].tags
+    assert "test" in readonly_root["Страница 1"].tags, readonly_root["Страница 1"].tags
+    assert "двойной тег" in readonly_root["Страница 1"].tags
+    assert len(readonly_root["Страница 1"].tags) == 3
+
+    assert "test" in readonly_root["Страница 1/Страница 2"].tags
+    assert len(readonly_root["Страница 1/Страница 2"].tags) == 1
+
+    assert "test" in readonly_root["Страница 3"].tags
+    assert "тест" in readonly_root["Страница 3"].tags
+    assert len(readonly_root["Страница 3"].tags) == 2
+
+    assert len(readonly_root["page 4"].tags) == 0
+
+
+def test_types(readonly_root: WikiDocument) -> None:
+    assert readonly_root["Страница 1"].getTypeString() == HTML_TS
+    assert readonly_root["Страница 1/Страница 2"].getTypeString() == TEXT_TS
+    assert readonly_root["Страница 3"].getTypeString() == HTML_TS
+    assert readonly_root["page 4"].getTypeString() == TEXT_TS
+    assert readonly_root["Страница 1/Страница 2/Страница 5"].getTypeString() == TEXT_TS
+
+
+def test_children(readonly_root: WikiDocument) -> None:
+    assert len(readonly_root["Страница 1"].children) == 1
+    assert (
+        readonly_root["Страница 1"].children[0]
+        == readonly_root["Страница 1/Страница 2"]
+    )
+
+    assert len(readonly_root["Страница 1/Страница 2"].children) == 2
+    assert len(readonly_root["Страница 3"].children) == 0
+    assert len(readonly_root["page 4"].children) == 0
+
+
+def test_icons(readonly_root: WikiDocument) -> None:
+    assert Path(readonly_root["Страница 1"].icon).name == "__icon.png"
+    assert Path(readonly_root["Страница 1/Страница 2"].icon).name == "__icon.gif"
+    assert readonly_root["Страница 3"].icon is None
+
+
+def test_params(readonly_root: WikiDocument) -> None:
+    type_option = StringOption(
+        readonly_root["Страница 1"].params, "General", "type", ""
+    )
+    tags_option = StringOption(
+        readonly_root["Страница 1"].params, "General", "tags", ""
+    )
+
+    assert type_option.value == "html"
+    assert tags_option.value == "Тест, test, двойной тег"
+
+
+def test_get_root(readonly_root: WikiDocument) -> None:
+    assert readonly_root["Страница 1"].root == readonly_root
+    assert readonly_root["Страница 1/Страница 2/Страница 5"].root == readonly_root
+
+
+def test_subpath(readonly_root: WikiDocument) -> None:
+    assert readonly_root["Страница 1"].subpath == "Страница 1"
+
+    assert (
+        readonly_root["Страница 1/Страница 2/Страница 5"].subpath
+        == "Страница 1/Страница 2/Страница 5"
+    )
+
+
+def test_move_to(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        readonly_wiki["Страница 1/Страница 5"].moveTo(readonly_wiki)
+
+
+def test_change_title_1(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        _change_title(readonly_wiki["Страница 1"], "Страница 666")
+
+
+def test_change_title_2(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        _change_title(readonly_wiki["Страница 2/Страница 3"], "Страница 666")
+
+
+def test_change_tags_1(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        _change_tags(readonly_wiki["Страница 1"], ["111", "222"])
+
+
+def test_change_tags_2(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        _change_tags(readonly_wiki["Страница 2/Страница 3"], ["111", "222"])
+
+
+def test_set_parameter_1(readonly_wiki: WikiDocument) -> None:
+    param = StringOption(readonly_wiki["Страница 1"].params, "section", "param", "")
+    param.value = "value"
+
+
+def test_set_parameter_2(readonly_wiki: WikiDocument) -> None:
+    param = StringOption(
+        readonly_wiki["Страница 2/Страница 3"].params, "section", "param", ""
+    )
+    param.value = "value"
+
+
+def test_change_icon_1(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        _change_icon(readonly_wiki["Страница 1"], "testdata/images/feed.gif")
+
+
+def test_change_icon_2(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        _change_icon(readonly_wiki["Страница 2/Страница 3"], "testdata/images/feed.gif")
+
+
+def test_attach_1(readonly_wiki: WikiDocument, samplefiles_path: Path) -> None:
+    files = ["accept.png", "add.png", "anchor.png"]
+
+    full_files = [str(samplefiles_path / fname) for fname in files]
+
+    with pytest.raises(ReadonlyException):
+        Attachment(readonly_wiki["Страница 1"]).attach(full_files)
+
+
+def test_attach_2(readonly_wiki: WikiDocument, samplefiles_path: Path) -> None:
+    files = ["accept.png", "add.png", "anchor.png"]
+
+    full_files = [str(samplefiles_path / fname) for fname in files]
+
+    with pytest.raises(ReadonlyException):
+        Attachment(readonly_wiki["Страница 2/Страница 3"]).attach(full_files)
+
+
+def test_change_style_1(readonly_wiki: WikiDocument) -> None:
+    style = Style()
+    with pytest.raises(ReadonlyException):
+        style.setPageStyle(readonly_wiki["Страница 1"], "../styles/example_jblog")
+
+
+def test_change_style_2(readonly_wiki: WikiDocument) -> None:
+    style = Style()
+    with pytest.raises(ReadonlyException):
+        style.setPageStyleDefault(readonly_wiki["Страница 1"])
+
+
+def test_remove_attach_1(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        Attachment(readonly_wiki["Страница 4"]).removeAttach("add.png")
+
+
+def test_remove_attach_2(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        Attachment(readonly_wiki["Страница 1/Страница 5"]).removeAttach("anchor.png")
+
+
+def test_create_1(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        TextPageFactory().create(readonly_wiki["Страница 1"], "Страница 666", [])
+
+
+def test_create_2(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        TextPageFactory().create(
+            readonly_wiki["Страница 2/Страница 3"], "Страница 666", []
         )
 
-        self.assertEqual(
-            self.root["Типы страниц/wiki-страница"].getTypeString(), WIKI_TS
-        )
 
-        self.assertEqual(
-            self.root["Типы страниц/wiki-страница"].getTypeString(), WIKI_TS
-        )
+def test_change_content_1(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        _change_content(readonly_wiki["Страница 1"], "бла-бла-бла")
 
-        self.assertEqual(
-            self.root["Типы страниц/Страница поиска"].getTypeString(), SEARCH_TS
-        )
 
-        self.assertEqual(
-            self.root["Типы страниц/Текстовая страница"].getTypeString(), TEXT_TS
-        )
+def test_change_content_2(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        _change_content(readonly_wiki["Страница 2/Страница 3"], "бла-бла-бла")
 
-    def testPagesAccess(self):
-        """
-        Проверка доступа к отдельным страницам и правильности установки заголовков
-        """
-        self.assertEqual(self.root["page 4"].title, "page 4")
-        self.assertEqual(self.root["Страница 1"].title, "Страница 1")
-        self.assertEqual(self.root["стрАниЦа 3"].title, "Страница 3")
-        self.assertEqual(self.root["Страница 1/Страница 2"].title, "Страница 2")
-        self.assertEqual(
-            self.root["СтраНица 1/стРаниЦА 2/СтраНицА 5"].title, "Страница 5"
-        )
-        self.assertEqual(self.root["Страница 1"]["Страница 2"].title, "Страница 2")
 
-        self.assertEqual(self.root["Страница 111"], None)
+def test_selected_page_1(readonly_wiki: WikiDocument) -> None:
+    readonly_wiki.root.selectedPage = readonly_wiki["Страница 1"]
 
-    def testPagesParent(self):
-        """
-        Проверка доступа к отдельным страницам и правильности установки заголовков
-        """
-        self.assertEqual(self.root["page 4"].parent, self.root)
-        self.assertEqual(self.root["Страница 1"].parent, self.root)
-        self.assertEqual(
-            self.root["Страница 1/Страница 2"].parent, self.root["Страница 1"]
-        )
-        self.assertEqual(
-            self.root["Страница 1/Страница 2/Страница 5"].parent,
-            self.root["Страница 1/Страница 2"],
-        )
 
-        self.assertEqual(self.root.parent, None)
+def test_selected_page_2(readonly_wiki: WikiDocument) -> None:
+    readonly_wiki.root.selectedPage = readonly_wiki["Страница 2/Страница 3"]
 
-    def testPagesPath(self):
-        """
-        Проверка правильности путей до страниц
-        """
-        self.assertEqual(self.root["page 4"].path, os.path.join(self.path, "page 4"))
-        self.assertEqual(
-            self.root["Страница 1"].path, os.path.join(self.path, "Страница 1")
-        )
-        self.assertEqual(
-            self.root["Страница 3"].path, os.path.join(self.path, "Страница 3")
-        )
 
-        fullpath = os.path.join(self.path, "Страница 1")
-        fullpath = os.path.join(fullpath, "Страница 2")
+def test_remove_1(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        readonly_wiki["Страница 1"].remove()
 
-        self.assertEqual(self.root["Страница 1/Страница 2"].path, fullpath)
+    assert readonly_wiki["Страница 1"] is not None
 
-    def testTags(self):
-        self.assertTrue("тест" in self.root["Страница 1"].tags)
-        self.assertTrue(
-            "test" in self.root["Страница 1"].tags, self.root["Страница 1"].tags
-        )
-        self.assertTrue("двойной тег" in self.root["Страница 1"].tags)
-        self.assertEqual(len(self.root["Страница 1"].tags), 3)
 
-        self.assertTrue("test" in self.root["Страница 1/Страница 2"].tags)
-        self.assertEqual(len(self.root["Страница 1/Страница 2"].tags), 1)
+def test_remove_2(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        readonly_wiki["Страница 2/Страница 3"].remove()
 
-        self.assertTrue("test" in self.root["Страница 3"].tags)
-        self.assertTrue("тест" in self.root["Страница 3"].tags)
-        self.assertEqual(len(self.root["Страница 3"].tags), 2)
+    assert readonly_wiki["Страница 2/Страница 3"] is not None
 
-        self.assertEqual(len(self.root["page 4"].tags), 0)
 
-    def testTypes(self):
-        self.assertEqual(self.root["Страница 1"].getTypeString(), HTML_TS)
-        self.assertEqual(self.root["Страница 1/Страница 2"].getTypeString(), TEXT_TS)
-        self.assertEqual(self.root["Страница 3"].getTypeString(), HTML_TS)
-        self.assertEqual(self.root["page 4"].getTypeString(), TEXT_TS)
-        self.assertEqual(
-            self.root["Страница 1/Страница 2/Страница 5"].getTypeString(), TEXT_TS
-        )
-
-    def testChildren(self):
-        self.assertEqual(len(self.root["Страница 1"].children), 1)
-        self.assertEqual(
-            self.root["Страница 1"].children[0], self.root["Страница 1/Страница 2"]
-        )
-
-        self.assertEqual(len(self.root["Страница 1/Страница 2"].children), 2)
-        self.assertEqual(len(self.root["Страница 3"].children), 0)
-        self.assertEqual(len(self.root["page 4"].children), 0)
-
-    def testIcons(self):
-        self.assertEqual(os.path.basename(self.root["Страница 1"].icon), "__icon.png")
-        self.assertEqual(
-            os.path.basename(self.root["Страница 1/Страница 2"].icon), "__icon.gif"
-        )
-        self.assertEqual(self.root["Страница 3"].icon, None)
-
-    def testParams(self):
-        typeOption = StringOption(self.root["Страница 1"].params, "General", "type", "")
-        tagsOption = StringOption(self.root["Страница 1"].params, "General", "tags", "")
-
-        self.assertEqual(typeOption.value, "html")
-        self.assertEqual(tagsOption.value, "Тест, test, двойной тег")
-
-    def testGetRoot(self):
-        self.assertEqual(self.root["Страница 1"].root, self.root)
-        self.assertEqual(self.root["Страница 1/Страница 2/Страница 5"].root, self.root)
-
-    def testSubpath(self):
-        self.assertEqual(self.root["Страница 1"].subpath, "Страница 1")
-
-        self.assertEqual(
-            self.root["Страница 1/Страница 2/Страница 5"].subpath,
-            "Страница 1/Страница 2/Страница 5",
-        )
-
-
-class ReadonlyChangeTest(unittest.TestCase):
-    """
-    Тест для проверки перемещения заметок по дереву
-    """
-
-    def setUp(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-
-        self._exampleStyleDir = "../styles/example_jblog"
-        self._exampleStyleDir2 = "../styles/example_jnet"
-
-        wiki = createNotesTree(self.path)
-
-        factory = TextPageFactory()
-        factory.create(wiki, "Страница 1", [])
-        factory.create(wiki, "Страница 2", [])
-        factory.create(wiki["Страница 2"], "Страница 3", [])
-        factory.create(wiki["Страница 2/Страница 3"], "Страница 4", [])
-        factory.create(wiki["Страница 1"], "Страница 5", [])
-        factory.create(wiki, "страница 4", [])
-
-        filesPath = "testdata/samplefiles/"
-        files = ["accept.png", "add.png", "anchor.png"]
-
-        fullFilesPath = [os.path.join(filesPath, fname) for fname in files]
-
-        Attachment(wiki["Страница 4"]).attach(fullFilesPath)
-        Attachment(wiki["Страница 1/Страница 5"]).attach(fullFilesPath)
-
-        self.wiki = loadNotesTree(self.path, readonly=True)
-
-    def tearDown(self):
-        removeDir(self.path)
-
-    def __changeTitle(self, page, newtitle):
-        page.title = newtitle
-
-    def __changeTags(self, page, newtags):
-        page.tags = newtags
-
-    def __changeIcon(self, page, newicon):
-        page.icon = newicon
-
-    def __changeContent(self, page, newcontent):
-        page.content = newcontent
-
-    def __changeOrder(self, page, neworder):
-        page.order = neworder
-
-    def testMoveTo(self):
-        self.assertRaises(
-            ReadonlyException, self.wiki["Страница 1/Страница 5"].moveTo, self.wiki
-        )
-
-    def testChangeTitle1(self):
-        self.assertRaises(
-            ReadonlyException,
-            self.__changeTitle,
-            self.wiki["Страница 1"],
-            "Страница 666",
-        )
-
-    def testChangeTitle2(self):
-        self.assertRaises(
-            ReadonlyException,
-            self.__changeTitle,
-            self.wiki["Страница 2/Страница 3"],
-            "Страница 666",
-        )
-
-    def testChangeTags1(self):
-        self.assertRaises(
-            ReadonlyException,
-            self.__changeTags,
-            self.wiki["Страница 1"],
-            ["111", "222"],
-        )
-
-    def testChangeTags2(self):
-        self.assertRaises(
-            ReadonlyException,
-            self.__changeTags,
-            self.wiki["Страница 2/Страница 3"],
-            ["111", "222"],
-        )
-
-    def testSetParameter1(self):
-        param = StringOption(self.wiki["Страница 1"].params, "section", "param", "")
-        param.value = "value"
-
-    def testSetParameter2(self):
-        param = StringOption(
-            self.wiki["Страница 2/Страница 3"].params, "section", "param", ""
-        )
-        param.value = "value"
-
-    def testChangeIcon1(self):
-        self.assertRaises(
-            ReadonlyException,
-            self.__changeIcon,
-            self.wiki["Страница 1"],
-            "testdata/images/feed.gif",
-        )
-
-    def testChangeIcon2(self):
-        self.assertRaises(
-            ReadonlyException,
-            self.__changeIcon,
-            self.wiki["Страница 2/Страница 3"],
-            "testdata/images/feed.gif",
-        )
-
-    def testAttach1(self):
-        filesPath = "testdata/samplefiles/"
-        files = ["accept.png", "add.png", "anchor.png"]
-
-        fullFilesPath = [os.path.join(filesPath, fname) for fname in files]
-
-        self.assertRaises(
-            ReadonlyException, Attachment(self.wiki["Страница 1"]).attach, fullFilesPath
-        )
-
-    def testAttach2(self):
-        filesPath = "testdata/samplefiles/"
-        files = ["accept.png", "add.png", "anchor.png"]
-
-        fullFilesPath = [os.path.join(filesPath, fname) for fname in files]
-
-        self.assertRaises(
-            ReadonlyException,
-            Attachment(self.wiki["Страница 2/Страница 3"]).attach,
-            fullFilesPath,
-        )
-
-    def testChangeStyle1(self):
-        style = Style()
-        self.assertRaises(
-            ReadonlyException,
-            style.setPageStyle,
-            self.wiki["Страница 1"],
-            self._exampleStyleDir,
-        )
-
-    def testChangeStyle2(self):
-        style = Style()
-        self.assertRaises(
-            ReadonlyException, style.setPageStyleDefault, self.wiki["Страница 1"]
-        )
-
-    def testRemoveAttach1(self):
-        self.assertRaises(
-            ReadonlyException,
-            Attachment(self.wiki["Страница 4"]).removeAttach,
-            "add.png",
-        )
-
-    def testRemoveAttach2(self):
-        self.assertRaises(
-            ReadonlyException,
-            Attachment(self.wiki["Страница 1/Страница 5"]).removeAttach,
-            "anchor.png",
-        )
-
-    def testCreate1(self):
-        self.assertRaises(
-            ReadonlyException,
-            TextPageFactory().create,
-            self.wiki["Страница 1"],
-            "Страница 666",
-            [],
-        )
-
-    def testCreate2(self):
-        self.assertRaises(
-            ReadonlyException,
-            TextPageFactory().create,
-            self.wiki["Страница 2/Страница 3"],
-            "Страница 666",
-            [],
-        )
-
-    def testChangeContent1(self):
-        self.assertRaises(
-            ReadonlyException,
-            self.__changeContent,
-            self.wiki["Страница 1"],
-            "бла-бла-бла",
-        )
-
-    def testChangeContent2(self):
-        self.assertRaises(
-            ReadonlyException,
-            self.__changeContent,
-            self.wiki["Страница 2/Страница 3"],
-            "бла-бла-бла",
-        )
-
-    def testSelectedPage1(self):
-        self.wiki.root.selectedPage = self.wiki["Страница 1"]
-
-    def testSelectedPage2(self):
-        self.wiki.root.selectedPage = self.wiki["Страница 2/Страница 3"]
-
-    def testRemove1(self):
-        self.assertRaises(ReadonlyException, self.wiki["Страница 1"].remove)
-        self.assertNotEqual(self.wiki["Страница 1"], None)
-
-    def testRemove2(self):
-        self.assertRaises(ReadonlyException, self.wiki["Страница 2/Страница 3"].remove)
-        self.assertNotEqual(self.wiki["Страница 2/Страница 3"], None)
-
-    def testOrder1(self):
-        self.assertRaises(
-            ReadonlyException, self.__changeOrder, self.wiki["Страница 1"], 3
-        )
+def test_order_1(readonly_wiki: WikiDocument) -> None:
+    with pytest.raises(ReadonlyException):
+        _change_order(readonly_wiki["Страница 1"], 3)

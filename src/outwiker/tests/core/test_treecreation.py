@@ -1,313 +1,318 @@
-"""
-Тесты, связанные с созданием вики
-"""
+"""Tests related to the creation of a wiki."""
 
 import os
-import os.path
 import stat
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Iterator
+from pathlib import Path
 
-from outwiker.api.core.tree import createNotesTree, loadNotesTree
-from outwiker.core.attachment import Attachment
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, createNotesTree, loadNotesTree
 from outwiker.core.application import Application
+from outwiker.core.attachment import Attachment
 from outwiker.core.defines import PAGE_OPT_FILE
-from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.pages.html.htmlpage import HtmlPageFactory
-from outwiker.pages.search.searchpage import SearchPageFactory
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.tests.utils import removeDir
-
-from outwiker.pages.text.defines import PAGE_TYPE_STRING as TEXT_TS
-from outwiker.pages.wiki.defines import PAGE_TYPE_STRING as WIKI_TS
 from outwiker.pages.html.defines import PAGE_TYPE_STRING as HTML_TS
+from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.pages.search.defines import PAGE_TYPE_STRING as SEARCH_TS
+from outwiker.pages.search.searchpage import SearchPageFactory
+from outwiker.pages.text.defines import PAGE_TYPE_STRING as TEXT_TS
+from outwiker.pages.text.textpage import TextPageFactory
+from outwiker.pages.wiki.defines import PAGE_TYPE_STRING as WIKI_TS
+from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-class TextPageCreationTest(unittest.TestCase):
-    """
-    Класс тестов, связанных с созданием страниц вики
-    """
+def _get_config_path(page: WikiDocument) -> str:
+    """Full path to the configuration file of the page."""
+    return os.path.join(page.path, PAGE_OPT_FILE)
 
-    def setUp(self):
-        self._application = Application()
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-        self.eventcount = 0
 
-        self.wikiroot = createNotesTree(self.path)
+class PageUpdateCounter:
+    """Counts the onPageUpdate events of the pages."""
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
+    def __init__(self) -> None:
+        self.count = 0
 
-        factory.create(self.wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    def __call__(self, page, **kwargs) -> None:
+        self.count += 1
 
-        factory.create(self.wikiroot["Страница 1"], "Страница 5", [])
 
-        self.wikiroot["Страница 1"].content = "1234567"
-        self.wikiroot["Страница 2/Страница 3"].content = "Абырвалг"
-        self.wikiroot["Страница 2/Страница 3/Страница 4"].content = "Тарам-пам-пам"
-        self.wikiroot["Страница 1/Страница 5"].content = "111111"
+@pytest.fixture
+def application() -> Iterator[Application]:
+    """Bare application without initialization, isolated per test."""
+    application = Application()
+    application.wikiroot = None
 
-        self.wikiroot["Страница 1"].tags = ["метка 1"]
-        self.wikiroot["Страница 2/Страница 3"].tags = ["метка 2", "метка 3"]
-        self.wikiroot["Страница 2/Страница 3/Страница 4"].tags = [
-            "метка 1",
-            "метка 2",
-            "метка 4",
-        ]
+    yield application
 
-        self.wikiroot[
-            "Страница 2/Страница 3/Страница 4"
-        ].icon = "testdata/images/feed.gif"
+    application.wikiroot = None
 
-        self.wikiroot["Страница 1"].alias = "page 1"
-        self.wikiroot["Страница 1/Страница 5"].alias = "page 5"
-        self.wikiroot["Страница 2/Страница 3"].alias = "page 3"
 
-        self.icons = [
-            "testdata/images/icon.gif",
-            "testdata/images/icon.png",
-            "testdata/images/icon.jpg",
-            "testdata/images/icon.ico",
-        ]
+@pytest.fixture
+def wiki(tmp_path: Path) -> Iterator[WikiDocument]:
+    """Wiki with a tree of text pages, isolated per test."""
+    wikiroot = createNotesTree(tmp_path)
 
-        self._application.wikiroot = None
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    factory.create(wikiroot["Страница 1"], "Страница 5", [])
 
-    def tearDown(self):
-        self._application.wikiroot = None
-        os.chmod(
-            self._getConfigPath(self.wikiroot),
-            stat.S_IRUSR | stat.S_IXUSR | stat.S_IWUSR,
-        )
-        os.chmod(
-            self._getConfigPath(self.wikiroot["Страница 1"]),
-            stat.S_IRUSR | stat.S_IXUSR | stat.S_IWUSR,
-        )
+    wikiroot["Страница 1"].content = "1234567"
+    wikiroot["Страница 2/Страница 3"].content = "Абырвалг"
+    wikiroot["Страница 2/Страница 3/Страница 4"].content = "Тарам-пам-пам"
+    wikiroot["Страница 1/Страница 5"].content = "111111"
 
-        if self.wikiroot["Страница 2"] is not None:
+    wikiroot["Страница 1"].tags = ["метка 1"]
+    wikiroot["Страница 2/Страница 3"].tags = ["метка 2", "метка 3"]
+    wikiroot["Страница 2/Страница 3/Страница 4"].tags = [
+        "метка 1",
+        "метка 2",
+        "метка 4",
+    ]
+
+    wikiroot["Страница 2/Страница 3/Страница 4"].icon = "testdata/images/feed.gif"
+
+    wikiroot["Страница 1"].alias = "page 1"
+    wikiroot["Страница 1/Страница 5"].alias = "page 5"
+    wikiroot["Страница 2/Страница 3"].alias = "page 3"
+
+    yield wikiroot
+
+    # Make the configuration files writable again so that the
+    # temporary directory can be removed.
+    for page in (wikiroot, wikiroot["Страница 1"], wikiroot["Страница 2"]):
+        if page is not None:
             os.chmod(
-                self._getConfigPath(self.wikiroot["Страница 2"]),
+                _get_config_path(page),
                 stat.S_IRUSR | stat.S_IXUSR | stat.S_IWUSR,
             )
 
-        removeDir(self.path)
 
-    def onPageUpdate(self, page, **kwargs):
-        self.eventcount += 1
+def test_display_subpath(wiki: WikiDocument) -> None:
+    assert wiki.display_subpath == "/"
 
-    def testDisplaySubpath(self):
-        self.assertEqual(self.wikiroot.display_subpath, "/")
+    assert wiki["Страница 1"].display_subpath == "page 1"
 
-        self.assertEqual(self.wikiroot["Страница 1"].display_subpath, "page 1")
+    assert wiki["Страница 1/Страница 5"].display_subpath == "page 1/page 5"
 
-        self.assertEqual(
-            self.wikiroot["Страница 1/Страница 5"].display_subpath, "page 1/page 5"
-        )
+    assert wiki["Страница 2/Страница 3"].display_subpath == "Страница 2/page 3"
 
-        self.assertEqual(
-            self.wikiroot["Страница 2/Страница 3"].display_subpath, "Страница 2/page 3"
-        )
 
-    def testEventChangeContent(self):
-        self._application.wikiroot = self.wikiroot
-        self._application.onPageUpdate += self.onPageUpdate
+def test_event_change_content(application: Application, wiki: WikiDocument) -> None:
+    counter = PageUpdateCounter()
+    application.wikiroot = wiki
+    application.onPageUpdate += counter
 
-        self.wikiroot["Страница 1"].content = "тарам-там-там"
-        self.assertEqual(self.eventcount, 1)
+    wiki["Страница 1"].content = "тарам-там-там"
+    assert counter.count == 1
 
-        self._application.onPageUpdate -= self.onPageUpdate
+    application.onPageUpdate -= counter
 
-    def testNoEventChangeContent(self):
-        self._application.onPageUpdate += self.onPageUpdate
 
-        self.wikiroot["Страница 1"].content = "тарам-там-там"
-        self.assertEqual(self.eventcount, 0)
+def test_no_event_change_content(application: Application, wiki: WikiDocument) -> None:
+    counter = PageUpdateCounter()
+    application.onPageUpdate += counter
 
-        self._application.onPageUpdate -= self.onPageUpdate
+    wiki["Страница 1"].content = "тарам-там-там"
+    assert counter.count == 0
 
-    def testEventChangeTags(self):
-        self._application.wikiroot = self.wikiroot
-        self._application.onPageUpdate += self.onPageUpdate
+    application.onPageUpdate -= counter
 
-        self.wikiroot["Страница 1"].tags = ["метка 1", "метка 2", "метка 4"]
-        self.assertEqual(self.eventcount, 1)
 
-        # То же самое содержимое
-        self.wikiroot["Страница 1"].tags = ["метка 1", "метка 2", "метка 4"]
-        self.assertEqual(self.eventcount, 1)
+def test_event_change_tags(application: Application, wiki: WikiDocument) -> None:
+    counter = PageUpdateCounter()
+    application.wikiroot = wiki
+    application.onPageUpdate += counter
 
-        self._application.onPageUpdate -= self.onPageUpdate
+    wiki["Страница 1"].tags = ["метка 1", "метка 2", "метка 4"]
+    assert counter.count == 1
 
-    def testNoEventChangeTags(self):
-        self._application.onPageUpdate += self.onPageUpdate
+    # The same content
+    wiki["Страница 1"].tags = ["метка 1", "метка 2", "метка 4"]
+    assert counter.count == 1
 
-        self.wikiroot["Страница 1"].tags = ["метка 1", "метка 2", "метка 4"]
-        self.assertEqual(self.eventcount, 0)
+    application.onPageUpdate -= counter
 
-        self._application.onPageUpdate -= self.onPageUpdate
 
-    def testAttach1(self):
-        # Получить путь до прикрепленных файлов, не создавая ее
-        path = Attachment(self.wikiroot["Страница 2"]).getAttachPath()
-        # Вложенных файлов еще нет, поэтому нет и папки
-        self.assertFalse(os.path.exists(path))
+def test_no_event_change_tags(application: Application, wiki: WikiDocument) -> None:
+    counter = PageUpdateCounter()
+    application.onPageUpdate += counter
 
-    def testAttach2(self):
-        # Получить путь до прикрепленных файлов, не создавая ее
-        path = Attachment(self.wikiroot["Страница 2"]).getAttachPath(create=False)
-        # Вложенных файлов еще нет, поэтому нет и папки
-        self.assertFalse(os.path.exists(path))
+    wiki["Страница 1"].tags = ["метка 1", "метка 2", "метка 4"]
+    assert counter.count == 0
 
-    def testAttach3(self):
-        # Получить путь до прикрепленных файлов, создав ее
-        path = Attachment(self.wikiroot["Страница 2"]).getAttachPath(create=True)
-        # Вложенных файлов еще нет, поэтому нет и папки
-        self.assertTrue(os.path.exists(path))
+    application.onPageUpdate -= counter
 
-    def testTypeCreation(self):
-        textPage = TextPageFactory().create(self.wikiroot, "Текстовая страница", [])
 
-        self.assertEqual(TEXT_TS, textPage.getTypeString())
+def test_attach_1(wiki: WikiDocument) -> None:
+    # Get the path to the attached files without creating the directory
+    path = Attachment(wiki["Страница 2"]).getAttachPath()
+    # There are no attached files yet, so there is no directory
+    assert not os.path.exists(path)
 
-        wikiPage = WikiPageFactory().create(self.wikiroot, "Вики-страница", [])
 
-        self.assertEqual(WIKI_TS, wikiPage.getTypeString())
+def test_attach_2(wiki: WikiDocument) -> None:
+    # Get the path to the attached files without creating the directory
+    path = Attachment(wiki["Страница 2"]).getAttachPath(create=False)
+    # There are no attached files yet, so there is no directory
+    assert not os.path.exists(path)
 
-        htmlPage = HtmlPageFactory().create(self.wikiroot, "HTML-страница", [])
 
-        self.assertEqual(HTML_TS, htmlPage.getTypeString())
+def test_attach_3(wiki: WikiDocument) -> None:
+    # Get the path to the attached files, creating the directory
+    path = Attachment(wiki["Страница 2"]).getAttachPath(create=True)
+    assert os.path.exists(path)
 
-        searchPage = SearchPageFactory().create(self.wikiroot, "Поисковая страница", [])
 
-        self.assertEqual(SEARCH_TS, searchPage.getTypeString())
+def test_type_creation(wiki: WikiDocument) -> None:
+    text_page = TextPageFactory().create(wiki, "Текстовая страница", [])
+    assert TEXT_TS == text_page.getTypeString()
 
-    def testIcon(self):
-        wiki = loadNotesTree(self.path)
-        self.assertEqual(
-            os.path.basename(wiki["Страница 2/Страница 3/Страница 4"].icon),
-            "__icon.gif",
-        )
+    wiki_page = WikiPageFactory().create(wiki, "Вики-страница", [])
+    assert WIKI_TS == wiki_page.getTypeString()
 
-    def testReplaceIcon(self):
-        wiki = loadNotesTree(self.path)
+    html_page = HtmlPageFactory().create(wiki, "HTML-страница", [])
+    assert HTML_TS == html_page.getTypeString()
 
-        wiki["Страница 1"].icon = self.icons[3]
-        self.assertEqual(os.path.basename(wiki["Страница 1"].icon), "__icon.ico")
+    search_page = SearchPageFactory().create(wiki, "Поисковая страница", [])
+    assert SEARCH_TS == search_page.getTypeString()
 
-        wiki["Страница 1"].icon = self.icons[1]
-        self.assertEqual(os.path.basename(wiki["Страница 1"].icon), "__icon.png")
 
-        wiki["Страница 1"].icon = self.icons[0]
-        self.assertEqual(os.path.basename(wiki["Страница 1"].icon), "__icon.gif")
+def test_icon(wiki: WikiDocument) -> None:
+    loaded_wiki = loadNotesTree(wiki.path)
+    assert (
+        os.path.basename(loaded_wiki["Страница 2/Страница 3/Страница 4"].icon)
+        == "__icon.gif"
+    )
 
-        wiki["Страница 1"].icon = self.icons[2]
-        self.assertEqual(os.path.basename(wiki["Страница 1"].icon), "__icon.jpg")
 
-        wiki["Страница 1"].icon = self.icons[3]
-        self.assertEqual(os.path.basename(wiki["Страница 1"].icon), "__icon.ico")
+def test_replace_icon(wiki: WikiDocument) -> None:
+    icons = [
+        "testdata/images/icon.gif",
+        "testdata/images/icon.png",
+        "testdata/images/icon.jpg",
+        "testdata/images/icon.ico",
+    ]
+    loaded_wiki = loadNotesTree(wiki.path)
 
-        wiki["Страница 1"].icon = self.icons[0]
-        self.assertEqual(os.path.basename(wiki["Страница 1"].icon), "__icon.gif")
+    loaded_wiki["Страница 1"].icon = icons[3]
+    assert os.path.basename(loaded_wiki["Страница 1"].icon) == "__icon.ico"
 
-        wiki["Страница 1"].icon = self.icons[1]
-        self.assertEqual(os.path.basename(wiki["Страница 1"].icon), "__icon.png")
+    loaded_wiki["Страница 1"].icon = icons[1]
+    assert os.path.basename(loaded_wiki["Страница 1"].icon) == "__icon.png"
 
-    def testTags(self):
-        wiki = loadNotesTree(self.path)
-        self.assertTrue("метка 1" in wiki["Страница 1"].tags)
-        self.assertEqual(len(wiki["Страница 1"].tags), 1)
+    loaded_wiki["Страница 1"].icon = icons[0]
+    assert os.path.basename(loaded_wiki["Страница 1"].icon) == "__icon.gif"
 
-        self.assertIn("метка 2", wiki["Страница 2/Страница 3"].tags)
-        self.assertIn("метка 3", wiki["Страница 2/Страница 3"].tags)
-        self.assertEqual(len(wiki["Страница 2/Страница 3"].tags), 2)
+    loaded_wiki["Страница 1"].icon = icons[2]
+    assert os.path.basename(loaded_wiki["Страница 1"].icon) == "__icon.jpg"
 
-        self.assertIn("метка 1", wiki["Страница 2/Страница 3/Страница 4"].tags)
+    loaded_wiki["Страница 1"].icon = icons[3]
+    assert os.path.basename(loaded_wiki["Страница 1"].icon) == "__icon.ico"
 
-        self.assertIn("метка 2", wiki["Страница 2/Страница 3/Страница 4"].tags)
+    loaded_wiki["Страница 1"].icon = icons[0]
+    assert os.path.basename(loaded_wiki["Страница 1"].icon) == "__icon.gif"
 
-        self.assertIn("метка 4", wiki["Страница 2/Страница 3/Страница 4"].tags)
+    loaded_wiki["Страница 1"].icon = icons[1]
+    assert os.path.basename(loaded_wiki["Страница 1"].icon) == "__icon.png"
 
-        self.assertEqual(len(wiki["Страница 2/Страница 3/Страница 4"].tags), 3)
 
-    def testCreation(self):
-        self.assertTrue(os.path.exists(self.path))
-        self.assertTrue(os.path.exists(os.path.join(self.path, PAGE_OPT_FILE)))
+def test_tags(wiki: WikiDocument) -> None:
+    loaded_wiki = loadNotesTree(wiki.path)
+    assert "метка 1" in loaded_wiki["Страница 1"].tags
+    assert len(loaded_wiki["Страница 1"].tags) == 1
 
-    def testInvalidPageName(self):
-        children = len(self.wikiroot.children)
-        self.assertRaises(
-            Exception, TextPageFactory.create, self.wikiroot, "+*5name:/\0", []
-        )
+    assert "метка 2" in loaded_wiki["Страница 2/Страница 3"].tags
+    assert "метка 3" in loaded_wiki["Страница 2/Страница 3"].tags
+    assert len(loaded_wiki["Страница 2/Страница 3"].tags) == 2
 
-        self.assertEqual(len(self.wikiroot.children), children)
+    assert "метка 1" in loaded_wiki["Страница 2/Страница 3/Страница 4"].tags
+    assert "метка 2" in loaded_wiki["Страница 2/Страница 3/Страница 4"].tags
+    assert "метка 4" in loaded_wiki["Страница 2/Страница 3/Страница 4"].tags
 
-    def testPageCreate(self):
-        wiki = loadNotesTree(self.path)
-        self.assertEqual(wiki["Страница 1"].title, "Страница 1")
-        self.assertEqual(wiki["Страница 2"].title, "Страница 2")
-        self.assertEqual(wiki["Страница 2/Страница 3"].title, "Страница 3")
+    assert len(loaded_wiki["Страница 2/Страница 3/Страница 4"].tags) == 3
 
-    def testCreateTextContent(self):
-        wiki = loadNotesTree(self.path)
-        self.assertEqual(wiki["Страница 1"].content, "1234567")
-        self.assertEqual(wiki["Страница 2/Страница 3"].content, "Абырвалг")
-        self.assertEqual(
-            wiki["Страница 2/Страница 3/Страница 4"].content, "Тарам-пам-пам"
-        )
-        self.assertEqual(wiki["Страница 1/Страница 5"].content, "111111")
 
-    def testSelection1(self):
-        self.wikiroot.selectedPage = self.wikiroot["Страница 2/Страница 3"]
-        self.assertEqual(
-            self.wikiroot.selectedPage, self.wikiroot["Страница 2/Страница 3"]
-        )
+def test_creation(wiki: WikiDocument) -> None:
+    assert os.path.exists(wiki.path)
+    assert os.path.exists(os.path.join(wiki.path, PAGE_OPT_FILE))
 
-    def testSelection3(self):
-        self.wikiroot.selectedPage = None
-        wiki2 = loadNotesTree(self.path)
 
-        self.assertEqual(wiki2.selectedPage, None)
+def test_invalid_page_name(wiki: WikiDocument) -> None:
+    children = len(wiki.children)
+    with pytest.raises(Exception) as exc_info:
+        TextPageFactory.create(wiki, "+*5name:/\0", [])
 
-    def testSelection5(self):
-        self.wikiroot.selectedPage = self.wikiroot["Страница 2/Страница 3"]
-        self.wikiroot["Страница 2"].remove()
+    assert exc_info.type is not None
+    assert len(wiki.children) == children
 
-        wiki2 = loadNotesTree(self.path)
 
-        self.assertEqual(wiki2.selectedPage, None)
+def test_page_create(wiki: WikiDocument) -> None:
+    loaded_wiki = loadNotesTree(wiki.path)
+    assert loaded_wiki["Страница 1"].title == "Страница 1"
+    assert loaded_wiki["Страница 2"].title == "Страница 2"
+    assert loaded_wiki["Страница 2/Страница 3"].title == "Страница 3"
 
-    def testReadOnly_01(self):
-        os.chmod(
-            self._getConfigPath(self.wikiroot["Страница 1"]),
-            stat.S_IRUSR | stat.S_IXUSR,
-        )
 
-        wiki2 = loadNotesTree(self.path)
-        self.assertTrue(wiki2["Страница 1"].readonly)
-        self.assertFalse(wiki2["Страница 1/Страница 5"].readonly)
-        self.assertFalse(wiki2["Страница 2"].readonly)
+def test_create_text_content(wiki: WikiDocument) -> None:
+    loaded_wiki = loadNotesTree(wiki.path)
+    assert loaded_wiki["Страница 1"].content == "1234567"
+    assert loaded_wiki["Страница 2/Страница 3"].content == "Абырвалг"
+    assert loaded_wiki["Страница 2/Страница 3/Страница 4"].content == "Тарам-пам-пам"
+    assert loaded_wiki["Страница 1/Страница 5"].content == "111111"
 
-    def testReadOnly_02(self):
-        os.chmod(self._getConfigPath(self.wikiroot), stat.S_IRUSR | stat.S_IXUSR)
 
-        wiki2 = loadNotesTree(self.path)
-        self.assertTrue(wiki2["Страница 1"].readonly)
-        self.assertTrue(wiki2["Страница 1/Страница 5"].readonly)
-        self.assertTrue(wiki2["Страница 2"].readonly)
+def test_selection_1(wiki: WikiDocument) -> None:
+    wiki.selectedPage = wiki["Страница 2/Страница 3"]
+    assert wiki.selectedPage == wiki["Страница 2/Страница 3"]
 
-    def testReadOnly_03(self):
-        os.chmod(
-            self._getConfigPath(self.wikiroot["Страница 2"]),
-            stat.S_IRUSR | stat.S_IXUSR,
-        )
 
-        wiki2 = loadNotesTree(self.path)
-        self.assertTrue(wiki2["Страница 2"].readonly)
-        self.assertFalse(wiki2["Страница 2/Страница 3"].readonly)
-        self.assertFalse(wiki2["Страница 2/Страница 3/Страница 4"].readonly)
+def test_selection_3(wiki: WikiDocument) -> None:
+    wiki.selectedPage = None
+    wiki2 = loadNotesTree(wiki.path)
 
-    def _getConfigPath(self, page):
-        return os.path.join(page.path, PAGE_OPT_FILE)
+    assert wiki2.selectedPage is None
+
+
+def test_selection_5(wiki: WikiDocument) -> None:
+    wiki.selectedPage = wiki["Страница 2/Страница 3"]
+    wiki["Страница 2"].remove()
+
+    wiki2 = loadNotesTree(wiki.path)
+
+    assert wiki2.selectedPage is None
+
+
+def test_read_only_01(wiki: WikiDocument) -> None:
+    os.chmod(
+        _get_config_path(wiki["Страница 1"]),
+        stat.S_IRUSR | stat.S_IXUSR,
+    )
+
+    wiki2 = loadNotesTree(wiki.path)
+    assert wiki2["Страница 1"].readonly
+    assert not wiki2["Страница 1/Страница 5"].readonly
+    assert not wiki2["Страница 2"].readonly
+
+
+def test_read_only_02(wiki: WikiDocument) -> None:
+    os.chmod(_get_config_path(wiki), stat.S_IRUSR | stat.S_IXUSR)
+
+    wiki2 = loadNotesTree(wiki.path)
+    assert wiki2["Страница 1"].readonly
+    assert wiki2["Страница 1/Страница 5"].readonly
+    assert wiki2["Страница 2"].readonly
+
+
+def test_read_only_03(wiki: WikiDocument) -> None:
+    os.chmod(
+        _get_config_path(wiki["Страница 2"]),
+        stat.S_IRUSR | stat.S_IXUSR,
+    )
+
+    wiki2 = loadNotesTree(wiki.path)
+    assert wiki2["Страница 2"].readonly
+    assert not wiki2["Страница 2/Страница 3"].readonly
+    assert not wiki2["Страница 2/Страница 3/Страница 4"].readonly

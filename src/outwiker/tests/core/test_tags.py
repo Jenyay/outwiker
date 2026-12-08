@@ -1,237 +1,232 @@
-# -*- coding: utf-8 -*-
+"""Tests for the tags list and tag commands."""
 
-import unittest
-from tempfile import mkdtemp
+from pathlib import Path
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.tagslist import TagsList
-from outwiker.pages.text.textpage import TextPageFactory
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, createNotesTree
 from outwiker.core.tagscommands import (
-    parseTagsList,
     appendTag,
-    removeTag,
-    tagBranch,
     appendTagsList,
+    parseTagsList,
+    removeTag,
     removeTagsFromBranch,
     renameTag,
+    tagBranch,
 )
-from outwiker.tests.utils import removeDir
+from outwiker.core.tagslist import TagsList
+from outwiker.pages.text.textpage import TextPageFactory
 
 
-class TagsListTest(unittest.TestCase):
-    def setUp(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+@pytest.fixture
+def wikiroot(tmp_path: Path) -> WikiDocument:
+    """Wiki with the fixed page tree used by the tag tests."""
+    wikiroot = createNotesTree(tmp_path)
 
-        self.wikiroot = createNotesTree(self.path)
+    factory = TextPageFactory()
+    factory.create(wikiroot, "page 1", ["Метка 1", "Метка 2"])
+    factory.create(wikiroot, "Страница 2", ["Метка 1", "Метка 3"])
+    factory.create(wikiroot["Страница 2"], "Страница 3", ["Метка 2"])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", ["Метка 1"])
+    factory.create(wikiroot["page 1"], "page 5", ["Метка 4"])
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "page 1", ["Метка 1", "Метка 2"])
-        factory.create(self.wikiroot, "Страница 2", ["Метка 1", "Метка 3"])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", ["Метка 2"])
-        factory.create(
-            self.wikiroot["Страница 2/Страница 3"], "Страница 4", ["Метка 1"]
-        )
-        factory.create(self.wikiroot["page 1"], "page 5", ["Метка 4"])
+    return wikiroot
 
-    def tearDown(self):
-        removeDir(self.path)
 
-    def test1(self):
-        tags = TagsList(self.wikiroot)
+def test_1(wikiroot: WikiDocument) -> None:
+    tags = TagsList(wikiroot)
 
-        self.assertEqual(len(tags), 4)
+    assert len(tags) == 4
 
-        self.assertEqual(len(tags["Метка 1"]), 3)
-        self.assertIn(self.wikiroot["page 1"], tags["Метка 1"])
-        self.assertIn(self.wikiroot["Страница 2"], tags["Метка 1"])
-        self.assertIn(
-            self.wikiroot["Страница 2/Страница 3/Страница 4"], tags["Метка 1"]
-        )
+    assert len(tags["Метка 1"]) == 3
+    assert wikiroot["page 1"] in tags["Метка 1"]
+    assert wikiroot["Страница 2"] in tags["Метка 1"]
+    assert wikiroot["Страница 2/Страница 3/Страница 4"] in tags["Метка 1"]
 
-    def testParseTags(self):
-        tagsString = " метка 1 , Метка 2, метка 3,, , "
 
-        tags = parseTagsList(tagsString)
+def test_parse_tags() -> None:
+    tags_string = " метка 1 , Метка 2, метка 3,, , "
 
-        self.assertEqual(len(tags), 3)
+    tags = parseTagsList(tags_string)
 
-        self.assertIn("метка 1", tags)
-        self.assertIn("метка 2", tags)
-        self.assertIn("метка 3", tags)
+    assert len(tags) == 3
 
-    def testAppendTag(self):
-        appendTag(self.wikiroot["Страница 2"], "Метка 666")
+    assert "метка 1" in tags
+    assert "метка 2" in tags
+    assert "метка 3" in tags
 
-        self.assertEqual(len(self.wikiroot["Страница 2"].tags), 3)
-        self.assertIn("Метка 666".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 1".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 3".lower(), self.wikiroot["Страница 2"].tags)
 
-    def testAppendTagsList(self):
-        appendTagsList(
-            self.wikiroot["Страница 2"], ["Метка 111", "Метка 222", "Метка 333"]
-        )
+def test_append_tag(wikiroot: WikiDocument) -> None:
+    appendTag(wikiroot["Страница 2"], "Метка 666")
 
-        self.assertEqual(len(self.wikiroot["Страница 2"].tags), 5)
-        self.assertIn("Метка 111".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 222".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 333".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 1".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 3".lower(), self.wikiroot["Страница 2"].tags)
+    assert len(wikiroot["Страница 2"].tags) == 3
+    assert "Метка 666".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 1".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 3".lower() in wikiroot["Страница 2"].tags
 
-    def testCopyTags(self):
-        self.assertEqual(len(self.wikiroot["page 1"].tags), 2)
 
-        appendTag(self.wikiroot["page 1"], "Метка 1")
+def test_append_tags_list(wikiroot: WikiDocument) -> None:
+    appendTagsList(wikiroot["Страница 2"], ["Метка 111", "Метка 222", "Метка 333"])
 
-        self.assertEqual(len(self.wikiroot["page 1"].tags), 2)
+    assert len(wikiroot["Страница 2"].tags) == 5
+    assert "Метка 111".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 222".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 333".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 1".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 3".lower() in wikiroot["Страница 2"].tags
 
-    def testTagBranch(self):
-        tagBranch(self.wikiroot["Страница 2"], ["Метка 111", "Метка 222"])
 
-        self.assertEqual(len(self.wikiroot["Страница 2"].tags), 4)
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3"].tags), 3)
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3/Страница 4"].tags), 3)
+def test_copy_tags(wikiroot: WikiDocument) -> None:
+    assert len(wikiroot["page 1"].tags) == 2
 
-        self.assertIn("Метка 111".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 111".lower(), self.wikiroot["Страница 2/Страница 3"].tags)
-        self.assertIn(
-            "Метка 111".lower(), self.wikiroot["Страница 2/Страница 3/Страница 4"].tags
-        )
+    appendTag(wikiroot["page 1"], "Метка 1")
 
-        self.assertIn("Метка 222".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 222".lower(), self.wikiroot["Страница 2/Страница 3"].tags)
-        self.assertIn(
-            "Метка 222".lower(), self.wikiroot["Страница 2/Страница 3/Страница 4"].tags
-        )
+    assert len(wikiroot["page 1"].tags) == 2
 
-    def testTagRoot(self):
-        tagBranch(self.wikiroot, ["Метка 111", "Метка 222"])
 
-        self.assertEqual(len(self.wikiroot["Страница 2"].tags), 4)
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3"].tags), 3)
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3/Страница 4"].tags), 3)
+def test_tag_branch(wikiroot: WikiDocument) -> None:
+    tagBranch(wikiroot["Страница 2"], ["Метка 111", "Метка 222"])
 
-        self.assertIn("Метка 111".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 111".lower(), self.wikiroot["Страница 2/Страница 3"].tags)
-        self.assertIn(
-            "Метка 111".lower(), self.wikiroot["Страница 2/Страница 3/Страница 4"].tags
-        )
+    assert len(wikiroot["Страница 2"].tags) == 4
+    assert len(wikiroot["Страница 2/Страница 3"].tags) == 3
+    assert len(wikiroot["Страница 2/Страница 3/Страница 4"].tags) == 3
 
-        self.assertIn("Метка 222".lower(), self.wikiroot["Страница 2"].tags)
-        self.assertIn("Метка 222".lower(), self.wikiroot["Страница 2/Страница 3"].tags)
-        self.assertIn(
-            "Метка 222".lower(), self.wikiroot["Страница 2/Страница 3/Страница 4"].tags
-        )
+    assert "Метка 111".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 111".lower() in wikiroot["Страница 2/Страница 3"].tags
+    assert "Метка 111".lower() in wikiroot["Страница 2/Страница 3/Страница 4"].tags
 
-        self.assertIn("Метка 222".lower(), self.wikiroot["page 1"].tags)
-        self.assertIn("Метка 222".lower(), self.wikiroot["page 1/page 5"].tags)
+    assert "Метка 222".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 222".lower() in wikiroot["Страница 2/Страница 3"].tags
+    assert "Метка 222".lower() in wikiroot["Страница 2/Страница 3/Страница 4"].tags
 
-    def testRemoveTag1(self):
-        self.assertIn("Метка 3".lower(), self.wikiroot["Страница 2"].tags)
-        removeTag(self.wikiroot["Страница 2"], "Метка 3")
-        self.assertNotIn("Метка 3".lower(), self.wikiroot["Страница 2"].tags)
 
-    def testRemoveTag2(self):
-        self.assertIn("Метка 3".lower(), self.wikiroot["Страница 2"].tags)
-        removeTag(self.wikiroot["Страница 2"], "МеТкА 3")
-        self.assertNotIn("Метка 3".lower(), self.wikiroot["Страница 2"].tags)
+def test_tag_root(wikiroot: WikiDocument) -> None:
+    tagBranch(wikiroot, ["Метка 111", "Метка 222"])
 
-    def testRemoveNotExists(self):
-        self.assertNotIn("Метка 333".lower(), self.wikiroot["Страница 2"].tags)
-        removeTag(self.wikiroot["Страница 2"], "Метка 333")
-        self.assertNotIn("Метка 333".lower(), self.wikiroot["Страница 2"].tags)
+    assert len(wikiroot["Страница 2"].tags) == 4
+    assert len(wikiroot["Страница 2/Страница 3"].tags) == 3
+    assert len(wikiroot["Страница 2/Страница 3/Страница 4"].tags) == 3
 
-    def testAppendExists(self):
-        appendTag(self.wikiroot["Страница 2"], "Метка 1")
-        self.assertIn("Метка 1".lower(), self.wikiroot["Страница 2"].tags)
+    assert "Метка 111".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 111".lower() in wikiroot["Страница 2/Страница 3"].tags
+    assert "Метка 111".lower() in wikiroot["Страница 2/Страница 3/Страница 4"].tags
 
-        removeTag(self.wikiroot["Страница 2"], "Метка 1")
-        self.assertNotIn("Метка 1".lower(), self.wikiroot["Страница 2"].tags)
+    assert "Метка 222".lower() in wikiroot["Страница 2"].tags
+    assert "Метка 222".lower() in wikiroot["Страница 2/Страница 3"].tags
+    assert "Метка 222".lower() in wikiroot["Страница 2/Страница 3/Страница 4"].tags
 
-    def testRemoveTagsFromBranch1(self):
-        removeTagsFromBranch(self.wikiroot["Страница 2"], ["Метка 1"])
+    assert "Метка 222".lower() in wikiroot["page 1"].tags
+    assert "Метка 222".lower() in wikiroot["page 1/page 5"].tags
 
-        self.assertEqual(len(self.wikiroot["Страница 2"].tags), 1)
-        self.assertIn("метка 3", self.wikiroot["Страница 2"].tags)
 
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3"].tags), 1)
-        self.assertIn("метка 2", self.wikiroot["Страница 2/Страница 3"].tags)
+def test_remove_tag_1(wikiroot: WikiDocument) -> None:
+    assert "Метка 3".lower() in wikiroot["Страница 2"].tags
+    removeTag(wikiroot["Страница 2"], "Метка 3")
+    assert "Метка 3".lower() not in wikiroot["Страница 2"].tags
 
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3/Страница 4"].tags), 0)
 
-    def testRemoveTagsFromRoot(self):
-        removeTagsFromBranch(self.wikiroot, ["МеТкА 1"])
+def test_remove_tag_2(wikiroot: WikiDocument) -> None:
+    assert "Метка 3".lower() in wikiroot["Страница 2"].tags
+    removeTag(wikiroot["Страница 2"], "МеТкА 3")
+    assert "Метка 3".lower() not in wikiroot["Страница 2"].tags
 
-        self.assertEqual(len(self.wikiroot["Страница 2"].tags), 1)
-        self.assertIn("метка 3", self.wikiroot["Страница 2"].tags)
 
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3"].tags), 1)
-        self.assertIn("метка 2", self.wikiroot["Страница 2/Страница 3"].tags)
+def test_remove_not_exists(wikiroot: WikiDocument) -> None:
+    assert "Метка 333".lower() not in wikiroot["Страница 2"].tags
+    removeTag(wikiroot["Страница 2"], "Метка 333")
+    assert "Метка 333".lower() not in wikiroot["Страница 2"].tags
 
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3/Страница 4"].tags), 0)
 
-    def testRemoveTagsFromBranch2(self):
-        removeTagsFromBranch(self.wikiroot["Страница 2"], ["МеТкА 1", "Метка 1000"])
+def test_append_exists(wikiroot: WikiDocument) -> None:
+    appendTag(wikiroot["Страница 2"], "Метка 1")
+    assert "Метка 1".lower() in wikiroot["Страница 2"].tags
 
-        self.assertEqual(len(self.wikiroot["Страница 2"].tags), 1)
-        self.assertIn("метка 3", self.wikiroot["Страница 2"].tags)
+    removeTag(wikiroot["Страница 2"], "Метка 1")
+    assert "Метка 1".lower() not in wikiroot["Страница 2"].tags
 
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3"].tags), 1)
-        self.assertIn("метка 2", self.wikiroot["Страница 2/Страница 3"].tags)
 
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3/Страница 4"].tags), 0)
+def test_remove_tags_from_branch_1(wikiroot: WikiDocument) -> None:
+    removeTagsFromBranch(wikiroot["Страница 2"], ["Метка 1"])
 
-    def testRemoveTagsEmpty(self):
-        removeTagsFromBranch(self.wikiroot, [])
+    assert len(wikiroot["Страница 2"].tags) == 1
+    assert "метка 3" in wikiroot["Страница 2"].tags
 
-        self.assertEqual(len(self.wikiroot["page 1"].tags), 2)
-        self.assertEqual(len(self.wikiroot["page 1/page 5"].tags), 1)
-        self.assertEqual(len(self.wikiroot["Страница 2"].tags), 2)
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3"].tags), 1)
-        self.assertEqual(len(self.wikiroot["Страница 2/Страница 3/Страница 4"].tags), 1)
+    assert len(wikiroot["Страница 2/Страница 3"].tags) == 1
+    assert "метка 2" in wikiroot["Страница 2/Страница 3"].tags
 
-    def testRenameTag(self):
-        renameTag(self.wikiroot, "МеТкА 1", "Черная метка")
+    assert len(wikiroot["Страница 2/Страница 3/Страница 4"].tags) == 0
 
-        tags = TagsList(self.wikiroot)
 
-        self.assertEqual(len(tags), 4)
+def test_remove_tags_from_root(wikiroot: WikiDocument) -> None:
+    removeTagsFromBranch(wikiroot, ["МеТкА 1"])
 
-        self.assertEqual(len(tags["Метка 1"]), 0)
-        self.assertEqual(len(tags["Черная метка"]), 3)
+    assert len(wikiroot["Страница 2"].tags) == 1
+    assert "метка 3" in wikiroot["Страница 2"].tags
 
-        self.assertIn(self.wikiroot["page 1"], tags["Черная метка"])
-        self.assertIn(self.wikiroot["Страница 2"], tags["Черная метка"])
-        self.assertIn(
-            self.wikiroot["Страница 2/Страница 3/Страница 4"], tags["Черная метка"]
-        )
+    assert len(wikiroot["Страница 2/Страница 3"].tags) == 1
+    assert "метка 2" in wikiroot["Страница 2/Страница 3"].tags
 
-    def testRenameTagBranch(self):
-        renameTag(self.wikiroot["Страница 2"], "МеТкА 1", "Черная метка")
+    assert len(wikiroot["Страница 2/Страница 3/Страница 4"].tags) == 0
 
-        tags = TagsList(self.wikiroot)
 
-        self.assertEqual(len(tags["Метка 1"]), 1)
-        self.assertEqual(len(tags["Черная метка"]), 2)
+def test_remove_tags_from_branch_2(wikiroot: WikiDocument) -> None:
+    removeTagsFromBranch(wikiroot["Страница 2"], ["МеТкА 1", "Метка 1000"])
 
-        self.assertIn(self.wikiroot["page 1"], tags["Метка 1"])
-        self.assertIn(self.wikiroot["Страница 2"], tags["Черная метка"])
-        self.assertIn(
-            self.wikiroot["Страница 2/Страница 3/Страница 4"], tags["Черная метка"]
-        )
+    assert len(wikiroot["Страница 2"].tags) == 1
+    assert "метка 3" in wikiroot["Страница 2"].tags
 
-    def testRenameNotExists(self):
-        renameTag(self.wikiroot, "МеТкА 666", "Черная метка")
+    assert len(wikiroot["Страница 2/Страница 3"].tags) == 1
+    assert "метка 2" in wikiroot["Страница 2/Страница 3"].tags
 
-        tags = TagsList(self.wikiroot)
+    assert len(wikiroot["Страница 2/Страница 3/Страница 4"].tags) == 0
 
-        self.assertEqual(len(tags["Метка 1"]), 3)
-        self.assertEqual(len(tags["Метка 666"]), 0)
 
-        self.assertIn(self.wikiroot["page 1"], tags["Метка 1"])
-        self.assertIn(self.wikiroot["Страница 2"], tags["Метка 1"])
-        self.assertIn(
-            self.wikiroot["Страница 2/Страница 3/Страница 4"], tags["Метка 1"]
-        )
+def test_remove_tags_empty(wikiroot: WikiDocument) -> None:
+    removeTagsFromBranch(wikiroot, [])
+
+    assert len(wikiroot["page 1"].tags) == 2
+    assert len(wikiroot["page 1/page 5"].tags) == 1
+    assert len(wikiroot["Страница 2"].tags) == 2
+    assert len(wikiroot["Страница 2/Страница 3"].tags) == 1
+    assert len(wikiroot["Страница 2/Страница 3/Страница 4"].tags) == 1
+
+
+def test_rename_tag(wikiroot: WikiDocument) -> None:
+    renameTag(wikiroot, "МеТкА 1", "Черная метка")
+
+    tags = TagsList(wikiroot)
+
+    assert len(tags) == 4
+
+    assert len(tags["Метка 1"]) == 0
+    assert len(tags["Черная метка"]) == 3
+
+    assert wikiroot["page 1"] in tags["Черная метка"]
+    assert wikiroot["Страница 2"] in tags["Черная метка"]
+    assert wikiroot["Страница 2/Страница 3/Страница 4"] in tags["Черная метка"]
+
+
+def test_rename_tag_branch(wikiroot: WikiDocument) -> None:
+    renameTag(wikiroot["Страница 2"], "МеТкА 1", "Черная метка")
+
+    tags = TagsList(wikiroot)
+
+    assert len(tags["Метка 1"]) == 1
+    assert len(tags["Черная метка"]) == 2
+
+    assert wikiroot["page 1"] in tags["Метка 1"]
+    assert wikiroot["Страница 2"] in tags["Черная метка"]
+    assert wikiroot["Страница 2/Страница 3/Страница 4"] in tags["Черная метка"]
+
+
+def test_rename_not_exists(wikiroot: WikiDocument) -> None:
+    renameTag(wikiroot, "МеТкА 666", "Черная метка")
+
+    tags = TagsList(wikiroot)
+
+    assert len(tags["Метка 1"]) == 3
+    assert len(tags["Метка 666"]) == 0
+
+    assert wikiroot["page 1"] in tags["Метка 1"]
+    assert wikiroot["Страница 2"] in tags["Метка 1"]
+    assert wikiroot["Страница 2/Страница 3/Страница 4"] in tags["Метка 1"]

@@ -1,98 +1,90 @@
-# -*- coding: utf-8 -*-
+"""Tests for the parameters of the pages and of the wiki as a whole."""
 
 import os.path
-import unittest
-from tempfile import mkdtemp
 
-from outwiker.api.core.tree import createNotesTree, loadNotesTree
+from outwiker.api.core.tree import WikiDocument, createNotesTree, loadNotesTree
 from outwiker.core.config import StringOption
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
+import pytest
 
 
-class ConfigPagesTest(unittest.TestCase):
+@pytest.fixture
+def wikiroot_with_pages(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with the tree of pages used in the configuration tests."""
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    factory.create(wikiroot["Страница 1"], "Страница 5", [])
+    return wikiroot
+
+
+def test_set_root_params(wikiroot_with_pages: WikiDocument) -> None:
+    param = StringOption(wikiroot_with_pages.params, "TestSection_1", "value1", "")
+    param.value = "Значение 1"
+
+    assert param.value == "Значение 1"
+
+    # Read the wiki again and check the assigned parameter
+    wiki = createNotesTree(wikiroot_with_pages.path)
+
+    param_new = StringOption(wiki.params, "TestSection_1", "value1", "")
+    assert param_new.value == "Значение 1"
+
+
+def test_set_page_params(wikiroot_with_pages: WikiDocument) -> None:
+    param = StringOption(
+        wikiroot_with_pages["Страница 1"].params, "TestSection_1", "value1", ""
+    )
+    param.value = "Значение 1"
+
+    param2 = StringOption(
+        wikiroot_with_pages["Страница 1"].params, "TestSection_1", "value1", ""
+    )
+    assert param.value == "Значение 1"
+    assert param2.value == "Значение 1"
+
+    # Read the wiki again and check the assigned parameter
+    wiki = loadNotesTree(wikiroot_with_pages.path)
+    param3 = StringOption(wiki["Страница 1"].params, "TestSection_1", "value1", "")
+
+    assert param3.value == "Значение 1"
+
+
+def test_subwiki_params(wikiroot_with_pages: WikiDocument) -> None:
     """
-    Тесты, связанные с настройками страниц и вики в целом
+    Check that setting the page parameters as a full-fledged wiki
+    does not break the initial parameters.
     """
+    param = StringOption(
+        wikiroot_with_pages["Страница 1"].params, "TestSection_1", "value1", ""
+    )
+    param.value = "Значение 1"
 
-    def setUp(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    path = os.path.join(wikiroot_with_pages.path, "Страница 1")
+    subwiki = loadNotesTree(path)
 
-        self.wikiroot = createNotesTree(self.path)
+    subwikiparam = StringOption(subwiki.params, "TestSection_1", "value1", "")
+    assert subwikiparam.value == "Значение 1"
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
-        factory.create(self.wikiroot["Страница 2/Страница 3"], "Страница 4", [])
-        factory.create(self.wikiroot["Страница 1"], "Страница 5", [])
+    # Add a new parameter
+    subwikiparam1 = StringOption(subwiki.params, "TestSection_1", "value1", "")
+    subwikiparam2 = StringOption(subwiki.params, "TestSection_2", "value2", "")
+    subwikiparam2.value = "Значение 2"
 
-    def tearDown(self):
-        removeDir(self.path)
+    assert subwikiparam1.value == "Значение 1"
+    assert subwikiparam2.value == "Значение 2"
 
-    def testSetRootParams(self):
-        param = StringOption(self.wikiroot.params, "TestSection_1", "value1", "")
-        param.value = "Значение 1"
+    # Read the wiki once more just in case
+    wiki = loadNotesTree(wikiroot_with_pages.path)
 
-        self.assertEqual(param.value, "Значение 1")
+    wikiparam1 = StringOption(
+        wiki["Страница 1"].params, "TestSection_1", "value1", ""
+    )
+    wikiparam2 = StringOption(
+        wiki["Страница 1"].params, "TestSection_2", "value2", ""
+    )
 
-        # Прочитаем вики и проверим установленный параметр
-        wiki = createNotesTree(self.path)
-
-        param_new = StringOption(wiki.params, "TestSection_1", "value1", "")
-        self.assertEqual(param_new.value, "Значение 1")
-
-    def testSetPageParams(self):
-        param = StringOption(
-            self.wikiroot["Страница 1"].params, "TestSection_1", "value1", ""
-        )
-        param.value = "Значение 1"
-
-        param2 = StringOption(
-            self.wikiroot["Страница 1"].params, "TestSection_1", "value1", ""
-        )
-        self.assertEqual(param.value, "Значение 1")
-        self.assertEqual(param2.value, "Значение 1")
-
-        # Прочитаем вики и проверим установленный параметр
-        wiki = loadNotesTree(self.path)
-        param3 = StringOption(wiki["Страница 1"].params, "TestSection_1", "value1", "")
-
-        self.assertEqual(param3.value, "Значение 1")
-
-    def testSubwikiParams(self):
-        """
-        Проверка того, что установка параметров страницы как полноценной вики не портит исходные параметры
-        """
-        param = StringOption(
-            self.wikiroot["Страница 1"].params, "TestSection_1", "value1", ""
-        )
-        param.value = "Значение 1"
-
-        path = os.path.join(self.path, "Страница 1")
-        subwiki = loadNotesTree(path)
-
-        subwikiparam = StringOption(subwiki.params, "TestSection_1", "value1", "")
-        self.assertEqual(subwikiparam.value, "Значение 1")
-
-        # Добавим новый параметр
-        subwikiparam1 = StringOption(subwiki.params, "TestSection_1", "value1", "")
-        subwikiparam2 = StringOption(subwiki.params, "TestSection_2", "value2", "")
-        subwikiparam2.value = "Значение 2"
-
-        self.assertEqual(subwikiparam1.value, "Значение 1")
-        self.assertEqual(subwikiparam2.value, "Значение 2")
-
-        # На всякий случай прочитаем вики еще раз
-        wiki = loadNotesTree(self.path)
-
-        wikiparam1 = StringOption(
-            wiki["Страница 1"].params, "TestSection_1", "value1", ""
-        )
-        wikiparam2 = StringOption(
-            wiki["Страница 1"].params, "TestSection_2", "value2", ""
-        )
-
-        self.assertEqual(wikiparam1.value, "Значение 1")
-        self.assertEqual(wikiparam2.value, "Значение 2")
+    assert wikiparam1.value == "Значение 1"
+    assert wikiparam2.value == "Значение 2"
