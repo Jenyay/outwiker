@@ -15,16 +15,6 @@ from outwiker.gui.tester import Tester, getButtonId
 from outwiker.pages.text.textpage import TextPageFactory
 
 
-@pytest.fixture(autouse=True)
-def clear_dialog_tester() -> Iterator[None]:
-    """Dialog tester without the planned results before and after the test."""
-    Tester.dialogTester.clear()
-
-    yield
-
-    Tester.dialogTester.clear()
-
-
 @pytest.fixture
 def attached_page(
     application: Application,

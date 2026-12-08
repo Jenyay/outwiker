@@ -51,13 +51,11 @@ def clipboard() -> Iterator[None]:
 def dialog(empty_window: wx.Frame) -> Iterator[LinkDialog]:
     """Link dialog, the OK button is pressed when it is shown."""
     dlg = LinkDialog(empty_window)
-    Tester.dialogTester.clear()
     Tester.dialogTester.appendOk()
 
     yield dlg
 
     dlg.Destroy()
-    Tester.dialogTester.clear()
 
 
 def test_empty(

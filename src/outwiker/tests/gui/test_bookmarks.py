@@ -10,7 +10,6 @@ from outwiker.app.gui.mainwindow import MainWindow
 from outwiker.app.owapplication import OutWikerApplication
 from outwiker.core.application import Application
 from outwiker.gui.defines import MENU_BOOKMARKS
-from outwiker.gui.tester import Tester
 from outwiker.pages.text.textpage import TextPageFactory
 
 
@@ -25,7 +24,6 @@ def cleaner(application: Application) -> Iterator[None]:
     yield
     application.selectedPage = None
     application.wikiroot = None
-    Tester.dialogTester.clear()
 
 
 @pytest.fixture

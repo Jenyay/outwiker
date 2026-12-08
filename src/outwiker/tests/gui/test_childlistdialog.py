@@ -1,7 +1,5 @@
 """Tests for the dialog inserting the (:childlist:) command."""
 
-from collections.abc import Iterator
-
 import pytest
 
 from outwiker.app.gui.mainwindow import MainWindow
@@ -10,16 +8,6 @@ from outwiker.pages.wiki.actions.childlist import (
     ChildListDialog,
     ChildListDialogController,
 )
-
-
-@pytest.fixture(autouse=True)
-def clear_dialog_tester() -> Iterator[None]:
-    """Dialog tester without the planned results before and after the test."""
-    Tester.dialogTester.clear()
-
-    yield
-
-    Tester.dialogTester.clear()
 
 
 @pytest.fixture

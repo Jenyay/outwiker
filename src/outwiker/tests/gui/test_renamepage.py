@@ -27,17 +27,14 @@ def wikiroot_with_pages(wikiroot: WikiDocument) -> WikiDocument:
 @pytest.fixture(autouse=True)
 def _clean_gui_state(main_window: MainWindow) -> Iterator[None]:
     """
-    Reset the queued dialogs and the toaster before each test.
+    Reset the toaster before each test.
 
     The main window is shared between the tests of the module, so the state
     left by a test must not leak into the next one.
     """
-    Tester.dialogTester.clear()
     main_window.toaster.counter.clear()
 
     yield
-
-    Tester.dialogTester.clear()
 
 
 def test_rename_simple(wikiroot_with_pages: WikiDocument):

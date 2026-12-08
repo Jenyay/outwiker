@@ -1,6 +1,5 @@
 """Tests for the controller of the thumbnails dialog."""
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -12,16 +11,6 @@ from outwiker.core.attachment import Attachment
 from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.thumbdialog import ThumbDialog
 from outwiker.pages.wiki.thumbdialogcontroller import ThumbDialogController
-
-
-@pytest.fixture(autouse=True)
-def dialog_tester() -> Iterator[None]:
-    """Dialog tester without the planned results before and after the test."""
-    Tester.dialogTester.clear()
-
-    yield
-
-    Tester.dialogTester.clear()
 
 
 @pytest.fixture

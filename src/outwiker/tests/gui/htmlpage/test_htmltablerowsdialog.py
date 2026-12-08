@@ -28,8 +28,6 @@ def wiki(
 
     yield wikiroot
 
-    Tester.dialogTester.clear()
-
 
 def test_default(main_window: MainWindow, application: Application, wiki: WikiDocument):
     """The dialog returns a row with a single cell by default."""

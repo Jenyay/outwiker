@@ -1,6 +1,5 @@
 """Tests for creating a wiki through the application interface."""
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -16,16 +15,6 @@ from outwiker.gui.tester import Tester
 def wiki_path(tmp_path: Path) -> Path:
     """Path of the wiki that does not exist before the test."""
     return tmp_path / "wiki"
-
-
-@pytest.fixture(autouse=True)
-def cleaner() -> Iterator[None]:
-    """The queued dialogs are cleared before and after the test."""
-    Tester.dialogTester.clear()
-
-    yield
-
-    Tester.dialogTester.clear()
 
 
 def _select_file(dialog, path: str) -> int:

@@ -32,13 +32,10 @@ def wiki(
     factory.create(wikiroot, "Страница 2", [])
     factory.create(wikiroot["Страница 2"], "Страница 3", [])
 
-    Tester.dialogTester.clear()
-
     yield wikiroot
 
     application.selectedPage = None
     application.wikiroot = None
-    Tester.dialogTester.clear()
 
 
 def _select_file(wikiroot: WikiDocument):

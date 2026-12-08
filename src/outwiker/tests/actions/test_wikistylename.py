@@ -14,16 +14,6 @@ from outwiker.pages.wiki.actions.wikistyle import WikiStyleOnlyAction
 from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
-@pytest.fixture(autouse=True)
-def clear_dialog_tester() -> Iterator[None]:
-    """Dialog tester without the planned results before and after the test."""
-    Tester.dialogTester.clear()
-
-    yield
-
-    Tester.dialogTester.clear()
-
-
 @pytest.fixture
 def action_controller(
     application: Application, main_window: MainWindow

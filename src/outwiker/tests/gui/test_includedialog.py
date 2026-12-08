@@ -1,6 +1,6 @@
 """Tests for the dialog inserting the (:include:) command."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 
 import pytest
 
@@ -10,15 +10,6 @@ from outwiker.app.owapplication import OutWikerApplication
 from outwiker.core.application import Application
 from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.actions.include import IncludeDialog, IncludeDialogController
-
-
-@pytest.fixture(autouse=True)
-def clear_dialog_tester() -> Iterator[None]:
-    Tester.dialogTester.clear()
-
-    yield
-
-    Tester.dialogTester.clear()
 
 
 @pytest.fixture

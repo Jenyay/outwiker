@@ -37,14 +37,12 @@ def wiki(
     application.wikiroot = wikiroot
     application.selectedPage = page
 
-    Tester.dialogTester.clear()
     Tester.dialogTester.appendOk()
 
     yield wikiroot
 
     application.selectedPage = None
     application.wikiroot = None
-    Tester.dialogTester.clear()
 
 
 def _get_code_editor(application: Application) -> TextEditor:

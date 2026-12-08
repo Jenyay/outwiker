@@ -19,13 +19,11 @@ def wikiroot_with_pages(
 ) -> Iterator[WikiDocument]:
     """Wiki opened in the application; the tests create the pages."""
     application.wikiroot = wikiroot
-    Tester.dialogTester.clear()
 
     yield wikiroot
 
     application.selectedPage = None
     application.wikiroot = None
-    Tester.dialogTester.clear()
 
 
 def _set_title_func(dialog, title):

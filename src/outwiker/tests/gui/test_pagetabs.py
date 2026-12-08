@@ -10,7 +10,6 @@ from outwiker.app.gui.mainwindow import MainWindow
 from outwiker.core.application import Application
 from outwiker.core.defines import PAGE_MODE_PREVIEW, PAGE_MODE_TEXT
 from outwiker.gui.guiconfig import GeneralGuiConfig
-from outwiker.gui.tester import Tester
 from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.pages.wiki.wikipage import WikiPageFactory
 
@@ -24,13 +23,11 @@ def wikiroot_with_pages(
     HtmlPageFactory().create(wikiroot, "HTML-страница", [])
     application.wikiroot = wikiroot
     application.selectedPage = None
-    Tester.dialogTester.clear()
 
     yield wikiroot
 
     application.selectedPage = None
     application.wikiroot = None
-    Tester.dialogTester.clear()
 
 
 @pytest.fixture

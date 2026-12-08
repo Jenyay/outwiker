@@ -27,15 +27,13 @@ def wikiroot_with_pages(wikiroot: WikiDocument) -> WikiDocument:
 
 @pytest.fixture(autouse=True)
 def cleaner(application: Application, main_window: MainWindow) -> Iterator[None]:
-    """The queued dialogs and the error counter are reset around each test."""
-    Tester.dialogTester.clear()
+    """The error counter is reset around each test."""
     main_window.toaster.counter.clear()
 
     yield
 
     application.selectedPage = None
     application.wikiroot = None
-    Tester.dialogTester.clear()
     main_window.toaster.counter.clear()
 
 

@@ -76,7 +76,6 @@ def config(application: Application) -> Iterator[WikiConfig]:
 @pytest.fixture
 def dialog(main_window: MainWindow) -> Iterator[LinkDialog]:
     """Link dialog, the OK button is pressed when it is shown."""
-    Tester.dialogTester.clear()
     Tester.dialogTester.appendOk()
 
     dlg = LinkDialog(main_window)
@@ -84,7 +83,6 @@ def dialog(main_window: MainWindow) -> Iterator[LinkDialog]:
     yield dlg
 
     dlg.Destroy()
-    Tester.dialogTester.clear()
 
 
 def test_empty(
