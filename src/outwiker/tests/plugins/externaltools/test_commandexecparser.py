@@ -11,12 +11,6 @@ from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.pages.wiki.parser.wikiparser import Parser
 
 
-@pytest.fixture(autouse=True)
-def load_plugin(plugin_loader: PluginsLoader) -> PluginsLoader:
-    """Plugin under test loaded into the application before the tests."""
-    return plugin_loader
-
-
 @pytest.fixture
 def command_exec_parser(plugin_loader: PluginsLoader):
     """Parser of the commands of the External Tools plugin."""

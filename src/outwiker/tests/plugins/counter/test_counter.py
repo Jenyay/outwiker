@@ -1,18 +1,10 @@
 """Tests for the (:counter:) command of the Counter plugin."""
 
-import pytest
-
 from outwiker.api.core.tree import WikiPage
 from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
-
-
-@pytest.fixture(autouse=True)
-def load_plugin(plugin_loader: PluginsLoader) -> PluginsLoader:
-    """Plugin under test loaded into the application before the tests."""
-    return plugin_loader
 
 
 def test_plugin_load(plugin_loader: PluginsLoader):

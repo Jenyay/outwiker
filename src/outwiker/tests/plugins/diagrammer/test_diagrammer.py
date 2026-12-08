@@ -10,12 +10,6 @@ from outwiker.core.thumbnails import Thumbnails
 from outwiker.pages.wiki.parser.wikiparser import Parser
 
 
-@pytest.fixture(autouse=True)
-def load_plugin(plugin_loader: PluginsLoader) -> PluginsLoader:
-    """Plugin under test loaded into the application before the tests."""
-    return plugin_loader
-
-
 @pytest.fixture
 def thumb_path(single_wiki_page: WikiPage) -> Path:
     """Directory for the rendered diagrams. It is not created in advance."""

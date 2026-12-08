@@ -2,15 +2,7 @@
 
 from collections.abc import Callable
 
-import pytest
-
 from outwiker.core.pluginsloader import PluginsLoader
-
-
-@pytest.fixture(autouse=True)
-def load_plugin(plugin_loader: PluginsLoader) -> PluginsLoader:
-    """Plugin under test loaded into the application before the tests."""
-    return plugin_loader
 
 
 def test_plugin_load(plugin_loader: PluginsLoader) -> None:

@@ -2,17 +2,9 @@
 
 import os.path
 
-import pytest
-
 from outwiker.api.core.tree import WikiPage
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.pages.wiki.parser.wikiparser import Parser
-
-
-@pytest.fixture(autouse=True)
-def load_plugin(plugin_loader: PluginsLoader) -> PluginsLoader:
-    """Plugin under test loaded into the application before the tests."""
-    return plugin_loader
 
 
 def test_plugin_load(plugin_loader: PluginsLoader):

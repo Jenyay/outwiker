@@ -41,6 +41,18 @@ class BasePluginLoadingTests(ABC):
     def get_plugin_name(self) -> str:
         """Return the plugin name as it is known to PluginsLoader."""
 
+    @pytest.fixture(autouse=True)
+    def load_plugin(self) -> None:
+        """
+        The plugin is loaded by the loader fixture, not by the conftest one.
+
+        The conftest fixture of the test directory loads the plugin
+        automatically before the tests. It is overridden here because the
+        loading tests load and unload the plugin with their own loader for
+        every test, and the second load breaks the plugins subscribing the
+        application events twice.
+        """
+
     def get_application_params(self) -> dict[str, Any]:
         """
         Return the parameters of the main window creation.

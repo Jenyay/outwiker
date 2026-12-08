@@ -10,16 +10,15 @@ from outwiker.core.attachment import Attachment
 from outwiker.core.pluginsloader import PluginsLoader
 
 
-@pytest.fixture(scope="module")
-def plugins(plugins_loader: Callable[..., PluginsLoader]) -> PluginsLoader:
-    """DataGraph and HtmlHeads plugins loaded into the application."""
-    return plugins_loader("plugins/datagraph", "plugins/htmlheads")
-
-
 @pytest.fixture(autouse=True)
-def load_plugins(plugins: PluginsLoader) -> PluginsLoader:
+def load_plugins(
+    plugin_loader: PluginsLoader,
+    plugins_loader: Callable[..., PluginsLoader],
+) -> PluginsLoader:
     """DataGraph and HtmlHeads plugins loaded before the tests."""
-    return plugins
+    plugins_loader("plugins/htmlheads")
+
+    return plugin_loader
 
 
 @pytest.fixture
