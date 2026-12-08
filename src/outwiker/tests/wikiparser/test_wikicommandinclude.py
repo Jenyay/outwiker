@@ -6,10 +6,8 @@ from pathlib import Path
 import pytest
 
 from outwiker.api.core.tree import WikiPage
-from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.pages.wiki.parser.wikiparser import Parser
-from outwiker.pages.wiki.parserfactory import ParserFactory
 
 
 @pytest.fixture
@@ -32,12 +30,6 @@ def page(page_with_attachments: Callable[[list[str]], WikiPage]) -> WikiPage:
             "image.gif",
         ]
     )
-
-
-@pytest.fixture
-def parser(application: Application, page: WikiPage) -> Parser:
-    """Wiki parser of the page with the attached files."""
-    return ParserFactory().make(page, application)
 
 
 def test_utf8_simple(parser: Parser) -> None:

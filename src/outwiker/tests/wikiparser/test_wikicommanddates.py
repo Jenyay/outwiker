@@ -13,7 +13,6 @@ from outwiker.pages.wiki.parser.commands.dates import (
     CommandDateEdition,
 )
 from outwiker.pages.wiki.parser.wikiparser import Parser
-from outwiker.pages.wiki.parserfactory import ParserFactory
 
 
 @pytest.fixture
@@ -23,12 +22,6 @@ def page(single_wiki_page: WikiPage) -> WikiPage:
     single_wiki_page.datetime = datetime(2015, 9, 21, 12, 10, 20)
 
     return single_wiki_page
-
-
-@pytest.fixture
-def parser(application: Application, page: WikiPage) -> Parser:
-    """Wiki parser of the page with the known dates."""
-    return ParserFactory().make(page, application)
 
 
 @pytest.fixture

@@ -5,10 +5,8 @@ import time
 import pytest
 
 from outwiker.api.core.tree import WikiDocument, WikiPage
-from outwiker.core.application import Application
 from outwiker.pages.wiki.parser.commands.childlist import CSS_STYLES, ChildListCommand
 from outwiker.pages.wiki.parser.wikiparser import Parser
-from outwiker.pages.wiki.parserfactory import ParserFactory
 from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 from .utils import get_styles_count
@@ -46,12 +44,6 @@ def child_wiki(wikiroot: WikiDocument) -> WikiDocument:
 def page(child_wiki: WikiDocument) -> WikiPage:
     """Parent page used by the childlist tests."""
     return child_wiki["Страница 1"]
-
-
-@pytest.fixture
-def parser(application: Application, page: WikiPage) -> Parser:
-    """Wiki parser of the parent page used by the childlist tests."""
-    return ParserFactory().make(page, application)
 
 
 def test_1(parser: Parser) -> None:

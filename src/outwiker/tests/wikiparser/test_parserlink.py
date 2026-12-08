@@ -13,7 +13,6 @@ from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.core.defines import PAGE_ATTACH_DIR
 from outwiker.pages.wiki.parser.wikiparser import Parser
-from outwiker.pages.wiki.parserfactory import ParserFactory
 from outwiker.pages.wiki.wikipage import WikiPageFactory
 
 
@@ -46,12 +45,6 @@ def page(
     yield page
 
     application.wikiroot = None
-
-
-@pytest.fixture
-def parser(application: Application, page: WikiPage) -> Parser:
-    """Wiki parser of the page used by the link tests."""
-    return ParserFactory().make(page, application)
 
 
 @pytest.fixture

@@ -10,6 +10,8 @@ from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
 from outwiker.core.style import Style
 from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
+from outwiker.pages.wiki.parser.wikiparser import Parser
+from outwiker.pages.wiki.parserfactory import ParserFactory
 
 
 def _plugin_dir(request: pytest.FixtureRequest) -> str:
@@ -64,3 +66,12 @@ def make_html(
         return generator.makeHtml(Style().getPageStyle(single_wiki_page))
 
     return _make_html
+
+
+@pytest.fixture
+def parser(
+    application: Application,
+    single_wiki_page: WikiPage,
+) -> Parser:
+    """Wiki parser of the single page used by the tests."""
+    return ParserFactory().make(single_wiki_page, application)

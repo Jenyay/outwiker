@@ -9,14 +9,10 @@ from outwiker.pages.wiki.parser.wikiparser import Parser
 from outwiker.pages.wiki.parserfactory import ParserFactory
 
 
-@pytest.fixture
-def parser(
-    single_wiki_page: WikiPage,
-    application: Application,
-    plugin_loader: PluginsLoader,
-) -> Parser:
-    """Wiki parser with the commands added by the Counter plugin."""
-    return ParserFactory().make(single_wiki_page, application)
+@pytest.fixture(autouse=True)
+def load_plugin(plugin_loader: PluginsLoader) -> PluginsLoader:
+    """Plugin under test loaded into the application before the tests."""
+    return plugin_loader
 
 
 def test_plugin_load(plugin_loader: PluginsLoader):

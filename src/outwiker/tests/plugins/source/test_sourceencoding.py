@@ -1,33 +1,11 @@
 """Tests for the source files in different encodings in the Source plugin."""
 
-from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from outwiker.api.core.tree import WikiPage
-from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
-from outwiker.core.pluginsloader import PluginsLoader
-
-
-@pytest.fixture
-def config(plugin_loader: PluginsLoader, application: Application) -> Iterator[Any]:
-    """Source plugin configuration with an empty config section."""
-    plugin_config = plugin_loader["Source"].config
-
-    application.config.remove_section(plugin_config.section)
-
-    yield plugin_config
-
-    application.config.remove_section(plugin_config.section)
-
-
-@pytest.fixture
-def sources_path(samplefiles_path: Path) -> Path:
-    """Directory with the sample source files in different encodings."""
-    return samplefiles_path / "sources"
 
 
 @pytest.fixture

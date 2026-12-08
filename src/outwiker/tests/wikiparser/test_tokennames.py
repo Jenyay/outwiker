@@ -1,11 +1,10 @@
 """Tests for the token names of the wiki parser tokens."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 
 import pytest
 
 from outwiker.api.core.tree import WikiPage
-from outwiker.core.application import Application
 from outwiker.pages.wiki.parser.tokenadhoc import AdHocFactory
 from outwiker.pages.wiki.parser.tokenalign import AlignFactory
 from outwiker.pages.wiki.parser.tokenattach import AttachFactory, AttachImagesFactory
@@ -24,7 +23,6 @@ from outwiker.pages.wiki.parser.tokentable import TableFactory
 from outwiker.pages.wiki.parser.tokenthumbnail import ThumbnailFactory
 from outwiker.pages.wiki.parser.tokenurl import UrlFactory
 from outwiker.pages.wiki.parser.tokenurlimage import UrlImageFactory
-from outwiker.pages.wiki.parserfactory import ParserFactory
 
 
 class FakeParser:
@@ -76,12 +74,6 @@ def page(page_with_attachments: Callable[[list[str]], WikiPage]) -> WikiPage:
             "dir.png",
         ]
     )
-
-
-@pytest.fixture
-def parser(application: Application, page: WikiPage) -> Iterator:
-    """Parser over the page with the attached files."""
-    yield ParserFactory().make(page, application)
 
 
 def test_link_name_1() -> None:

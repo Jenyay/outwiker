@@ -42,12 +42,6 @@ def controller(config, dialog, single_wiki_page: WikiPage) -> Iterator[Any]:
 
 
 @pytest.fixture
-def sources_path(samplefiles_path: Path) -> Path:
-    """Directory with the sample source files in different encodings."""
-    return samplefiles_path / "sources"
-
-
-@pytest.fixture
 def two_source_files(single_wiki_page: WikiPage, sources_path: Path) -> None:
     """Two attached source files in different encodings."""
     attach = Attachment(single_wiki_page)
