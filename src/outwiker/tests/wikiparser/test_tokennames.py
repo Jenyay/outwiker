@@ -1,40 +1,34 @@
-# -*- coding: utf-8 -*-
+"""Tests for the token names of the wiki parser tokens."""
 
-import os
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Callable, Iterator
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.pages.wiki.parser.tokenfonts import FontsFactory
-from outwiker.pages.wiki.parser.tokenquote import QuoteFactory
-from outwiker.pages.wiki.parser.tokennoformat import NoFormatFactory
-from outwiker.pages.wiki.parser.tokenpreformat import PreFormatFactory
-from outwiker.pages.wiki.parser.tokenthumbnail import ThumbnailFactory
-from outwiker.pages.wiki.parser.tokenheading import HeadingFactory
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.core.application import Application
 from outwiker.pages.wiki.parser.tokenadhoc import AdHocFactory
-from outwiker.pages.wiki.parser.tokenhorline import HorLineFactory
-from outwiker.pages.wiki.parser.tokenlink import LinkFactory
 from outwiker.pages.wiki.parser.tokenalign import AlignFactory
-from outwiker.pages.wiki.parser.tokentable import TableFactory
-from outwiker.pages.wiki.parser.tokenurl import UrlFactory
-from outwiker.pages.wiki.parser.tokenurlimage import UrlImageFactory
 from outwiker.pages.wiki.parser.tokenattach import AttachFactory, AttachImagesFactory
-from outwiker.pages.wiki.parser.tokenlist import ListFactory
+from outwiker.pages.wiki.parser.tokencommand import CommandFactory
+from outwiker.pages.wiki.parser.tokenfonts import FontsFactory
+from outwiker.pages.wiki.parser.tokenheading import HeadingFactory
+from outwiker.pages.wiki.parser.tokenhorline import HorLineFactory
 from outwiker.pages.wiki.parser.tokenlinebreak import LineBreakFactory
 from outwiker.pages.wiki.parser.tokenlinejoin import LineJoinFactory
-from outwiker.pages.wiki.parser.tokencommand import CommandFactory
-
-from outwiker.core.attachment import Attachment
-from outwiker.core.application import Application
-from outwiker.pages.wiki.wikipage import WikiPageFactory
+from outwiker.pages.wiki.parser.tokenlink import LinkFactory
+from outwiker.pages.wiki.parser.tokenlist import ListFactory
+from outwiker.pages.wiki.parser.tokennoformat import NoFormatFactory
+from outwiker.pages.wiki.parser.tokenpreformat import PreFormatFactory
+from outwiker.pages.wiki.parser.tokenquote import QuoteFactory
+from outwiker.pages.wiki.parser.tokentable import TableFactory
+from outwiker.pages.wiki.parser.tokenthumbnail import ThumbnailFactory
+from outwiker.pages.wiki.parser.tokenurl import UrlFactory
+from outwiker.pages.wiki.parser.tokenurlimage import UrlImageFactory
 from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
 
 
 class FakeParser:
-    """
-    Фальшивый парсер-заглушка
-    """
+    """Fake parser stub."""
 
     def __init__(self):
         pass
@@ -46,27 +40,24 @@ class FakeParser:
         return ""
 
 
-class TokenNamesTest(unittest.TestCase):
-    """
-    Тесты токенов википарсера на правильность имен
-    """
+def check_token(testtoken, text: str, validname: str) -> None:
+    """Check that all the tokens found in the text have the given name."""
+    tokens_result = testtoken.scan_string(text)
 
-    def setUp(self):
-        self._application = Application()
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    is_ok = False
+    for token in tokens_result:
+        tokenname = token[0].getName()
+        assert tokenname == validname
+        is_ok = True
 
-    def tearDown(self):
-        removeDir(self.path)
+    assert is_ok
 
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.filesPath = "testdata/samplefiles/"
 
-        self.wikiroot = createNotesTree(self.path)
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
-
-        files = [
+@pytest.fixture
+def page(page_with_attachments: Callable[[list[str]], WikiPage]) -> WikiPage:
+    """Wiki page with the attached files used by the attach token tests."""
+    return page_with_attachments(
+        [
             "accept.png",
             "add.png",
             "anchor.png",
@@ -84,390 +75,403 @@ class TokenNamesTest(unittest.TestCase):
             "dir.xxx",
             "dir.png",
         ]
+    )
 
-        fullFilesPath = [os.path.join(self.filesPath, fname) for fname in files]
 
-        # Прикрепим к двум страницам файлы
-        Attachment(self.testPage).attach(fullFilesPath)
+@pytest.fixture
+def parser(application: Application, page: WikiPage) -> Iterator:
+    """Parser over the page with the attached files."""
+    yield ParserFactory().make(page, application)
 
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self._application)
 
-    def _checkToken(self, testtoken, text, validname):
-        tokens_result = testtoken.scan_string(text)
+def test_link_name_1() -> None:
+    testtoken = LinkFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "[[бла-бла-бла -> http://jenyay.net]]"
+    validname = "link"
 
-        isOk = False
-        for token in tokens_result:
-            tokenname = token[0].getName()
-            self.assertEqual(tokenname, validname)
-            isOk = True
+    check_token(testtoken, text, validname)
 
-        self.assertTrue(isOk)
 
-    def testLinkName1(self):
-        testtoken = LinkFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "[[бла-бла-бла -> http://jenyay.net]]"
-        validname = "link"
+def test_link_name_2() -> None:
+    testtoken = LinkFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "[[http://jenyay.net | бла-бла-бла]]"
+    validname = "link"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testLinkName2(self):
-        testtoken = LinkFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "[[http://jenyay.net | бла-бла-бла]]"
-        validname = "link"
 
-        self._checkToken(testtoken, text, validname)
+def test_link_name_3() -> None:
+    testtoken = LinkFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "[[http://jenyay.net]]"
+    validname = "link"
 
-    def testLinkName3(self):
-        testtoken = LinkFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "[[http://jenyay.net]]"
-        validname = "link"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testFontItalic(self):
-        testtoken = FontsFactory.makeItalic(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "''Бла-бла-бла''"
-        validname = "italic"
+def test_font_italic() -> None:
+    testtoken = FontsFactory.makeItalic(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "''Бла-бла-бла''"
+    validname = "italic"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testFontBold(self):
-        testtoken = FontsFactory.makeBold(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "'''Бла-бла-бла'''"
-        validname = "bold"
 
-        self._checkToken(testtoken, text, validname)
+def test_font_bold() -> None:
+    testtoken = FontsFactory.makeBold(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "'''Бла-бла-бла'''"
+    validname = "bold"
 
-    def testFontBoldItalic(self):
-        testtoken = FontsFactory.makeBoldItalic(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "''''Бла-бла-бла''''"
-        validname = "bold_italic"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testFontUnderline(self):
-        testtoken = FontsFactory.makeUnderline(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "{+Бла-бла-бла+}"
-        validname = "underline"
+def test_font_bold_italic() -> None:
+    testtoken = FontsFactory.makeBoldItalic(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "''''Бла-бла-бла''''"
+    validname = "bold_italic"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testFontStrike(self):
-        testtoken = FontsFactory.makeStrike(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "{-Бла-бла-бла-}"
-        validname = "strike"
 
-        self._checkToken(testtoken, text, validname)
+def test_font_underline() -> None:
+    testtoken = FontsFactory.makeUnderline(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "{+Бла-бла-бла+}"
+    validname = "underline"
 
-    def testFontSubscript(self):
-        testtoken = FontsFactory.makeSubscript(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "'_Бла-бла-бла_'"
-        validname = "subscript"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testFontSuperscript(self):
-        testtoken = FontsFactory.makeSuperscript(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "'^Бла-бла-бла^'"
-        validname = "superscript"
+def test_font_strike() -> None:
+    testtoken = FontsFactory.makeStrike(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "{-Бла-бла-бла-}"
+    validname = "strike"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testFontCode(self):
-        testtoken = FontsFactory.makeCode(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "@@Бла-бла-бла@@"
-        validname = "code"
 
-        self._checkToken(testtoken, text, validname)
+def test_font_subscript() -> None:
+    testtoken = FontsFactory.makeSubscript(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "'_Бла-бла-бла_'"
+    validname = "subscript"
 
-    def testFontSmall(self):
-        testtoken = FontsFactory.makeSmall(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "[-Бла-бла-бла-]"
-        validname = "small"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testFontBig(self):
-        testtoken = FontsFactory.makeBig(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "[+Бла-бла-бла+]"
-        validname = "big"
+def test_font_superscript() -> None:
+    testtoken = FontsFactory.makeSuperscript(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "'^Бла-бла-бла^'"
+    validname = "superscript"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testQuote(self):
-        testtoken = QuoteFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "[>Бла-бла-бла<]"
-        validname = "quote"
 
-        self._checkToken(testtoken, text, validname)
+def test_font_code() -> None:
+    testtoken = FontsFactory.makeCode(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "@@Бла-бла-бла@@"
+    validname = "code"
 
-    def testHeading(self):
-        testtoken = HeadingFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "!! Бла-бла-бла"
-        validname = "heading"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testNoFormat(self):
-        testtoken = NoFormatFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "[=Бла-бла-бла=]"
-        validname = "noformat"
+def test_font_small() -> None:
+    testtoken = FontsFactory.makeSmall(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "[-Бла-бла-бла-]"
+    validname = "small"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testPreFormat(self):
-        testtoken = PreFormatFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "[@Бла-бла-бла@]"
-        validname = "preformat"
 
-        self._checkToken(testtoken, text, validname)
+def test_font_big() -> None:
+    testtoken = FontsFactory.makeBig(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "[+Бла-бла-бла+]"
+    validname = "big"
 
-    def testHorline(self):
-        testtoken = HorLineFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = """Бла-бла-бла
+    check_token(testtoken, text, validname)
+
+
+def test_quote() -> None:
+    testtoken = QuoteFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "[>Бла-бла-бла<]"
+    validname = "quote"
+
+    check_token(testtoken, text, validname)
+
+
+def test_heading() -> None:
+    testtoken = HeadingFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "!! Бла-бла-бла"
+    validname = "heading"
+
+    check_token(testtoken, text, validname)
+
+
+def test_no_format() -> None:
+    testtoken = NoFormatFactory.make(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "[=Бла-бла-бла=]"
+    validname = "noformat"
+
+    check_token(testtoken, text, validname)
+
+
+def test_pre_format() -> None:
+    testtoken = PreFormatFactory.make(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "[@Бла-бла-бла@]"
+    validname = "preformat"
+
+    check_token(testtoken, text, validname)
+
+
+def test_horline() -> None:
+    testtoken = HorLineFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = """Бла-бла-бла
 ----"""
-        validname = "horline"
+    validname = "horline"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testAlignCenter(self):
-        testtoken = AlignFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = """%center% Бла-бла-бла"""
-        validname = "alignment"
 
-        self._checkToken(testtoken, text, validname)
+def test_align_center() -> None:
+    testtoken = AlignFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = """%center% Бла-бла-бла"""
+    validname = "alignment"
 
-    def testAlignLeft(self):
-        testtoken = AlignFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "%left% Бла-бла-бла"
-        validname = "alignment"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testAlignRight(self):
-        testtoken = AlignFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "%right% Бла-бла-бла"
-        validname = "alignment"
+def test_align_left() -> None:
+    testtoken = AlignFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "%left% Бла-бла-бла"
+    validname = "alignment"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testUrl(self):
-        testtoken = UrlFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "http://jenyay.net"
-        validname = "url"
 
-        self._checkToken(testtoken, text, validname)
+def test_align_right() -> None:
+    testtoken = AlignFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "%right% Бла-бла-бла"
+    validname = "alignment"
 
-    def testUrlImage(self):
-        testtoken = UrlImageFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "http://jenyay.net/image.png"
-        validname = "image"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testBoldSubscript(self):
-        testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "''''_Бла-бла-бла_''''"
-        validname = "bold_subscript"
+def test_url() -> None:
+    testtoken = UrlFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "http://jenyay.net"
+    validname = "url"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testBoldSuperscript(self):
-        testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "''''^Бла-бла-бла^''''"
-        validname = "bold_superscript"
 
-        self._checkToken(testtoken, text, validname)
+def test_url_image() -> None:
+    testtoken = UrlImageFactory.make(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "http://jenyay.net/image.png"
+    validname = "image"
 
-    def testItalicSubscript(self):
-        testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "'''_Бла-бла-бла_'''"
-        validname = "italic_subscript"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testItalicSuperscript(self):
-        testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "'''^Бла-бла-бла^'''"
-        validname = "italic_superscript"
+def test_bold_subscript() -> None:
+    testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "''''_Бла-бла-бла_''''"
+    validname = "bold_subscript"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testBoldItalicSubscript(self):
-        testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "'''''_Бла-бла-бла_'''''"
-        validname = "bold_italic_subscript"
 
-        self._checkToken(testtoken, text, validname)
+def test_bold_superscript() -> None:
+    testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "''''^Бла-бла-бла^''''"
+    validname = "bold_superscript"
 
-    def testBoldItalicSuperscript(self):
-        testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = "'''''^Бла-бла-бла^'''''"
-        validname = "bold_italic_superscript"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testList1(self):
-        testtoken = ListFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = """* Бла-бла-бла
+def test_italic_subscript() -> None:
+    testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "'''_Бла-бла-бла_'''"
+    validname = "italic_subscript"
+
+    check_token(testtoken, text, validname)
+
+
+def test_italic_superscript() -> None:
+    testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "'''^Бла-бла-бла^'''"
+    validname = "italic_superscript"
+
+    check_token(testtoken, text, validname)
+
+
+def test_bold_italic_subscript() -> None:
+    testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "'''''_Бла-бла-бла_'''''"
+    validname = "bold_italic_subscript"
+
+    check_token(testtoken, text, validname)
+
+
+def test_bold_italic_superscript() -> None:
+    testtoken = AdHocFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "'''''^Бла-бла-бла^'''''"
+    validname = "bold_italic_superscript"
+
+    check_token(testtoken, text, validname)
+
+
+def test_list_1() -> None:
+    testtoken = ListFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = """* Бла-бла-бла
 ** фвывфаыва
 """
-        validname = "list"
+    validname = "list"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testList2(self):
-        testtoken = ListFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = """# Бла-бла-бла
+
+def test_list_2() -> None:
+    testtoken = ListFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = """# Бла-бла-бла
 ## фвывфаыва
 """
-        validname = "list"
+    validname = "list"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testTable(self):
-        testtoken = TableFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
-        text = """||border=1
+
+def test_table() -> None:
+    testtoken = TableFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = """||border=1
 ||Бла-бла-бла || asdfasdfsdaf ||
 ||Бла-бла-бла || asdfasdfsdaf ||"""
-        validname = "table"
+    validname = "table"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testLineBreak1(self):
-        testtoken = LineBreakFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "Бла-бла-бла [[<<]]"
-        validname = "linebreak"
 
-        self._checkToken(testtoken, text, validname)
+def test_line_break_1() -> None:
+    testtoken = LineBreakFactory.make(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "Бла-бла-бла [[<<]]"
+    validname = "linebreak"
 
-    def testLineBreak2(self):
-        testtoken = LineBreakFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "Бла-бла-бла [[&lt;&lt;]]"
-        validname = "linebreak"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testLineJoin(self):
-        testtoken = LineJoinFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "Бла-бла-бла \\\ndfaadsfdasf"
-        validname = "linejoin"
+def test_line_break_2() -> None:
+    testtoken = LineBreakFactory.make(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "Бла-бла-бла [[&lt;&lt;]]"
+    validname = "linebreak"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testCommand(self):
-        testtoken = CommandFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "(:command:)Бла-бла-бла(:commandend:)"
-        validname = "command"
 
-        self._checkToken(testtoken, text, validname)
+def test_line_join() -> None:
+    testtoken = LineJoinFactory.make(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "Бла-бла-бла \\\ndfaadsfdasf"
+    validname = "linejoin"
 
-    def testThumbnail(self):
-        testtoken = ThumbnailFactory.make(FakeParser()).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "%thumb%Attach:fname.png%%"
-        validname = "thumbnail"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testAttachmentSimple(self):
-        self.__createWiki()
-        testtoken = AttachFactory.make(self.parser).set_parse_action(lambda s, l, t: None)
-        text = "бла-бла-бла Attach:xxx.tmp ыфваыфвафв"
-        validname = "attach"
+def test_command() -> None:
+    testtoken = CommandFactory.make(FakeParser()).set_parse_action(lambda s, l, t: None)
+    text = "(:command:)Бла-бла-бла(:commandend:)"
+    validname = "command"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testAttachmentSingleQuotes(self):
-        self.__createWiki()
-        testtoken = AttachFactory.make(self.parser).set_parse_action(lambda s, l, t: None)
-        text = "бла-бла-бла Attach:'xxx.tmp' ыфваыфвафв"
-        validname = "attach"
 
-        self._checkToken(testtoken, text, validname)
+def test_thumbnail() -> None:
+    testtoken = ThumbnailFactory.make(FakeParser()).set_parse_action(
+        lambda s, l, t: None
+    )
+    text = "%thumb%Attach:fname.png%%"
+    validname = "thumbnail"
 
-    def testAttachmentDoubleQuotes(self):
-        self.__createWiki()
-        testtoken = AttachFactory.make(self.parser).set_parse_action(lambda s, l, t: None)
-        text = 'бла-бла-бла Attach:"xxx.tmp" ыфваыфвафв'
-        validname = "attach"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testAttachmentWithSpace(self):
-        self.__createWiki()
-        testtoken = AttachFactory.make(self.parser).set_parse_action(lambda s, l, t: None)
-        text = "бла-бла-бла Attach:'файл с пробелами.tmp' ыфваыфвафв"
-        validname = "attach"
+def test_attachment_simple(parser) -> None:
+    testtoken = AttachFactory.make(parser).set_parse_action(lambda s, l, t: None)
+    text = "бла-бла-бла Attach:xxx.tmp ыфваыфвафв"
+    validname = "attach"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
 
-    def testImageAttachmentSimple(self):
-        self.__createWiki()
-        testtoken = AttachImagesFactory.make(self.parser).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "бла-бла-бла Attach:image.jpg ыфваыфвафв"
-        validname = "attachImage"
 
-        self._checkToken(testtoken, text, validname)
+def test_attachment_single_quotes(parser) -> None:
+    testtoken = AttachFactory.make(parser).set_parse_action(lambda s, l, t: None)
+    text = "бла-бла-бла Attach:'xxx.tmp' ыфваыфвафв"
+    validname = "attach"
 
-    def testImageAttachmentSingleQuotes(self):
-        self.__createWiki()
-        testtoken = AttachImagesFactory.make(self.parser).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = "бла-бла-бла Attach:'image.jpg' ыфваыфвафв"
-        validname = "attachImage"
+    check_token(testtoken, text, validname)
 
-        self._checkToken(testtoken, text, validname)
 
-    def testImageAttachmentDoubleQuotes(self):
-        self.__createWiki()
-        testtoken = AttachImagesFactory.make(self.parser).set_parse_action(
-            lambda s, l, t: None
-        )
-        text = 'бла-бла-бла Attach:"image.jpg" ыфваыфвафв'
-        validname = "attachImage"
+def test_attachment_double_quotes(parser) -> None:
+    testtoken = AttachFactory.make(parser).set_parse_action(lambda s, l, t: None)
+    text = 'бла-бла-бла Attach:"xxx.tmp" ыфваыфвафв'
+    validname = "attach"
 
-        self._checkToken(testtoken, text, validname)
+    check_token(testtoken, text, validname)
+
+
+def test_attachment_with_space(parser) -> None:
+    testtoken = AttachFactory.make(parser).set_parse_action(lambda s, l, t: None)
+    text = "бла-бла-бла Attach:'файл с пробелами.tmp' ыфваыфвафв"
+    validname = "attach"
+
+    check_token(testtoken, text, validname)
+
+
+def test_image_attachment_simple(parser) -> None:
+    testtoken = AttachImagesFactory.make(parser).set_parse_action(lambda s, l, t: None)
+    text = "бла-бла-бла Attach:image.jpg ыфваыфвафв"
+    validname = "attachImage"
+
+    check_token(testtoken, text, validname)
+
+
+def test_image_attachment_single_quotes(parser) -> None:
+    testtoken = AttachImagesFactory.make(parser).set_parse_action(lambda s, l, t: None)
+    text = "бла-бла-бла Attach:'image.jpg' ыфваыфвафв"
+    validname = "attachImage"
+
+    check_token(testtoken, text, validname)
+
+
+def test_image_attachment_double_quotes(parser) -> None:
+    testtoken = AttachImagesFactory.make(parser).set_parse_action(lambda s, l, t: None)
+    text = 'бла-бла-бла Attach:"image.jpg" ыфваыфвафв'
+    validname = "attachImage"
+
+    check_token(testtoken, text, validname)

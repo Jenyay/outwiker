@@ -1,36 +1,19 @@
-# -*- coding: utf-8 -*-
+"""Tests for the Attach: links of the wiki parser."""
 
 import re
-import os
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Callable
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.attachment import Attachment
-from outwiker.core.application import Application
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
+import pytest
+
+from outwiker.api.core.tree import WikiPage
+from outwiker.pages.wiki.parser.wikiparser import Parser
 
 
-class ParserAttachTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self.filesPath = "testdata/samplefiles/"
-        self.__createWiki()
-
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self._application)
-
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-
-        self.wikiroot = createNotesTree(self.path)
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
-
-        files = [
+@pytest.fixture
+def page(page_with_attachments: Callable[[list[str]], WikiPage]) -> WikiPage:
+    """Wiki page with the attached files used by the attach tests."""
+    return page_with_attachments(
+        [
             "accept.png",
             "filename.tmp",
             "файл с пробелами.tmp",
@@ -40,415 +23,398 @@ class ParserAttachTest(unittest.TestCase):
             "dir",
             "dir.xxx",
         ]
+    )
 
-        fullFilesPath = [os.path.join(self.filesPath, fname) for fname in files]
-
-        # Прикрепим к двум страницам файлы
-        self.attach = Attachment(self.testPage)
-        self.attach.attach(fullFilesPath)
-
-    def tearDown(self):
-        removeDir(self.path)
-
-    def test_attach_simple(self):
-        fname = "filename.tmp"
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_simple_single_quotes(self):
-        fname = "filename.tmp"
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_simple_double_quotes(self):
-        fname = "filename.tmp"
-        text = 'бла-бла-бла \nAttach:"{}" бла-бла-бла\nбла-бла-бла'.format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_png_simple(self):
-        fname = "accept.png"
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/accept\\.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_png_single_quotes(self):
-        fname = "accept.png"
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/accept\\.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_png_double_quotes(self):
-        fname = "accept.png"
-        text = 'бла-бла-бла \nAttach:"{}" бла-бла-бла\nбла-бла-бла'.format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/accept.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_webp(self):
-        fname = "image.webp"
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/image.webp\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_in_link_simple(self):
-        fname = "filename.tmp"
-        text = "бла-бла-бла \n[[Attach:{}]] бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_in_link_single_quotes(self):
-        fname = "filename.tmp"
-        text = "бла-бла-бла \n[[Attach:'{}']] бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_in_link_double_quotes(self):
-        fname = "filename.tmp"
-        text = 'бла-бла-бла \n[[Attach:"{}"]] бла-бла-бла\nбла-бла-бла'.format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_04(self):
-        fname = "файл с пробелами.tmp"
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_05(self):
-        fname = "файл с пробелами.tmp"
-        text = "бла-бла-бла \n[[Attach:{}]] бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_png_spaces(self):
-        fname = "картинка с пробелами.png"
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/картинка с пробелами.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_07(self):
-        fname = "accept.png"
-        text = "бла-бла-бла \n[[Attach:{}]] бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_08(self):
-        fname = "accept.png"
-        text = (
-            "бла-бла-бла \n[[Attach:{} | Комментарий]] бла-бла-бла\nбла-бла-бла".format(
-                fname
-            )
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">Комментарий</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_09(self):
-        fname = "файл с пробелами.tmp"
-        text = (
-            "бла-бла-бла \n[[Attach:{} | Комментарий]] бла-бла-бла\nбла-бла-бла".format(
-                fname
-            )
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">Комментарий</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_10(self):
-        fname = "accept.png"
-        text = "бла-бла-бла \n[[Комментарий -> Attach:{}]] бла-бла-бла\nбла-бла-бла".format(
-            fname
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">Комментарий</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_11(self):
-        fname = "файл с пробелами.tmp"
-        text = "бла-бла-бла \n[[Комментарий -> Attach:{}]] бла-бла-бла\nбла-бла-бла".format(
-            fname
-        )
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">Комментарий</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_jpg(self):
-        fname = "image_01.JPG"
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/image_01.JPG\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_13(self):
-        fname = "dir.xxx"
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_folder(self):
-        fname = "dir"
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_file_in_folder_forward_slash(self):
-        fname = "dir/subdir/subdir2/application.py"
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_file_in_folder_forward_slash_single_quotes(self):
-        fname = "dir/subdir/subdir2/application.py"
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_file_in_folder_forward_slash_duoble_quotes(self):
-        fname = "dir/subdir/subdir2/application.py"
-        text = 'бла-бла-бла \nAttach:"{}" бла-бла-бла\nбла-бла-бла'.format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_file_in_folder_backslash(self):
-        fname = "dir\\subdir\\subdir2\\application.py"
-        fname_result = fname.replace("\\", "/")
-
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname_result, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_file_in_folder_backslash_single_quotes(self):
-        fname = "dir\\subdir\\subdir2\\application.py"
-        fname_result = fname.replace("\\", "/")
-
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname_result, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_file_in_folder_backslash_duoble_quotes(self):
-        fname = "dir\\subdir\\subdir2\\application.py"
-        fname_result = fname.replace("\\", "/")
-
-        text = 'бла-бла-бла \nAttach:"{}" бла-бла-бла\nбла-бла-бла'.format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname_result, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_image_subfolder_forward_slash(self):
-        fname = "dir/subdir/subdir2/image.png"
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_image_subfolder_forward_slash_single_quotes(self):
-        fname = "dir/subdir/subdir2/image.png"
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_image_subfolder_forward_slash_double_quotes(self):
-        fname = "dir/subdir/subdir2/image.png"
-        text = 'бла-бла-бла \nAttach:"{}" бла-бла-бла\nбла-бла-бла'.format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_image_subfolder_backslash(self):
-        fname = "dir\\subdir\\subdir2\\image.png"
-        text = "бла-бла-бла \nAttach:{} бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_image_subfolder_backslash_single_quotes(self):
-        fname = "dir\\subdir\\subdir2\\image.png"
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_image_subfolder_backslash_double_quotes(self):
-        fname = "dir\\subdir\\subdir2\\image.png"
-        text = 'бла-бла-бла \nAttach:"{}" бла-бла-бла\nбла-бла-бла'.format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_file_with_spaces_in_folder_forward_slash_single_quotes(self):
-        fname = "dir/subdir/subdir2/файл с пробелами.tmp"
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_file_with_spaces_in_folder_forward_slash_double_quotes(self):
-        fname = "dir/subdir/subdir2/файл с пробелами.tmp"
-        text = 'бла-бла-бла \nAttach:"{}" бла-бла-бла\nбла-бла-бла'.format(fname)
-        result = 'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{}">{}</a> бла-бла-бла\nбла-бла-бла'.format(
-            fname, fname
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_attach_image_with_spaces_subfolder_forward_slash_single_quotes(self):
-        fname = "dir/subdir/subdir2/картинка с пробелами.png"
-        text = "бла-бла-бла \nAttach:'{}' бла-бла-бла\nбла-бла-бла".format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/картинка с пробелами.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_attach_image_with_spaces_subfolder_forward_slash_double_quotes(self):
-        fname = "dir/subdir/subdir2/картинка с пробелами.png"
-        text = 'бла-бла-бла \nAttach:"{}" бла-бла-бла\nбла-бла-бла'.format(fname)
-        expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/картинка с пробелами.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
-
-        result = self.parser.toHtml(text)
-        self.assertIsNotNone(re.match(expected_regex, result))
-
-    def test_file_not_found(self):
-        fname = "invalid.inv"
-        text = "Attach:{}".format(fname)
-        result = (
-            '<span class="ow-wiki ow-link-attach ow-attach-error">{}</span>'.format(
-                fname, fname
-            )
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_file_not_found_single_quotes(self):
-        fname = "invalid.inv"
-        text = "Attach:'{}'".format(fname)
-        result = (
-            '<span class="ow-wiki ow-link-attach ow-attach-error">{}</span>'.format(
-                fname, fname
-            )
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_file_not_found_double_quotes(self):
-        fname = "invalid.inv"
-        text = 'Attach:"{}"'.format(fname)
-        result = (
-            '<span class="ow-wiki ow-link-attach ow-attach-error">{}</span>'.format(
-                fname, fname
-            )
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_file_not_found_in_subdir(self):
-        fname = "dir/subdir/subdir2/invalid.inv"
-        text = "Attach:{}".format(fname)
-        result = (
-            '<span class="ow-wiki ow-link-attach ow-attach-error">{}</span>'.format(
-                fname, fname
-            )
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_file_not_found_in_subdir_backslash(self):
-        fname = "dir\\subdir\\subdir2\\invalid.inv"
-        text = "Attach:{}".format(fname)
-        result = (
-            '<span class="ow-wiki ow-link-attach ow-attach-error">{}</span>'.format(
-                fname, fname
-            )
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
-
-    def test_image_not_found(self):
-        fname = "invalid.png"
-        text = "Attach:{}".format(fname)
-        result = (
-            '<span class="ow-wiki ow-link-attach ow-attach-error">{}</span>'.format(
-                fname, fname
-            )
-        )
-
-        self.assertEqual(self.parser.toHtml(text), result)
+
+def test_attach_simple(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "filename.tmp"
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_simple_single_quotes(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "filename.tmp"
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_simple_double_quotes(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "filename.tmp"
+    text = f'бла-бла-бла \nAttach:"{fname}" бла-бла-бла\nбла-бла-бла'
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_png_simple(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "accept.png"
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/accept\\.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_png_single_quotes(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "accept.png"
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/accept\\.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_png_double_quotes(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "accept.png"
+    text = f'бла-бла-бла \nAttach:"{fname}" бла-бла-бла\nбла-бла-бла'
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/accept.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_webp(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "image.webp"
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/image.webp\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_in_link_simple(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "filename.tmp"
+    text = f"бла-бла-бла \n[[Attach:{fname}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_in_link_single_quotes(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "filename.tmp"
+    text = f"бла-бла-бла \n[[Attach:'{fname}']] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_in_link_double_quotes(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "filename.tmp"
+    text = f'бла-бла-бла \n[[Attach:"{fname}"]] бла-бла-бла\nбла-бла-бла'
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_04(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "файл с пробелами.tmp"
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_05(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "файл с пробелами.tmp"
+    text = f"бла-бла-бла \n[[Attach:{fname}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_png_spaces(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "картинка с пробелами.png"
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/картинка с пробелами.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_07(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "accept.png"
+    text = f"бла-бла-бла \n[[Attach:{fname}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_08(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "accept.png"
+    text = f"бла-бла-бла \n[[Attach:{fname} | Комментарий]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">Комментарий</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_09(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "файл с пробелами.tmp"
+    text = f"бла-бла-бла \n[[Attach:{fname} | Комментарий]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">Комментарий</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_10(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "accept.png"
+    text = f"бла-бла-бла \n[[Комментарий -> Attach:{fname}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">Комментарий</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_11(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "файл с пробелами.tmp"
+    text = f"бла-бла-бла \n[[Комментарий -> Attach:{fname}]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">Комментарий</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_jpg(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "image_01.JPG"
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/image_01.JPG\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_13(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "dir.xxx"
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_folder(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "dir"
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_file_in_folder_forward_slash(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/application.py"
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_file_in_folder_forward_slash_single_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/application.py"
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_file_in_folder_forward_slash_duoble_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/application.py"
+    text = f'бла-бла-бла \nAttach:"{fname}" бла-бла-бла\nбла-бла-бла'
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_file_in_folder_backslash(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "dir\\subdir\\subdir2\\application.py"
+    fname_result = fname.replace("\\", "/")
+
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname_result}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_file_in_folder_backslash_single_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir\\subdir\\subdir2\\application.py"
+    fname_result = fname.replace("\\", "/")
+
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname_result}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_file_in_folder_backslash_duoble_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir\\subdir\\subdir2\\application.py"
+    fname_result = fname.replace("\\", "/")
+
+    text = f'бла-бла-бла \nAttach:"{fname}" бла-бла-бла\nбла-бла-бла'
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname_result}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_image_subfolder_forward_slash(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/image.png"
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_image_subfolder_forward_slash_single_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/image.png"
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_image_subfolder_forward_slash_double_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/image.png"
+    text = f'бла-бла-бла \nAttach:"{fname}" бла-бла-бла\nбла-бла-бла'
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_image_subfolder_backslash(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "dir\\subdir\\subdir2\\image.png"
+    text = f"бла-бла-бла \nAttach:{fname} бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_image_subfolder_backslash_single_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir\\subdir\\subdir2\\image.png"
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_image_subfolder_backslash_double_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir\\subdir\\subdir2\\image.png"
+    text = f'бла-бла-бла \nAttach:"{fname}" бла-бла-бла\nбла-бла-бла'
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/image.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_file_with_spaces_in_folder_forward_slash_single_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/файл с пробелами.tmp"
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_file_with_spaces_in_folder_forward_slash_double_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/файл с пробелами.tmp"
+    text = f'бла-бла-бла \nAttach:"{fname}" бла-бла-бла\nбла-бла-бла'
+    result = f'бла-бла-бла \n<a class="ow-wiki ow-link-attach ow-attach-file" href="__attach/{fname}">{fname}</a> бла-бла-бла\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_attach_image_with_spaces_subfolder_forward_slash_single_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/картинка с пробелами.png"
+    text = f"бла-бла-бла \nAttach:'{fname}' бла-бла-бла\nбла-бла-бла"
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/картинка с пробелами.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_attach_image_with_spaces_subfolder_forward_slash_double_quotes(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir/subdir/subdir2/картинка с пробелами.png"
+    text = f'бла-бла-бла \nAttach:"{fname}" бла-бла-бла\nбла-бла-бла'
+    expected_regex = 'бла-бла-бла \n<img class="ow-image" src="__attach/dir/subdir/subdir2/картинка с пробелами.png\\?rnd=\\d+"/> бла-бла-бла\nбла-бла-бла'
+
+    result = wiki_parser.toHtml(text)
+    assert re.match(expected_regex, result) is not None
+
+
+def test_file_not_found(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "invalid.inv"
+    text = f"Attach:{fname}"
+    result = f'<span class="ow-wiki ow-link-attach ow-attach-error">{fname}</span>'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_file_not_found_single_quotes(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "invalid.inv"
+    text = f"Attach:'{fname}'"
+    result = f'<span class="ow-wiki ow-link-attach ow-attach-error">{fname}</span>'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_file_not_found_double_quotes(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "invalid.inv"
+    text = f'Attach:"{fname}"'
+    result = f'<span class="ow-wiki ow-link-attach ow-attach-error">{fname}</span>'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_file_not_found_in_subdir(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "dir/subdir/subdir2/invalid.inv"
+    text = f"Attach:{fname}"
+    result = f'<span class="ow-wiki ow-link-attach ow-attach-error">{fname}</span>'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_file_not_found_in_subdir_backslash(
+    wiki_parser: Parser, page: WikiPage
+) -> None:
+    fname = "dir\\subdir\\subdir2\\invalid.inv"
+    text = f"Attach:{fname}"
+    result = f'<span class="ow-wiki ow-link-attach ow-attach-error">{fname}</span>'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_image_not_found(wiki_parser: Parser, page: WikiPage) -> None:
+    fname = "invalid.png"
+    text = f"Attach:{fname}"
+    result = f'<span class="ow-wiki ow-link-attach ow-attach-error">{fname}</span>'
+
+    assert wiki_parser.toHtml(text) == result

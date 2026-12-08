@@ -1,405 +1,271 @@
-# -*- coding: utf-8 -*-
+"""Tests for the header markup of the wiki parser."""
 
-import unittest
-from tempfile import mkdtemp
-
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.application import Application
-from outwiker.pages.wiki.wikipage import WikiPageFactory
-from outwiker.pages.wiki.parserfactory import ParserFactory
-from outwiker.tests.utils import removeDir
 import outwiker.core.cssclasses as css
+from outwiker.pages.wiki.parser.wikiparser import Parser
 
 
-class ParserHeadingTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self.encoding = "utf8"
-
-        self.filesPath = "testdata/samplefiles/"
-
-        self.pagelinks = ["Страница 1", "/Страница 1", "/Страница 2/Страница 3"]
-        self.pageComments = ["Страницо 1", "Страницо 1", "Страницо 3"]
-
-        self.__createWiki()
-
-        factory = ParserFactory()
-        self.parser = factory.make(self.testPage, self._application)
-
-    def __createWiki(self):
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-
-        self.wikiroot = createNotesTree(self.path)
-        WikiPageFactory().create(self.wikiroot, "Страница 2", [])
-        self.testPage = self.wikiroot["Страница 2"]
-
-    def tearDown(self):
-        removeDir(self.path)
-
-    def testHeader1(self):
-        text = "бла-бла-бла \n!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h1 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h1>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader2(self):
-        text = "бла-бла-бла \n!!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader3(self):
-        text = "бла-бла-бла \n!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h3 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h3>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader4(self):
-        text = "бла-бла-бла \n!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h4 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h4>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader5(self):
-        text = "бла-бла-бла \n!!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h5 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h5>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader6(self):
-        text = "бла-бла-бла \n!!!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h6 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h6>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader7(self):
-        text = "бла-бла-бла \nкхм !! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = "бла-бла-бла \nкхм !! Заголовок бла-бла-бла\nбла-бла-бла"
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader8(self):
-        text = "бла-бла-бла \nкхм !!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = "бла-бла-бла \nкхм !!! Заголовок бла-бла-бла\nбла-бла-бла"
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader9(self):
-        text = "бла-бла-бла \nкхм !!!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = "бла-бла-бла \nкхм !!!! Заголовок бла-бла-бла\nбла-бла-бла"
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader10(self):
-        text = "бла-бла-бла \nкхм !!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = "бла-бла-бла \nкхм !!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader11(self):
-        text = "бла-бла-бла \nкхм !!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = "бла-бла-бла \nкхм !!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeader12(self):
-        text = "бла-бла-бла \nкхм !!!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-        result = "бла-бла-бла \nкхм !!!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderItalic1(self):
-        text = "бла-бла-бла \n!! Заголовок ''бла-бла-бла''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h1 class="{css.CSS_WIKI}">Заголовок <i>бла-бла-бла</i></h1>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderItalic2(self):
-        text = "бла-бла-бла \n!!! Заголовок ''бла-бла-бла''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <i>бла-бла-бла</i></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderBold1(self):
-        text = "бла-бла-бла \n!! Заголовок '''бла-бла-бла'''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h1 class="{css.CSS_WIKI}">Заголовок <b>бла-бла-бла</b></h1>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderBold2(self):
-        text = "бла-бла-бла \n!!! Заголовок '''бла-бла-бла'''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b>бла-бла-бла</b></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderBoldSubscript(self):
-        text = "бла-бла-бла \n!!! Заголовок ''''_бла-бла-бла_''''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b><sub>бла-бла-бла</sub></b></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderBoldSuperscript(self):
-        text = "бла-бла-бла \n!!! Заголовок ''''^бла-бла-бла^''''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b><sup>бла-бла-бла</sup></b></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderItalicSubscript(self):
-        text = "бла-бла-бла \n!!! Заголовок '''_бла-бла-бла_'''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <i><sub>бла-бла-бла</sub></i></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderItalicSuperscript(self):
-        text = "бла-бла-бла \n!!! Заголовок '''^бла-бла-бла^'''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <i><sup>бла-бла-бла</sup></i></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderBoldItalicSubscript(self):
-        text = "бла-бла-бла \n!!! Заголовок '''''_бла-бла-бла_'''''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b><i><sub>бла-бла-бла</sub></i></b></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderBoldItalicSuperscript(self):
-        text = "бла-бла-бла \n!!! Заголовок '''''^бла-бла-бла^'''''\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b><i><sup>бла-бла-бла</sup></i></b></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderSubscript(self):
-        text = "бла-бла-бла \n!!! Заголовок '_бла-бла-бла_'\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <sub>бла-бла-бла</sub></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderSuperscript(self):
-        text = "бла-бла-бла \n!!! Заголовок '^бла-бла-бла^'\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <sup>бла-бла-бла</sup></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderUnderline(self):
-        text = "бла-бла-бла \n!!! Заголовок {+бла-бла-бла+}\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <u>бла-бла-бла</u></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderStrike(self):
-        text = "бла-бла-бла \n!!! Заголовок {-бла-бла-бла-}\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <strike>бла-бла-бла</strike></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderNoFormat(self):
-        text = "бла-бла-бла \n!!! Заголовок [={+бла-бла-бла+}=]\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок {{+бла-бла-бла+}}</h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderLink1(self):
-        text = "бла-бла-бла \n!!! Заголовок [[бла-бла-бла -> http://jenyay.net]]\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <a class="{css.CSS_WIKI}" href="http://jenyay.net">бла-бла-бла</a></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderLink2(self):
-        text = "бла-бла-бла \n!!! Заголовок [[http://jenyay.net | бла-бла-бла]]\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <a class="{css.CSS_WIKI}" href="http://jenyay.net">бла-бла-бла</a></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderLink3(self):
-        text = "бла-бла-бла \n!!! [[Заголовок бла-бла-бла -> http://jenyay.net]]\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}"><a class="{css.CSS_WIKI}" href="http://jenyay.net">Заголовок бла-бла-бла</a></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderLink4(self):
-        text = "бла-бла-бла \n!!! [[http://jenyay.net | Заголовок бла-бла-бла]]\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}"><a class="{css.CSS_WIKI}" href="http://jenyay.net">Заголовок бла-бла-бла</a></h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderAnchor(self):
-        text = "бла-бла-бла \n!!! [[#anchor]] Заголовок бла-бла-бла\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}"><a id="anchor"></a> Заголовок бла-бла-бла</h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testHeaderLinebreak(self):
-        text = "бла-бла-бла \n!!! Заголовок[[<<]] бла-бла-бла\nбла-бла-бла"
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок<br/> бла-бла-бла</h2>\nбла-бла-бла'
-
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
-
-    def testLineJoin1(self):
-        text = """бла-бла-бла \n!!! Заголовок \\
+def test_header_1(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h1 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h1>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_2(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_3(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h3 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h3>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_4(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h4 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h4>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_5(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h5 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h5>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_6(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h6 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h6>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_7(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \nкхм !! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = "бла-бла-бла \nкхм !! Заголовок бла-бла-бла\nбла-бла-бла"
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_8(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \nкхм !!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = "бла-бла-бла \nкхм !!! Заголовок бла-бла-бла\nбла-бла-бла"
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_9(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \nкхм !!!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = "бла-бла-бла \nкхм !!!! Заголовок бла-бла-бла\nбла-бла-бла"
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_10(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \nкхм !!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = "бла-бла-бла \nкхм !!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_11(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \nкхм !!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = "бла-бла-бла \nкхм !!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_12(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \nкхм !!!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+    result = "бла-бла-бла \nкхм !!!!!!! Заголовок бла-бла-бла\nбла-бла-бла"
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_italic_1(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!! Заголовок ''бла-бла-бла''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h1 class="{css.CSS_WIKI}">Заголовок <i>бла-бла-бла</i></h1>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_italic_2(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок ''бла-бла-бла''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <i>бла-бла-бла</i></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_bold_1(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!! Заголовок '''бла-бла-бла'''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h1 class="{css.CSS_WIKI}">Заголовок <b>бла-бла-бла</b></h1>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_bold_2(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок '''бла-бла-бла'''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b>бла-бла-бла</b></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_bold_subscript(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок ''''_бла-бла-бла_''''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b><sub>бла-бла-бла</sub></b></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_bold_superscript(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок ''''^бла-бла-бла^''''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b><sup>бла-бла-бла</sup></b></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_italic_subscript(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок '''_бла-бла-бла_'''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <i><sub>бла-бла-бла</sub></i></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_italic_superscript(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок '''^бла-бла-бла^'''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <i><sup>бла-бла-бла</sup></i></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_bold_italic_subscript(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок '''''_бла-бла-бла_'''''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b><i><sub>бла-бла-бла</sub></i></b></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_bold_italic_superscript(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок '''''^бла-бла-бла^'''''\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <b><i><sup>бла-бла-бла</sup></i></b></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_subscript(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок '_бла-бла-бла_'\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <sub>бла-бла-бла</sub></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_superscript(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок '^бла-бла-бла^'\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <sup>бла-бла-бла</sup></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_underline(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок {+бла-бла-бла+}\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <u>бла-бла-бла</u></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_strike(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок {-бла-бла-бла-}\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <strike>бла-бла-бла</strike></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_no_format(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок [={+бла-бла-бла+}=]\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок {{+бла-бла-бла+}}</h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_link_1(wiki_parser: Parser) -> None:
+    text = (
+        "бла-бла-бла \n!!! Заголовок [[бла-бла-бла -> http://jenyay.net]]\nбла-бла-бла"
+    )
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <a class="{css.CSS_WIKI}" href="http://jenyay.net">бла-бла-бла</a></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_link_2(wiki_parser: Parser) -> None:
+    text = (
+        "бла-бла-бла \n!!! Заголовок [[http://jenyay.net | бла-бла-бла]]\nбла-бла-бла"
+    )
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок <a class="{css.CSS_WIKI}" href="http://jenyay.net">бла-бла-бла</a></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_link_3(wiki_parser: Parser) -> None:
+    text = (
+        "бла-бла-бла \n!!! [[Заголовок бла-бла-бла -> http://jenyay.net]]\nбла-бла-бла"
+    )
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}"><a class="{css.CSS_WIKI}" href="http://jenyay.net">Заголовок бла-бла-бла</a></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_link_4(wiki_parser: Parser) -> None:
+    text = (
+        "бла-бла-бла \n!!! [[http://jenyay.net | Заголовок бла-бла-бла]]\nбла-бла-бла"
+    )
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}"><a class="{css.CSS_WIKI}" href="http://jenyay.net">Заголовок бла-бла-бла</a></h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_anchor(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! [[#anchor]] Заголовок бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}"><a id="anchor"></a> Заголовок бла-бла-бла</h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_header_linebreak(wiki_parser: Parser) -> None:
+    text = "бла-бла-бла \n!!! Заголовок[[<<]] бла-бла-бла\nбла-бла-бла"
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок<br/> бла-бла-бла</h2>\nбла-бла-бла'
+
+    assert wiki_parser.toHtml(text) == result
+
+
+def test_line_join_1(wiki_parser: Parser) -> None:
+    text = """бла-бла-бла \n!!! Заголовок \\
 бла-бла-бла бла-бла-бла"""
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок бла-бла-бла бла-бла-бла</h2>'
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок бла-бла-бла бла-бла-бла</h2>'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+    assert wiki_parser.toHtml(text) == result
 
-    def testLineJoin2(self):
-        text = """бла-бла-бла \n!!! Заголовок \\
+
+def test_line_join_2(wiki_parser: Parser) -> None:
+    text = """бла-бла-бла \n!!! Заголовок \\
 бла-бла-бла
 бла-бла-бла"""
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h2>\nбла-бла-бла'
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h2>\nбла-бла-бла'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+    assert wiki_parser.toHtml(text) == result
 
-    def testLineJoin3(self):
-        text = """бла-бла-бла \n!!! Заголовок \\
+
+def test_line_join_3(wiki_parser: Parser) -> None:
+    text = """бла-бла-бла \n!!! Заголовок \\
 \\
 \\
 бла-бла-бла
 бла-бла-бла"""
-        result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h2>\nбла-бла-бла'
+    result = f'бла-бла-бла \n<h2 class="{css.CSS_WIKI}">Заголовок бла-бла-бла</h2>\nбла-бла-бла'
 
-        self.assertEqual(
-            self.parser.toHtml(text),
-            result,
-            self.parser.toHtml(text).encode(self.encoding),
-        )
+    assert wiki_parser.toHtml(text) == result
