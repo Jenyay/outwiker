@@ -6,11 +6,8 @@ from pathlib import Path
 import pytest
 
 from outwiker.api.core.tree import WikiPage
-from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.core.style import Style
-from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
 
 
 @pytest.fixture(scope="module")
@@ -19,20 +16,10 @@ def plugins(plugins_loader: Callable[..., PluginsLoader]) -> PluginsLoader:
     return plugins_loader("plugins/datagraph", "plugins/htmlheads")
 
 
-@pytest.fixture
-def make_html(
-    plugins: PluginsLoader,
-    application: Application,
-    single_wiki_page: WikiPage,
-) -> Callable[[str], str]:
-    """Function generating the page HTML for the given wiki notation."""
-
-    def _make_html(text: str) -> str:
-        single_wiki_page.content = text
-        generator = HtmlGenerator(single_wiki_page, application)
-        return generator.makeHtml(Style().getPageStyle(single_wiki_page))
-
-    return _make_html
+@pytest.fixture(autouse=True)
+def load_plugins(plugins: PluginsLoader) -> PluginsLoader:
+    """DataGraph and HtmlHeads plugins loaded before the tests."""
+    return plugins
 
 
 @pytest.fixture

@@ -4,9 +4,12 @@ from collections.abc import Callable
 
 import pytest
 
+from outwiker.api.core.tree import WikiPage
 from outwiker.app.owapplication import OutWikerApplication
 from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
+from outwiker.core.style import Style
+from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
 
 
 def _plugin_dir(request: pytest.FixtureRequest) -> str:
@@ -46,3 +49,18 @@ def plugin_loader_gui(
     wx.Menu in its GUI creator, for example).
     """
     return plugins_loader(_plugin_dir(request))
+
+
+@pytest.fixture
+def make_html(
+    application: Application,
+    single_wiki_page: WikiPage,
+) -> Callable[[str], str]:
+    """Function generating the page HTML for the given wiki notation."""
+
+    def _make_html(text: str) -> str:
+        single_wiki_page.content = text
+        generator = HtmlGenerator(single_wiki_page, application)
+        return generator.makeHtml(Style().getPageStyle(single_wiki_page))
+
+    return _make_html

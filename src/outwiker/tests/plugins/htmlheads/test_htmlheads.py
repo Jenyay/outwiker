@@ -4,27 +4,13 @@ from collections.abc import Callable
 
 import pytest
 
-from outwiker.api.core.tree import WikiPage
-from outwiker.core.application import Application
 from outwiker.core.pluginsloader import PluginsLoader
-from outwiker.core.style import Style
-from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
 
 
-@pytest.fixture
-def make_html(
-    application: Application,
-    plugin_loader: PluginsLoader,
-    single_wiki_page: WikiPage,
-) -> Callable[[str], str]:
-    """Function generating the page HTML for the given wiki notation."""
-
-    def _make_html(text: str) -> str:
-        single_wiki_page.content = text
-        generator = HtmlGenerator(single_wiki_page, application)
-        return generator.makeHtml(Style().getPageStyle(single_wiki_page))
-
-    return _make_html
+@pytest.fixture(autouse=True)
+def load_plugin(plugin_loader: PluginsLoader) -> PluginsLoader:
+    """Plugin under test loaded into the application before the tests."""
+    return plugin_loader
 
 
 def test_plugin_load(plugin_loader: PluginsLoader) -> None:
