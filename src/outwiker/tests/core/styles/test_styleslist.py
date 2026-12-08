@@ -1,37 +1,42 @@
-# -*- coding: utf-8 -*-
+"""Tests for the list of the styles."""
 
-import unittest
 import os.path
 
 from outwiker.core.styleslist import StylesList
 
 
-class StylesListTest(unittest.TestCase):
-    def setUp(self):
-        self._dirlist = [
-            "testdata/styles/example_jblog/",
-            "testdata/styles/example_jnet/",
-        ]
+def test_empty() -> None:
+    styleslist = StylesList([])
+    assert len(styleslist) == 0
 
-    def testEmpty(self):
-        styleslist = StylesList([])
-        self.assertEqual(len(styleslist), 0)
 
-    def testInvalidPath(self):
-        styleslist = StylesList(["testdata/styles/invalid_not_exists"])
-        self.assertEqual(len(styleslist), 0)
+def test_invalid_path() -> None:
+    styleslist = StylesList(["testdata/styles/invalid_not_exists"])
+    assert len(styleslist) == 0
 
-    def testLoad(self):
-        styleslist = StylesList(self._dirlist)
-        self.assertEqual(len(styleslist), 2)
 
-        style1 = os.path.join(self._dirlist[0], "example_jblog")
-        style2 = os.path.join(self._dirlist[1], "example_jnet")
+def test_load() -> None:
+    dirlist = [
+        "testdata/styles/example_jblog/",
+        "testdata/styles/example_jnet/",
+    ]
 
-        self.assertEqual(os.path.abspath(style1), os.path.abspath(styleslist[0]))
-        self.assertEqual(os.path.abspath(style2), os.path.abspath(styleslist[1]))
+    styleslist = StylesList(dirlist)
+    assert len(styleslist) == 2
 
-    def testIter(self):
-        styleslist = StylesList(self._dirlist)
-        styles = [style for style in styleslist]
-        self.assertEqual(len(styles), 2)
+    style1 = os.path.join(dirlist[0], "example_jblog")
+    style2 = os.path.join(dirlist[1], "example_jnet")
+
+    assert os.path.abspath(style1) == os.path.abspath(styleslist[0])
+    assert os.path.abspath(style2) == os.path.abspath(styleslist[1])
+
+
+def test_iter() -> None:
+    dirlist = [
+        "testdata/styles/example_jblog/",
+        "testdata/styles/example_jnet/",
+    ]
+
+    styleslist = StylesList(dirlist)
+    styles = [style for style in styleslist]
+    assert len(styles) == 2

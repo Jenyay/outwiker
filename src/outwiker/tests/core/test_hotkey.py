@@ -1,107 +1,118 @@
-# -*- coding: utf-8 -*-
-
-import unittest
+"""Tests for the HotKey class."""
 
 from outwiker.gui.hotkey import HotKey
 
 
-class HotKeyTest(unittest.TestCase):
-    def testHotKey1(self):
-        hotkey = HotKey("F1")
+def test_hot_key_1() -> None:
+    hotkey = HotKey("F1")
 
-        self.assertEqual(hotkey.key, "F1")
-        self.assertFalse(hotkey.ctrl)
-        self.assertFalse(hotkey.alt)
-        self.assertFalse(hotkey.shift)
+    assert hotkey.key == "F1"
+    assert not hotkey.ctrl
+    assert not hotkey.alt
+    assert not hotkey.shift
 
-    def testHotKey2(self):
-        hotkey = HotKey("F1", ctrl=True)
 
-        self.assertEqual(hotkey.key, "F1")
-        self.assertTrue(hotkey.ctrl)
-        self.assertFalse(hotkey.alt)
-        self.assertFalse(hotkey.shift)
+def test_hot_key_2() -> None:
+    hotkey = HotKey("F1", ctrl=True)
 
-    def testHotKey3(self):
-        hotkey = HotKey("F1", alt=True)
+    assert hotkey.key == "F1"
+    assert hotkey.ctrl
+    assert not hotkey.alt
+    assert not hotkey.shift
 
-        self.assertEqual(hotkey.key, "F1")
-        self.assertFalse(hotkey.ctrl)
-        self.assertTrue(hotkey.alt)
-        self.assertFalse(hotkey.shift)
 
-    def testHotKey4(self):
-        hotkey = HotKey("F1", shift=True)
+def test_hot_key_3() -> None:
+    hotkey = HotKey("F1", alt=True)
 
-        self.assertEqual(hotkey.key, "F1")
-        self.assertFalse(hotkey.ctrl)
-        self.assertFalse(hotkey.alt)
-        self.assertTrue(hotkey.shift)
+    assert hotkey.key == "F1"
+    assert not hotkey.ctrl
+    assert hotkey.alt
+    assert not hotkey.shift
 
-    def testHotKey5(self):
-        hotkey = HotKey("F1", ctrl=True, alt=True, shift=True)
 
-        self.assertEqual(hotkey.key, "F1")
-        self.assertTrue(hotkey.ctrl)
-        self.assertTrue(hotkey.alt)
-        self.assertTrue(hotkey.shift)
+def test_hot_key_4() -> None:
+    hotkey = HotKey("F1", shift=True)
 
-    def testEqual1(self):
-        hotkey1 = HotKey("F1", ctrl=True, alt=True)
-        hotkey2 = HotKey("F1", ctrl=True, alt=True)
+    assert hotkey.key == "F1"
+    assert not hotkey.ctrl
+    assert not hotkey.alt
+    assert hotkey.shift
 
-        self.assertTrue(hotkey1 == hotkey2)
 
-    def testNotEqual1(self):
-        hotkey1 = HotKey("F1", ctrl=True, alt=True, shift=True)
-        hotkey2 = HotKey("F1", ctrl=True, alt=True)
+def test_hot_key_5() -> None:
+    hotkey = HotKey("F1", ctrl=True, alt=True, shift=True)
 
-        self.assertTrue(hotkey1 != hotkey2)
+    assert hotkey.key == "F1"
+    assert hotkey.ctrl
+    assert hotkey.alt
+    assert hotkey.shift
 
-    def testNotEqual2(self):
-        hotkey1 = HotKey("F1", ctrl=True, alt=True, shift=True)
-        hotkey2 = HotKey("F1", ctrl=True, shift=True)
 
-        self.assertTrue(hotkey1 != hotkey2)
+def test_equal_1() -> None:
+    hotkey1 = HotKey("F1", ctrl=True, alt=True)
+    hotkey2 = HotKey("F1", ctrl=True, alt=True)
 
-    def testNotEqual3(self):
-        hotkey1 = HotKey("F1", ctrl=True, alt=True, shift=True)
-        hotkey2 = HotKey("F1", alt=True, shift=True)
+    assert hotkey1 == hotkey2
 
-        self.assertTrue(hotkey1 != hotkey2)
 
-    def testNotEqual4(self):
-        hotkey1 = HotKey("F1", ctrl=True, alt=True)
-        hotkey2 = None
+def test_not_equal_1() -> None:
+    hotkey1 = HotKey("F1", ctrl=True, alt=True, shift=True)
+    hotkey2 = HotKey("F1", ctrl=True, alt=True)
 
-        self.assertTrue(hotkey1 != hotkey2)
+    assert hotkey1 != hotkey2
 
-    def testNotEqual5(self):
-        hotkey1 = None
-        hotkey2 = HotKey("F1", ctrl=True, alt=True)
 
-        self.assertTrue(hotkey1 != hotkey2)
+def test_not_equal_2() -> None:
+    hotkey1 = HotKey("F1", ctrl=True, alt=True, shift=True)
+    hotkey2 = HotKey("F1", ctrl=True, shift=True)
 
-    def testHash_01(self):
-        hotkey1 = HotKey("F1")
-        hotkey2 = HotKey("F1")
+    assert hotkey1 != hotkey2
 
-        self.assertEqual(hash(hotkey1), hash(hotkey2))
 
-    def testHash_02(self):
-        hotkey1 = HotKey("F1")
-        hotkey2 = HotKey("F1", ctrl=True)
+def test_not_equal_3() -> None:
+    hotkey1 = HotKey("F1", ctrl=True, alt=True, shift=True)
+    hotkey2 = HotKey("F1", alt=True, shift=True)
 
-        self.assertNotEqual(hash(hotkey1), hash(hotkey2))
+    assert hotkey1 != hotkey2
 
-    def testHash_03(self):
-        hotkey1 = HotKey("F1", ctrl=True, shift=True)
-        hotkey2 = HotKey("F1", ctrl=True, shift=True)
 
-        self.assertEqual(hash(hotkey1), hash(hotkey2))
+def test_not_equal_4() -> None:
+    hotkey1 = HotKey("F1", ctrl=True, alt=True)
+    hotkey2 = None
 
-    def testHash_04(self):
-        hotkey1 = HotKey("F1")
-        hotkey2 = HotKey("F2")
+    assert hotkey1 != hotkey2
 
-        self.assertNotEqual(hash(hotkey1), hash(hotkey2))
+
+def test_not_equal_5() -> None:
+    hotkey1 = None
+    hotkey2 = HotKey("F1", ctrl=True, alt=True)
+
+    assert hotkey1 != hotkey2
+
+
+def test_hash_01() -> None:
+    hotkey1 = HotKey("F1")
+    hotkey2 = HotKey("F1")
+
+    assert hash(hotkey1) == hash(hotkey2)
+
+
+def test_hash_02() -> None:
+    hotkey1 = HotKey("F1")
+    hotkey2 = HotKey("F1", ctrl=True)
+
+    assert hash(hotkey1) != hash(hotkey2)
+
+
+def test_hash_03() -> None:
+    hotkey1 = HotKey("F1", ctrl=True, shift=True)
+    hotkey2 = HotKey("F1", ctrl=True, shift=True)
+
+    assert hash(hotkey1) == hash(hotkey2)
+
+
+def test_hash_04() -> None:
+    hotkey1 = HotKey("F1")
+    hotkey2 = HotKey("F2")
+
+    assert hash(hotkey1) != hash(hotkey2)

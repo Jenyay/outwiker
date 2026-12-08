@@ -1,312 +1,327 @@
-# -*- coding: utf-8 -*-
+"""Tests for the History class."""
 
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Iterator
+from pathlib import Path
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.history import History, HistoryEmptyException
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, createNotesTree
 from outwiker.core.application import Application
+from outwiker.core.history import History, HistoryEmptyException
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class HistoryTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        # Количество срабатываний событий при обновлении страницы
-        self.treeUpdateCount = 0
-        self.treeUpdateSender = None
+@pytest.fixture
+def wiki(tmp_path: Path) -> Iterator[WikiDocument]:
+    """
+    A fresh application and a wiki with a tree of nested text pages.
 
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    The application is created per test to keep the tests isolated.
+    """
+    application = Application()
+    application.wikiroot = None
 
-        self.wiki = createNotesTree(self.path)
+    # Here the wiki will be created
+    wikiroot = createNotesTree(tmp_path)
 
-        factory = TextPageFactory()
-        factory.create(self.wiki, "Страница 1", [])
-        factory.create(self.wiki, "Страница 2", [])
-        factory.create(self.wiki["Страница 2"], "Страница 3", [])
-        factory.create(self.wiki["Страница 2/Страница 3"], "Страница 4", [])
-        factory.create(self.wiki["Страница 1"], "Страница 5", [])
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    factory.create(wikiroot["Страница 1"], "Страница 5", [])
 
-        self._application.wikiroot = None
+    yield wikiroot
 
-    def tearDown(self):
-        removeDir(self.path)
-        self._application.wikiroot = None
+    application.wikiroot = None
 
-    def testEmpty(self):
-        history = History()
 
-        self.assertEqual(history.backLength, 0)
-        self.assertEqual(history.forwardLength, 0)
+def test_empty() -> None:
+    history = History()
 
-        self.assertRaises(HistoryEmptyException, history.back)
-        self.assertRaises(HistoryEmptyException, history.forward)
+    assert history.backLength == 0
+    assert history.forwardLength == 0
 
-        self.assertEqual(history.currentPage, None)
-
-    def testGoto_01(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-
-        self.assertEqual(history.backLength, 0)
-        self.assertEqual(history.forwardLength, 0)
-        self.assertEqual(history.currentPage, self.wiki["Страница 1"])
-
-        history.goto(self.wiki["Страница 2"])
-
-        self.assertEqual(history.backLength, 1)
-        self.assertEqual(history.forwardLength, 0)
-        self.assertEqual(history.currentPage, self.wiki["Страница 2"])
-
-        history.goto(self.wiki["Страница 2"])
-
-        self.assertEqual(history.backLength, 1)
-        self.assertEqual(history.forwardLength, 0)
-        self.assertEqual(history.currentPage, self.wiki["Страница 2"])
-
-    def testGoto_02(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-
-        self.assertEqual(history.backLength, 0)
-        self.assertEqual(history.forwardLength, 0)
-
-        # Если пытаемся добавить ту же самую страницу,
-        # что уже была до этого, ничего не делаем
-        history.goto(self.wiki["Страница 1"])
-        self.assertEqual(history.backLength, 0)
-        self.assertEqual(history.forwardLength, 0)
-
-    def testBackForward_01(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-
-        oldpage = history.back()
-
-        self.assertEqual(history.backLength, 0)
-        self.assertEqual(history.forwardLength, 1)
-        self.assertEqual(oldpage, self.wiki["Страница 1"])
-        self.assertEqual(history.currentPage, self.wiki["Страница 1"])
-
-        oldpage = history.forward()
-
-        self.assertEqual(history.backLength, 1)
-        self.assertEqual(history.forwardLength, 0)
-        self.assertEqual(oldpage, self.wiki["Страница 2"])
-        self.assertEqual(history.currentPage, self.wiki["Страница 2"])
-
-    def testBackForward_02(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
-
-        self.assertEqual(history.backLength, 3)
-        self.assertEqual(history.forwardLength, 0)
-
-        page = history.back()
-
-        self.assertEqual(history.backLength, 2)
-        self.assertEqual(history.forwardLength, 1)
-        self.assertEqual(page, self.wiki["Страница 2/Страница 3"])
-        self.assertEqual(history.currentPage, self.wiki["Страница 2/Страница 3"])
-
-        page = history.back()
-
-        self.assertEqual(history.backLength, 1)
-        self.assertEqual(history.forwardLength, 2)
-        self.assertEqual(page, self.wiki["Страница 2"])
-        self.assertEqual(history.currentPage, self.wiki["Страница 2"])
-
-        page = history.back()
-
-        self.assertEqual(history.backLength, 0)
-        self.assertEqual(history.forwardLength, 3)
-        self.assertEqual(page, self.wiki["Страница 1"])
-        self.assertEqual(history.currentPage, self.wiki["Страница 1"])
-
-        page = history.forward()
-
-        self.assertEqual(history.backLength, 1)
-        self.assertEqual(history.forwardLength, 2)
-        self.assertEqual(page, self.wiki["Страница 2"])
-        self.assertEqual(history.currentPage, self.wiki["Страница 2"])
-
-        page = history.forward()
-
-        self.assertEqual(history.backLength, 2)
-        self.assertEqual(history.forwardLength, 1)
-        self.assertEqual(page, self.wiki["Страница 2/Страница 3"])
-        self.assertEqual(history.currentPage, self.wiki["Страница 2/Страница 3"])
-
-        page = history.forward()
-
-        self.assertEqual(history.backLength, 3)
-        self.assertEqual(history.forwardLength, 0)
-        self.assertEqual(page, self.wiki["Страница 2/Страница 3/Страница 4"])
-        self.assertEqual(
-            history.currentPage, self.wiki["Страница 2/Страница 3/Страница 4"]
-        )
-
-    def testBackForward_03(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
-
+    with pytest.raises(HistoryEmptyException):
         history.back()
-        page = history.back()
+    with pytest.raises(HistoryEmptyException):
+        history.forward()
 
-        self.assertEqual(history.backLength, 1)
-        self.assertEqual(history.forwardLength, 2)
-        self.assertEqual(page, self.wiki["Страница 2"])
+    assert history.currentPage is None
 
-        history.goto(self.wiki["Страница 1/Страница 5"])
 
-        self.assertEqual(history.backLength, 2)
-        self.assertEqual(history.forwardLength, 0)
+def test_goto_01(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
 
-        page = history.back()
-        self.assertEqual(page, self.wiki["Страница 2"])
+    assert history.backLength == 0
+    assert history.forwardLength == 0
+    assert history.currentPage == wiki["Страница 1"]
 
-    def testBackForward_04(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(None)
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2"])
 
-        page = history.back()
-        self.assertEqual(page, self.wiki["Страница 2/Страница 3/Страница 4"])
+    assert history.backLength == 1
+    assert history.forwardLength == 0
+    assert history.currentPage == wiki["Страница 2"]
 
-        page = history.back()
-        self.assertEqual(page, None)
+    history.goto(wiki["Страница 2"])
 
-        page = history.back()
-        self.assertEqual(page, self.wiki["Страница 2"])
+    assert history.backLength == 1
+    assert history.forwardLength == 0
+    assert history.currentPage == wiki["Страница 2"]
 
-        page = history.back()
-        self.assertEqual(page, self.wiki["Страница 1"])
 
-    def testRename_01(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
+def test_goto_02(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
 
-        self.wiki["Страница 2/Страница 3"].title = "Новый заголовок"
+    assert history.backLength == 0
+    assert history.forwardLength == 0
 
-        page = history.back()
-        self.assertEqual(page, self.wiki["Страница 2/Новый заголовок"])
+    # If we try to add the same page that was already there, do nothing
+    history.goto(wiki["Страница 1"])
+    assert history.backLength == 0
+    assert history.forwardLength == 0
 
-    def testRename_02(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
 
-        self.wiki["Страница 2/Страница 3/Страница 4"].title = "Новый заголовок"
+def test_back_forward_01(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
 
-        history.goto(None)
-        page = history.back()
+    oldpage = history.back()
 
-        self.assertEqual(page, self.wiki["Страница 2/Страница 3/Новый заголовок"])
+    assert history.backLength == 0
+    assert history.forwardLength == 1
+    assert oldpage == wiki["Страница 1"]
+    assert history.currentPage == wiki["Страница 1"]
 
-    def testRemove_01(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
+    oldpage = history.forward()
 
-        self.wiki["Страница 2/Страница 3"].remove()
-        page = history.back()
+    assert history.backLength == 1
+    assert history.forwardLength == 0
+    assert oldpage == wiki["Страница 2"]
+    assert history.currentPage == wiki["Страница 2"]
 
-        self.assertEqual(page, None)
 
-    def testRemove_02(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
+def test_back_forward_02(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
 
-        history.back()
-        self.wiki["Страница 2/Страница 3/Страница 4"].remove()
+    assert history.backLength == 3
+    assert history.forwardLength == 0
 
-        page = history.forward()
+    page = history.back()
 
-        self.assertEqual(page, None)
+    assert history.backLength == 2
+    assert history.forwardLength == 1
+    assert page == wiki["Страница 2/Страница 3"]
+    assert history.currentPage == wiki["Страница 2/Страница 3"]
 
-    def testRemove_03(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
+    page = history.back()
 
-        self.wiki["Страница 2/Страница 3/Страница 4"].remove()
+    assert history.backLength == 1
+    assert history.forwardLength == 2
+    assert page == wiki["Страница 2"]
+    assert history.currentPage == wiki["Страница 2"]
 
-        history.back()
-        page = history.forward()
+    page = history.back()
 
-        self.assertEqual(page, None)
+    assert history.backLength == 0
+    assert history.forwardLength == 3
+    assert page == wiki["Страница 1"]
+    assert history.currentPage == wiki["Страница 1"]
 
-    def testMove_01(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
+    page = history.forward()
 
-        self.wiki["Страница 2/Страница 3"].moveTo(self.wiki["Страница 1"])
+    assert history.backLength == 1
+    assert history.forwardLength == 2
+    assert page == wiki["Страница 2"]
+    assert history.currentPage == wiki["Страница 2"]
 
-        page = history.back()
-        self.assertEqual(page, self.wiki["Страница 1/Страница 3"])
+    page = history.forward()
 
-    def testMove_02(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
+    assert history.backLength == 2
+    assert history.forwardLength == 1
+    assert page == wiki["Страница 2/Страница 3"]
+    assert history.currentPage == wiki["Страница 2/Страница 3"]
 
-        self.wiki["Страница 2"].moveTo(self.wiki["Страница 1"])
+    page = history.forward()
 
-        page = history.back()
-        self.assertEqual(page, self.wiki["Страница 1/Страница 2/Страница 3"])
+    assert history.backLength == 3
+    assert history.forwardLength == 0
+    assert page == wiki["Страница 2/Страница 3/Страница 4"]
+    assert history.currentPage == wiki["Страница 2/Страница 3/Страница 4"]
 
-    def testMove_03(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
 
-        history.back()
+def test_back_forward_03(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
 
-        self.wiki["Страница 2/Страница 3/Страница 4"].moveTo(self.wiki["Страница 1"])
+    history.back()
+    page = history.back()
 
-        page = history.forward()
-        self.assertEqual(page, self.wiki["Страница 1/Страница 4"])
+    assert history.backLength == 1
+    assert history.forwardLength == 2
+    assert page == wiki["Страница 2"]
 
-    def testMove_04(self):
-        history = History()
-        history.goto(self.wiki["Страница 1"])
-        history.goto(self.wiki["Страница 2"])
-        history.goto(self.wiki["Страница 2/Страница 3"])
-        history.goto(self.wiki["Страница 2/Страница 3/Страница 4"])
+    history.goto(wiki["Страница 1/Страница 5"])
 
-        self.wiki["Страница 2/Страница 3/Страница 4"].moveTo(self.wiki["Страница 1"])
+    assert history.backLength == 2
+    assert history.forwardLength == 0
 
-        history.back()
-        page = history.forward()
-        self.assertEqual(page, self.wiki["Страница 1/Страница 4"])
+    page = history.back()
+    assert page == wiki["Страница 2"]
+
+
+def test_back_forward_04(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(None)
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+    history.goto(wiki["Страница 2/Страница 3"])
+
+    page = history.back()
+    assert page == wiki["Страница 2/Страница 3/Страница 4"]
+
+    page = history.back()
+    assert page is None
+
+    page = history.back()
+    assert page == wiki["Страница 2"]
+
+    page = history.back()
+    assert page == wiki["Страница 1"]
+
+
+def test_rename_01(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+
+    wiki["Страница 2/Страница 3"].title = "Новый заголовок"
+
+    page = history.back()
+    assert page == wiki["Страница 2/Новый заголовок"]
+
+
+def test_rename_02(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+
+    wiki["Страница 2/Страница 3/Страница 4"].title = "Новый заголовок"
+
+    history.goto(None)
+    page = history.back()
+
+    assert page == wiki["Страница 2/Страница 3/Новый заголовок"]
+
+
+def test_remove_01(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+
+    wiki["Страница 2/Страница 3"].remove()
+    page = history.back()
+
+    assert page is None
+
+
+def test_remove_02(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+
+    history.back()
+    wiki["Страница 2/Страница 3/Страница 4"].remove()
+
+    page = history.forward()
+
+    assert page is None
+
+
+def test_remove_03(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+
+    wiki["Страница 2/Страница 3/Страница 4"].remove()
+
+    history.back()
+    page = history.forward()
+
+    assert page is None
+
+
+def test_move_01(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+
+    wiki["Страница 2/Страница 3"].moveTo(wiki["Страница 1"])
+
+    page = history.back()
+    assert page == wiki["Страница 1/Страница 3"]
+
+
+def test_move_02(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+
+    wiki["Страница 2"].moveTo(wiki["Страница 1"])
+
+    page = history.back()
+    assert page == wiki["Страница 1/Страница 2/Страница 3"]
+
+
+def test_move_03(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+
+    history.back()
+
+    wiki["Страница 2/Страница 3/Страница 4"].moveTo(wiki["Страница 1"])
+
+    page = history.forward()
+    assert page == wiki["Страница 1/Страница 4"]
+
+
+def test_move_04(wiki: WikiDocument) -> None:
+    history = History()
+    history.goto(wiki["Страница 1"])
+    history.goto(wiki["Страница 2"])
+    history.goto(wiki["Страница 2/Страница 3"])
+    history.goto(wiki["Страница 2/Страница 3/Страница 4"])
+
+    wiki["Страница 2/Страница 3/Страница 4"].moveTo(wiki["Страница 1"])
+
+    history.back()
+    page = history.forward()
+    assert page == wiki["Страница 1/Страница 4"]

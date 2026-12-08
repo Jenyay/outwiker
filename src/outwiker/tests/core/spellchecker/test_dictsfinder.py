@@ -1,206 +1,220 @@
-# -*- coding: utf-8 -*-
+"""Tests for searching the spell checker dictionaries in the folders."""
 
-import os.path
-import unittest
-from tempfile import mkdtemp
+from pathlib import Path
 
 from outwiker.core.spellchecker.dictsfinder import DictsFinder
-from outwiker.tests.utils import removeDir
 
 
-class DictsFinderTest(unittest.TestCase):
-    def setUp(self):
-        self.tempDirList = []
+def _create_dict(path: str, lang: str) -> None:
+    """Create empty dictionary files for the language in the folder."""
+    for extension in DictsFinder.dictExtensions:
+        (Path(path) / (lang + extension)).touch()
 
-    def tearDown(self):
-        for tempdir in self.tempDirList:
-            removeDir(tempdir)
 
-        self.tempDirList = []
+def _make_temp_dir(tmp_path: Path, name: str) -> str:
+    """Create a folder inside the test temporary directory."""
+    folder = tmp_path / name
+    folder.mkdir()
+    return str(folder)
 
-    def testGetLangEmpty(self):
-        finder = DictsFinder(self.tempDirList)
-        self.assertEqual(finder.getLangList(), [])
 
-    def testGetLangSingleEmpty(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell"))
-        finder = DictsFinder(self.tempDirList)
+def test_get_lang_empty() -> None:
+    finder = DictsFinder([])
+    assert finder.getLangList() == []
 
-        self.assertEqual(finder.getLangList(), [])
 
-    def testGetLangSingle_01(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell"))
-        self._createDict(self.tempDirList[0], "ru_RU")
+def test_get_lang_single_empty(tmp_path: Path) -> None:
+    temp_dir_list = [_make_temp_dir(tmp_path, "Абырвалг spell")]
+    finder = DictsFinder(temp_dir_list)
 
-        finder = DictsFinder(self.tempDirList)
+    assert finder.getLangList() == []
 
-        self.assertEqual(finder.getLangList(), ["ru_RU"])
 
-    def testGetLangSingle_02(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 2"))
-        self._createDict(self.tempDirList[0], "ru_RU")
+def test_get_lang_single_01(tmp_path: Path) -> None:
+    temp_dir_list = [_make_temp_dir(tmp_path, "Абырвалг spell")]
+    _create_dict(temp_dir_list[0], "ru_RU")
 
-        finder = DictsFinder(self.tempDirList)
+    finder = DictsFinder(temp_dir_list)
 
-        self.assertEqual(finder.getLangList(), ["ru_RU"])
+    assert finder.getLangList() == ["ru_RU"]
 
-    def testGetLangSingle_03(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 2"))
-        self._createDict(self.tempDirList[0], "ru_RU")
-        self._createDict(self.tempDirList[1], "ru_RU")
 
-        finder = DictsFinder(self.tempDirList)
+def test_get_lang_single_02(tmp_path: Path) -> None:
+    temp_dir_list = [
+        _make_temp_dir(tmp_path, "Абырвалг spell 1"),
+        _make_temp_dir(tmp_path, "Абырвалг spell 2"),
+    ]
+    _create_dict(temp_dir_list[0], "ru_RU")
 
-        self.assertEqual(finder.getLangList(), ["ru_RU"])
+    finder = DictsFinder(temp_dir_list)
 
-    def testGetLangSingle_invalid_01(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell"))
+    assert finder.getLangList() == ["ru_RU"]
 
-        with open(
-            os.path.join(self.tempDirList[0], "ru_RU" + DictsFinder.dictExtensions[0]),
-            "w",
-        ):
-            pass
 
-        finder = DictsFinder(self.tempDirList)
+def test_get_lang_single_03(tmp_path: Path) -> None:
+    temp_dir_list = [
+        _make_temp_dir(tmp_path, "Абырвалг spell 1"),
+        _make_temp_dir(tmp_path, "Абырвалг spell 2"),
+    ]
+    _create_dict(temp_dir_list[0], "ru_RU")
+    _create_dict(temp_dir_list[1], "ru_RU")
 
-        self.assertEqual(finder.getLangList(), [])
+    finder = DictsFinder(temp_dir_list)
 
-    def testGetLangSingle_invalid_02(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell"))
+    assert finder.getLangList() == ["ru_RU"]
 
-        with open(
-            os.path.join(self.tempDirList[0], "ru_RU" + DictsFinder.dictExtensions[1]),
-            "w",
-        ):
-            pass
 
-        finder = DictsFinder(self.tempDirList)
+def test_get_lang_single_invalid_01(tmp_path: Path) -> None:
+    temp_dir_list = [_make_temp_dir(tmp_path, "Абырвалг spell")]
 
-        self.assertEqual(finder.getLangList(), [])
+    (Path(temp_dir_list[0]) / ("ru_RU" + DictsFinder.dictExtensions[0])).touch()
 
-    def testGetLangSeveral_01(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell"))
-        self._createDict(self.tempDirList[0], "ru_RU")
-        self._createDict(self.tempDirList[0], "en_US")
+    finder = DictsFinder(temp_dir_list)
 
-        finder = DictsFinder(self.tempDirList)
+    assert finder.getLangList() == []
 
-        langs = finder.getLangList()
-        langs.sort()
 
-        self.assertEqual(langs, ["en_US", "ru_RU"])
+def test_get_lang_single_invalid_02(tmp_path: Path) -> None:
+    temp_dir_list = [_make_temp_dir(tmp_path, "Абырвалг spell")]
 
-    def testGetLangSeveral_02(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 2"))
-        self._createDict(self.tempDirList[1], "ru_RU")
-        self._createDict(self.tempDirList[1], "en_US")
+    (Path(temp_dir_list[0]) / ("ru_RU" + DictsFinder.dictExtensions[1])).touch()
 
-        finder = DictsFinder(self.tempDirList)
+    finder = DictsFinder(temp_dir_list)
 
-        langs = finder.getLangList()
-        langs.sort()
+    assert finder.getLangList() == []
 
-        self.assertEqual(langs, ["en_US", "ru_RU"])
 
-    def testGetLangSeveral_03(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 2"))
-        self._createDict(self.tempDirList[0], "ru_RU")
-        self._createDict(self.tempDirList[1], "en_US")
+def test_get_lang_several_01(tmp_path: Path) -> None:
+    temp_dir_list = [_make_temp_dir(tmp_path, "Абырвалг spell")]
+    _create_dict(temp_dir_list[0], "ru_RU")
+    _create_dict(temp_dir_list[0], "en_US")
 
-        finder = DictsFinder(self.tempDirList)
+    finder = DictsFinder(temp_dir_list)
 
-        langs = finder.getLangList()
-        langs.sort()
+    langs = finder.getLangList()
+    langs.sort()
 
-        self.assertEqual(langs, ["en_US", "ru_RU"])
+    assert langs == ["en_US", "ru_RU"]
 
-    def testGetLangSeveral_04(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 2"))
-        self._createDict(self.tempDirList[0], "ru_RU")
-        self._createDict(self.tempDirList[1], "ru_RU")
-        self._createDict(self.tempDirList[1], "en_US")
 
-        finder = DictsFinder(self.tempDirList)
+def test_get_lang_several_02(tmp_path: Path) -> None:
+    temp_dir_list = [
+        _make_temp_dir(tmp_path, "Абырвалг spell 1"),
+        _make_temp_dir(tmp_path, "Абырвалг spell 2"),
+    ]
+    _create_dict(temp_dir_list[1], "ru_RU")
+    _create_dict(temp_dir_list[1], "en_US")
 
-        langs = finder.getLangList()
-        langs.sort()
+    finder = DictsFinder(temp_dir_list)
 
-        self.assertEqual(langs, ["en_US", "ru_RU"])
+    langs = finder.getLangList()
+    langs.sort()
 
-    def testGetFolders_empty_01(self):
-        finder = DictsFinder(self.tempDirList)
-        self.assertEqual(finder.getFoldersForLang("ru_RU"), [])
+    assert langs == ["en_US", "ru_RU"]
 
-    def testGetFolders_empty_02(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 2"))
 
-        finder = DictsFinder(self.tempDirList)
-        self.assertEqual(finder.getFoldersForLang("ru_RU"), [])
+def test_get_lang_several_03(tmp_path: Path) -> None:
+    temp_dir_list = [
+        _make_temp_dir(tmp_path, "Абырвалг spell 1"),
+        _make_temp_dir(tmp_path, "Абырвалг spell 2"),
+    ]
+    _create_dict(temp_dir_list[0], "ru_RU")
+    _create_dict(temp_dir_list[1], "en_US")
 
-    def testGetFolders_empty_03_invalid(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
+    finder = DictsFinder(temp_dir_list)
 
-        with open(
-            os.path.join(self.tempDirList[0], "ru_RU" + DictsFinder.dictExtensions[0]),
-            "w",
-        ):
-            pass
+    langs = finder.getLangList()
+    langs.sort()
 
-        finder = DictsFinder(self.tempDirList)
-        self.assertEqual(finder.getFoldersForLang("ru_RU"), [])
+    assert langs == ["en_US", "ru_RU"]
 
-    def testGetFolders_01(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self._createDict(self.tempDirList[0], "ru_RU")
 
-        finder = DictsFinder(self.tempDirList)
-        self.assertEqual(finder.getFoldersForLang("ru_RU"), [self.tempDirList[0]])
+def test_get_lang_several_04(tmp_path: Path) -> None:
+    temp_dir_list = [
+        _make_temp_dir(tmp_path, "Абырвалг spell 1"),
+        _make_temp_dir(tmp_path, "Абырвалг spell 2"),
+    ]
+    _create_dict(temp_dir_list[0], "ru_RU")
+    _create_dict(temp_dir_list[1], "ru_RU")
+    _create_dict(temp_dir_list[1], "en_US")
 
-    def testGetFolders_02(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 2"))
-        self._createDict(self.tempDirList[0], "ru_RU")
+    finder = DictsFinder(temp_dir_list)
 
-        finder = DictsFinder(self.tempDirList)
-        self.assertEqual(finder.getFoldersForLang("ru_RU"), [self.tempDirList[0]])
+    langs = finder.getLangList()
+    langs.sort()
 
-    def testGetFolders_03(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 2"))
-        self._createDict(self.tempDirList[0], "ru_RU")
-        self._createDict(self.tempDirList[1], "ru_RU")
+    assert langs == ["en_US", "ru_RU"]
 
-        finder = DictsFinder(self.tempDirList)
-        self.assertEqual(
-            finder.getFoldersForLang("ru_RU"),
-            [self.tempDirList[0], self.tempDirList[1]],
-        )
 
-    def testGetFolders_04(self):
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 1"))
-        self._createDict(self.tempDirList[0], "ru_RU")
+def test_get_folders_empty_01() -> None:
+    finder = DictsFinder([])
+    assert finder.getFoldersForLang("ru_RU") == []
 
-        self.tempDirList.append(mkdtemp(prefix="Абырвалг spell 2"))
-        self._createDict(self.tempDirList[1], "ru_RU")
-        self._createDict(self.tempDirList[1], "en_US")
 
-        finder = DictsFinder(self.tempDirList)
-        self.assertEqual(
-            finder.getFoldersForLang("ru_RU"),
-            [self.tempDirList[0], self.tempDirList[1]],
-        )
-        self.assertEqual(finder.getFoldersForLang("en_US"), [self.tempDirList[1]])
+def test_get_folders_empty_02(tmp_path: Path) -> None:
+    temp_dir_list = [
+        _make_temp_dir(tmp_path, "Абырвалг spell 1"),
+        _make_temp_dir(tmp_path, "Абырвалг spell 2"),
+    ]
 
-    def _createDict(self, path, lang):
-        with open(os.path.join(path, lang + DictsFinder.dictExtensions[0]), "w"):
-            pass
+    finder = DictsFinder(temp_dir_list)
+    assert finder.getFoldersForLang("ru_RU") == []
 
-        with open(os.path.join(path, lang + DictsFinder.dictExtensions[1]), "w"):
-            pass
+
+def test_get_folders_empty_03_invalid(tmp_path: Path) -> None:
+    temp_dir_list = [_make_temp_dir(tmp_path, "Абырвалг spell 1")]
+
+    (Path(temp_dir_list[0]) / ("ru_RU" + DictsFinder.dictExtensions[0])).touch()
+
+    finder = DictsFinder(temp_dir_list)
+    assert finder.getFoldersForLang("ru_RU") == []
+
+
+def test_get_folders_01(tmp_path: Path) -> None:
+    temp_dir_list = [_make_temp_dir(tmp_path, "Абырвалг spell 1")]
+    _create_dict(temp_dir_list[0], "ru_RU")
+
+    finder = DictsFinder(temp_dir_list)
+    assert finder.getFoldersForLang("ru_RU") == [temp_dir_list[0]]
+
+
+def test_get_folders_02(tmp_path: Path) -> None:
+    temp_dir_list = [
+        _make_temp_dir(tmp_path, "Абырвалг spell 1"),
+        _make_temp_dir(tmp_path, "Абырвалг spell 2"),
+    ]
+    _create_dict(temp_dir_list[0], "ru_RU")
+
+    finder = DictsFinder(temp_dir_list)
+    assert finder.getFoldersForLang("ru_RU") == [temp_dir_list[0]]
+
+
+def test_get_folders_03(tmp_path: Path) -> None:
+    temp_dir_list = [
+        _make_temp_dir(tmp_path, "Абырвалг spell 1"),
+        _make_temp_dir(tmp_path, "Абырвалг spell 2"),
+    ]
+    _create_dict(temp_dir_list[0], "ru_RU")
+    _create_dict(temp_dir_list[1], "ru_RU")
+
+    finder = DictsFinder(temp_dir_list)
+    assert finder.getFoldersForLang("ru_RU") == [
+        temp_dir_list[0],
+        temp_dir_list[1],
+    ]
+
+
+def test_get_folders_04(tmp_path: Path) -> None:
+    temp_dir_list = [_make_temp_dir(tmp_path, "Абырвалг spell 1")]
+    _create_dict(temp_dir_list[0], "ru_RU")
+
+    temp_dir_list.append(_make_temp_dir(tmp_path, "Абырвалг spell 2"))
+    _create_dict(temp_dir_list[1], "ru_RU")
+    _create_dict(temp_dir_list[1], "en_US")
+
+    finder = DictsFinder(temp_dir_list)
+    assert finder.getFoldersForLang("ru_RU") == [
+        temp_dir_list[0],
+        temp_dir_list[1],
+    ]
+    assert finder.getFoldersForLang("en_US") == [temp_dir_list[1]]

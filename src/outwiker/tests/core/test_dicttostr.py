@@ -1,78 +1,81 @@
-# -*- coding: utf-8 -*-
-
-import unittest
+"""Tests for converting a dictionary to a string of HTML attributes."""
 
 from outwiker.api.core.text import dictToStr
 
 
-class DictToStrTest(unittest.TestCase):
-    def testDictToStr_01_empty(self):
-        params = {}
-        result = dictToStr(params)
+def test_dict_to_str_01_empty() -> None:
+    params = {}
+    result = dictToStr(params)
 
-        validResult = ""
+    validResult = ""
 
-        self.assertEqual(result, validResult)
+    assert result == validResult
 
-    def testDictToStr_02(self):
-        params = {"param1": 10}
-        result = dictToStr(params)
 
-        validResult = 'param1="10"'
+def test_dict_to_str_02() -> None:
+    params = {"param1": 10}
+    result = dictToStr(params)
 
-        self.assertEqual(result, validResult)
+    validResult = 'param1="10"'
 
-    def testDictToStr_03(self):
-        params = {
-            "param1": 10,
-            "Параметр2": "абырвалг",
-        }
-        result = dictToStr(params)
+    assert result == validResult
 
-        validResult = 'param1="10", Параметр2="абырвалг"'
 
-        self.assertEqual(result, validResult)
+def test_dict_to_str_03() -> None:
+    params = {
+        "param1": 10,
+        "Параметр2": "абырвалг",
+    }
+    result = dictToStr(params)
 
-    def testDictToStr_04(self):
-        params = {
-            "param1": 10,
-            "Параметр2": "абыр'валг",
-        }
-        result = dictToStr(params)
+    validResult = 'param1="10", Параметр2="абырвалг"'
 
-        validResult = 'param1="10", Параметр2="абыр\'валг"'
+    assert result == validResult
 
-        self.assertEqual(result, validResult)
 
-    def testDictToStr_05(self):
-        params = {
-            "param1": 10,
-            "Параметр2": 'абыр"валг',
-        }
-        result = dictToStr(params)
+def test_dict_to_str_04() -> None:
+    params = {
+        "param1": 10,
+        "Параметр2": "абыр'валг",
+    }
+    result = dictToStr(params)
 
-        validResult = 'param1="10", Параметр2=\'абыр"валг\''
+    validResult = 'param1="10", Параметр2="абыр\'валг"'
 
-        self.assertEqual(result, validResult)
+    assert result == validResult
 
-    def testDictToStr_06(self):
-        params = {
-            "param1": 10,
-            "Параметр2": "аб'ыр\"валг",
-        }
-        result = dictToStr(params)
 
-        validResult = 'param1="10", Параметр2="аб\'ыр\\"валг"'
+def test_dict_to_str_05() -> None:
+    params = {
+        "param1": 10,
+        "Параметр2": 'абыр"валг',
+    }
+    result = dictToStr(params)
 
-        self.assertEqual(result, validResult, result)
+    validResult = 'param1="10", Параметр2=\'абыр"валг\''
 
-    def testDictToStr_07(self):
-        params = {
-            "param1": 10,
-            "Параметр2": "",
-        }
-        result = dictToStr(params)
+    assert result == validResult
 
-        validResult = 'param1="10", Параметр2=""'
 
-        self.assertEqual(result, validResult, result)
+def test_dict_to_str_06() -> None:
+    params = {
+        "param1": 10,
+        "Параметр2": "аб'ыр\"валг",
+    }
+    result = dictToStr(params)
+
+    validResult = 'param1="10", Параметр2="аб\'ыр\\"валг"'
+
+    assert result == validResult
+
+
+def test_dict_to_str_07() -> None:
+    params = {
+        "param1": 10,
+        "Параметр2": "",
+    }
+    result = dictToStr(params)
+
+    validResult = 'param1="10", Параметр2=""'
+
+    assert result == validResult

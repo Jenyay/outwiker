@@ -1,156 +1,156 @@
-# -*- coding: utf-8 -*-
+"""Tests for storing the hot keys in the configuration."""
 
-import unittest
-import os
-import os.path
+from pathlib import Path
 
-from outwiker.gui.hotkeyoption import HotKeyOption
-from outwiker.gui.hotkey import HotKey
+import pytest
+
 from outwiker.core.config import Config
+from outwiker.gui.hotkey import HotKey
+from outwiker.gui.hotkeyoption import HotKeyOption
 
 
-class HotKeyConfigTest(unittest.TestCase):
-    """Тесты, связанные с сохранением горячих клавиш в настройках"""
+@pytest.fixture
+def config_path(tmp_path: Path) -> str:
+    return str(tmp_path / "testconfig.ini")
 
-    def setUp(self):
-        self.path = "testdata/testconfig.ini"
 
-        if os.path.exists(self.path):
-            os.remove(self.path)
+def test_hot_key_option_empty_config(config_path: str) -> None:
+    config = Config(config_path)
+    hotKeyDefault = HotKey("F11", ctrl=True)
+    section = "TestHotKey"
+    paramName = "MyHotKey"
 
-    def tearDown(self):
-        if os.path.exists(self.path):
-            os.remove(self.path)
+    option = HotKeyOption(config, section, paramName, hotKeyDefault)
+    assert option.value == hotKeyDefault
 
-    def testHotKeyOptionEmptyConfig(self):
-        config = Config(self.path)
-        hotKeyDefault = HotKey("F11", ctrl=True)
-        section = "TestHotKey"
-        paramName = "MyHotKey"
 
-        option = HotKeyOption(config, section, paramName, hotKeyDefault)
-        self.assertEqual(option.value, hotKeyDefault)
-
-    def testReadOption1(self):
-        with open(self.path, "w") as fp:
-            fp.write("""[TestHotKey]
+def test_read_option_1(config_path: str) -> None:
+    with open(config_path, "w") as fp:
+        fp.write("""[TestHotKey]
 MyHotKey=Ctrl+T""")
 
-        config = Config(self.path)
-        section = "TestHotKey"
-        paramName = "MyHotKey"
+    config = Config(config_path)
+    section = "TestHotKey"
+    paramName = "MyHotKey"
 
-        option = HotKeyOption(config, section, paramName, None)
-        result = option.value
+    option = HotKeyOption(config, section, paramName, None)
+    result = option.value
 
-        self.assertNotEqual(result, None)
-        self.assertEqual(result.key, "T")
-        self.assertTrue(result.ctrl)
-        self.assertFalse(result.alt)
-        self.assertFalse(result.shift)
+    assert result is not None
+    assert result.key == "T"
+    assert result.ctrl
+    assert not result.alt
+    assert not result.shift
 
-    def testReadOption2(self):
-        with open(self.path, "w") as fp:
-            fp.write("""[TestHotKey]
+
+def test_read_option_2(config_path: str) -> None:
+    with open(config_path, "w") as fp:
+        fp.write("""[TestHotKey]
 MyHotKey = Ctrl + F11
 
 """)
 
-        config = Config(self.path)
-        section = "TestHotKey"
-        paramName = "MyHotKey"
+    config = Config(config_path)
+    section = "TestHotKey"
+    paramName = "MyHotKey"
 
-        option = HotKeyOption(config, section, paramName, None)
-        result = option.value
+    option = HotKeyOption(config, section, paramName, None)
+    result = option.value
 
-        self.assertNotEqual(result, None)
-        self.assertEqual(result.key, "F11")
-        self.assertTrue(result.ctrl)
-        self.assertFalse(result.alt)
-        self.assertFalse(result.shift)
+    assert result is not None
+    assert result.key == "F11"
+    assert result.ctrl
+    assert not result.alt
+    assert not result.shift
 
-    def testReadOption3(self):
-        with open(self.path, "w") as fp:
-            fp.write("""[TestHotKey]
+
+def test_read_option_3(config_path: str) -> None:
+    with open(config_path, "w") as fp:
+        fp.write("""[TestHotKey]
 MyHotKey=Ctrl+""")
 
-        config = Config(self.path)
-        section = "TestHotKey"
-        paramName = "MyHotKey"
+    config = Config(config_path)
+    section = "TestHotKey"
+    paramName = "MyHotKey"
 
-        option = HotKeyOption(config, section, paramName, None)
-        result = option.value
+    option = HotKeyOption(config, section, paramName, None)
+    result = option.value
 
-        self.assertEqual(result, None)
+    assert result is None
 
-    def testReadOption4(self):
-        with open(self.path, "w") as fp:
-            fp.write("""[TestHotKey]
+
+def test_read_option_4(config_path: str) -> None:
+    with open(config_path, "w") as fp:
+        fp.write("""[TestHotKey]
 MyHotKey=Ctrl+DEL""")
 
-        config = Config(self.path)
-        section = "TestHotKey"
-        paramName = "MyHotKey2"
-        hotKeyDefault = HotKey("F11", ctrl=True)
+    config = Config(config_path)
+    section = "TestHotKey"
+    paramName = "MyHotKey2"
+    hotKeyDefault = HotKey("F11", ctrl=True)
 
-        option = HotKeyOption(config, section, paramName, hotKeyDefault)
-        result = option.value
+    option = HotKeyOption(config, section, paramName, hotKeyDefault)
+    result = option.value
 
-        self.assertEqual(result, hotKeyDefault)
+    assert result == hotKeyDefault
 
-    def testReadOption_None_01(self):
-        with open(self.path, "w") as fp:
-            fp.write("""[TestHotKey]
+
+def test_read_option_none_01(config_path: str) -> None:
+    with open(config_path, "w") as fp:
+        fp.write("""[TestHotKey]
 MyHotKey=""")
 
-        config = Config(self.path)
-        section = "TestHotKey"
-        paramName = "MyHotKey"
+    config = Config(config_path)
+    section = "TestHotKey"
+    paramName = "MyHotKey"
 
-        option = HotKeyOption(config, section, paramName, None)
-        result = option.value
+    option = HotKeyOption(config, section, paramName, None)
+    result = option.value
 
-        self.assertEqual(result, None)
+    assert result is None
 
-    def testReadOption_None_02(self):
-        with open(self.path, "w") as fp:
-            fp.write("""[TestHotKey]
+
+def test_read_option_none_02(config_path: str) -> None:
+    with open(config_path, "w") as fp:
+        fp.write("""[TestHotKey]
 MyHotKey= """)
 
-        config = Config(self.path)
-        section = "TestHotKey"
-        paramName = "MyHotKey"
+    config = Config(config_path)
+    section = "TestHotKey"
+    paramName = "MyHotKey"
 
-        option = HotKeyOption(config, section, paramName, None)
-        result = option.value
+    option = HotKeyOption(config, section, paramName, None)
+    result = option.value
 
-        self.assertEqual(result, None)
+    assert result is None
 
-    def testHotKeyWrite1(self):
-        config = Config(self.path)
-        hotkey = HotKey("F11", ctrl=True)
-        section = "TestHotKey"
-        paramName = "MyHotKey"
 
-        option = HotKeyOption(config, section, paramName, None)
-        option.value = hotkey
+def test_hot_key_write_1(config_path: str) -> None:
+    config = Config(config_path)
+    hotkey = HotKey("F11", ctrl=True)
+    section = "TestHotKey"
+    paramName = "MyHotKey"
 
-        with open(self.path) as fp:
-            resultFile = fp.read()
+    option = HotKeyOption(config, section, paramName, None)
+    option.value = hotkey
 
-        self.assertTrue("[TestHotKey]" in resultFile)
-        self.assertTrue("myhotkey = Ctrl+F11" in resultFile)
+    with open(config_path) as fp:
+        resultFile = fp.read()
 
-    def testHotKeyWrite2(self):
-        config = Config(self.path)
-        section = "TestHotKey"
-        paramName = "MyHotKey"
+    assert "[TestHotKey]" in resultFile
+    assert "myhotkey = Ctrl+F11" in resultFile
 
-        option = HotKeyOption(config, section, paramName, None)
-        option.value = None
 
-        with open(self.path) as fp:
-            resultFile = fp.read()
+def test_hot_key_write_2(config_path: str) -> None:
+    config = Config(config_path)
+    section = "TestHotKey"
+    paramName = "MyHotKey"
 
-        self.assertTrue("[TestHotKey]" in resultFile)
-        self.assertTrue("myhotkey =" in resultFile)
+    option = HotKeyOption(config, section, paramName, None)
+    option.value = None
+
+    with open(config_path) as fp:
+        resultFile = fp.read()
+
+    assert "[TestHotKey]" in resultFile
+    assert "myhotkey =" in resultFile

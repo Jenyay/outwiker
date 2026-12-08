@@ -1,195 +1,204 @@
-# -*- coding: utf-8 -*-
+"""Tests for the SpellChecker class."""
 
-import unittest
-from tempfile import mkdtemp
-import os.path
 import shutil
+from pathlib import Path
 
-from outwiker.core.spellchecker.spellchecker import SpellChecker
+import pytest
+
 from outwiker.core.spellchecker.dictsfinder import DictsFinder
+from outwiker.core.spellchecker.spellchecker import SpellChecker
 from outwiker.core.spellchecker.spellcheckersfactory import SpellCheckersFactory
-from outwiker.tests.utils import removeDir
 
 
-class SpellCheckerTest(unittest.TestCase):
-    def setUp(self):
-        self._pathToDicts = mkdtemp(prefix="tmp spell test")
-        self._spellCheckerFactory = SpellCheckersFactory([self._pathToDicts])
+@pytest.fixture
+def dicts_path(tmp_path: Path) -> Path:
+    """Empty folder for the spell checker dictionaries."""
+    path = tmp_path / "dicts"
+    path.mkdir()
+    return path
 
-        if not os.path.exists(self._pathToDicts):
-            os.mkdir(self._pathToDicts)
-        self._dictsSrc = os.path.join("src", "outwiker", "data", "spell")
 
-    def tearDown(self):
-        removeDir(self._pathToDicts)
+@pytest.fixture
+def checker_factory(dicts_path: Path) -> SpellCheckersFactory:
+    """Factory of the spell checkers over the temporary dictionaries folder."""
+    return SpellCheckersFactory([str(dicts_path)])
 
-    def _copyDictFrom(self, lang, srcDictPath):
-        fname_dic = os.path.join(srcDictPath, lang + ".dic")
-        fname_aff = os.path.join(srcDictPath, lang + ".aff")
 
-        shutil.copy(fname_dic, self._pathToDicts)
-        shutil.copy(fname_aff, self._pathToDicts)
+def _copy_dict_from(lang: str, src_dict_path: Path, dicts_path: Path) -> None:
+    for extension in (".dic", ".aff"):
+        shutil.copy(src_dict_path / (lang + extension), dicts_path)
 
-    def _copyDict(self, lang):
-        self._copyDictFrom(lang, self._dictsSrc)
 
-    def testEmpty_01(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker([], use_custom_dict=False)
-        self.assertTrue(checker.check("ывпаывапыв"))
+def _copy_dict(lang: str, dicts_path: Path) -> None:
+    _copy_dict_from(lang, Path("src", "outwiker", "data", "spell"), dicts_path)
 
-    def testRu_01(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=False
-        )
-        self.assertTrue(checker.check("Проверка"))
-        self.assertFalse(checker.check("ывпывапыяа"))
 
-    def testEn_01(self):
-        self._copyDict("en_US")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["en_US"], use_custom_dict=False
-        )
-        self.assertTrue(checker.check("test"))
-        self.assertFalse(checker.check("asdfasfffadsf"))
+def test_empty_01(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker([], use_custom_dict=False)
+    assert checker.check("ывпаывапыв")
 
-    def testEn_02(self):
-        self._copyDict("en_US")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["en_US"], use_custom_dict=False
-        )
-        checker.skipWordsWithNumbers = True
 
-        errors = checker.findErrors("  test   ")
-        self.assertEqual(errors, [])
+def test_ru_01(dicts_path: Path, checker_factory: SpellCheckersFactory) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=False)
+    assert checker.check("Проверка")
+    assert not checker.check("ывпывапыяа")
 
-    def testNumbers_01(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=False
-        )
-        checker.skipWordsWithNumbers = True
-        self.assertTrue(checker.check("ыяаывфафыа123"))
 
-    def testNumbers_02(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=False
-        )
-        checker.skipWordsWithNumbers = False
-        self.assertFalse(checker.check("ыяаывфафыа123"))
+def test_en_01(dicts_path: Path, checker_factory: SpellCheckersFactory) -> None:
+    _copy_dict("en_US", dicts_path)
+    checker = checker_factory.getSpellChecker(["en_US"], use_custom_dict=False)
+    assert checker.check("test")
+    assert not checker.check("asdfasfffadsf")
 
-    def testRu_yo_01(self):
-        self._copyDict("ru_YO")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_YO"], use_custom_dict=False
-        )
-        self.assertTrue(checker.check("ёж"))
 
-    def testRuEn_01(self):
-        self._copyDict("ru_RU")
-        self._copyDict("en_US")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU", "en_US"], use_custom_dict=False
-        )
-        self.assertTrue(checker.check("Проверка"))
-        self.assertTrue(checker.check("cat"))
-        self.assertFalse(checker.check("ывпывапыяа"))
-        self.assertFalse(checker.check("adfasdfasd"))
+def test_en_02(dicts_path: Path, checker_factory: SpellCheckersFactory) -> None:
+    _copy_dict("en_US", dicts_path)
+    checker = checker_factory.getSpellChecker(["en_US"], use_custom_dict=False)
+    checker.skipWordsWithNumbers = True
 
-        finder = DictsFinder([self._pathToDicts])
-        langs = sorted(finder.getLangList())
+    errors = checker.findErrors("  test   ")
+    assert errors == []
 
-        self.assertEqual(langs, ["en_US", "ru_RU"])
 
-    def testUserDict_01(self):
-        word = "ывпывапыяа"
+def test_numbers_01(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=False)
+    checker.skipWordsWithNumbers = True
+    assert checker.check("ыяаывфафыа123")
 
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=True
-        )
-        self.assertTrue(checker.check("Проверка"))
-        self.assertFalse(checker.check(word))
 
-        checker.addToCustomDict(word)
-        self.assertTrue(checker.check(word))
+def test_numbers_02(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=False)
+    checker.skipWordsWithNumbers = False
+    assert not checker.check("ыяаывфафыа123")
 
-        checker2 = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=True
-        )
-        self.assertTrue(checker2.check(word))
 
-    def testUserDictNoLang(self):
-        word = "ывпывапыяа"
+def test_ru_yo_01(dicts_path: Path, checker_factory: SpellCheckersFactory) -> None:
+    _copy_dict("ru_YO", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_YO"], use_custom_dict=False)
+    assert checker.check("ёж")
 
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker([], use_custom_dict=True)
 
-        self.assertFalse(checker.check(word))
+def test_ru_en_01(dicts_path: Path, checker_factory: SpellCheckersFactory) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    _copy_dict("en_US", dicts_path)
+    checker = checker_factory.getSpellChecker(
+        ["ru_RU", "en_US"], use_custom_dict=False
+    )
+    assert checker.check("Проверка")
+    assert checker.check("cat")
+    assert not checker.check("ывпывапыяа")
+    assert not checker.check("adfasdfasd")
 
-        checker.addToCustomDict(word)
-        self.assertTrue(checker.check(word))
+    finder = DictsFinder([str(dicts_path)])
+    langs = sorted(finder.getLangList())
 
-        checker2 = self._spellCheckerFactory.getSpellChecker([], use_custom_dict=True)
-        self.assertTrue(checker2.check(word))
+    assert langs == ["en_US", "ru_RU"]
 
-    def testFindErrors_01(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=False
-        )
-        checker.skipWordsWithNumbers = True
-        errors = checker.findErrors("")
-        self.assertEqual(errors, [])
 
-    def testFindErrors_02(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=False
-        )
-        checker.skipWordsWithNumbers = True
+def test_user_dict_01(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    word = "ывпывапыяа"
 
-        errors = checker.findErrors("  проверка   ")
-        self.assertEqual(errors, [])
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=True)
+    assert checker.check("Проверка")
+    assert not checker.check(word)
 
-    def testFindErrors_03(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=False
-        )
-        checker.skipWordsWithNumbers = True
+    checker.addToCustomDict(word)
+    assert checker.check(word)
 
-        errors = checker.findErrors("ййй")
-        self.assertEqual(errors, [("ййй", 0, 3)])
+    checker2 = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=True)
+    assert checker2.check(word)
 
-    def testFindErrors_04(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=False
-        )
-        checker.skipWordsWithNumbers = True
 
-        errors = checker.findErrors("ййй12")
-        self.assertEqual(errors, [])
+def test_user_dict_no_lang(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    word = "ывпывапыяа"
 
-    def testFindErrors_05(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=False
-        )
-        checker.skipWordsWithNumbers = False
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker([], use_custom_dict=True)
 
-        errors = checker.findErrors("ййй12")
-        self.assertEqual(errors, [("ййй12", 0, 5)])
+    assert not checker.check(word)
 
-    def testFindErrors_06(self):
-        self._copyDict("ru_RU")
-        checker = self._spellCheckerFactory.getSpellChecker(
-            ["ru_RU"], use_custom_dict=False
-        )
-        checker.skipWordsWithNumbers = True
+    checker.addToCustomDict(word)
+    assert checker.check(word)
 
-        errors = checker.findErrors("проверка ййй ээээ тест")
-        self.assertEqual(errors, [("ййй", 9, 12), ("ээээ", 13, 17)])
+    checker2 = checker_factory.getSpellChecker([], use_custom_dict=True)
+    assert checker2.check(word)
+
+
+def test_find_errors_01(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=False)
+    checker.skipWordsWithNumbers = True
+    errors = checker.findErrors("")
+    assert errors == []
+
+
+def test_find_errors_02(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=False)
+    checker.skipWordsWithNumbers = True
+
+    errors = checker.findErrors("  проверка   ")
+    assert errors == []
+
+
+def test_find_errors_03(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=False)
+    checker.skipWordsWithNumbers = True
+
+    errors = checker.findErrors("ййй")
+    assert errors == [("ййй", 0, 3)]
+
+
+def test_find_errors_04(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=False)
+    checker.skipWordsWithNumbers = True
+
+    errors = checker.findErrors("ййй12")
+    assert errors == []
+
+
+def test_find_errors_05(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=False)
+    checker.skipWordsWithNumbers = False
+
+    errors = checker.findErrors("ййй12")
+    assert errors == [("ййй12", 0, 5)]
+
+
+def test_find_errors_06(
+    dicts_path: Path, checker_factory: SpellCheckersFactory
+) -> None:
+    _copy_dict("ru_RU", dicts_path)
+    checker = checker_factory.getSpellChecker(["ru_RU"], use_custom_dict=False)
+    checker.skipWordsWithNumbers = True
+
+    errors = checker.findErrors("проверка ййй ээээ тест")
+    assert errors == [("ййй", 9, 12), ("ээээ", 13, 17)]

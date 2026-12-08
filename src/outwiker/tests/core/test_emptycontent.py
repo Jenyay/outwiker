@@ -1,64 +1,64 @@
-# -*- coding: UTF-8 -*-
+"""Tests for the content of an empty page."""
 
-import unittest
-import os
-import os.path
+from pathlib import Path
+
+import pytest
 
 from outwiker.core.config import Config
 from outwiker.pages.wiki.emptycontent import EmptyContent
 
 
-class EmptyContentTest(unittest.TestCase):
-    def setUp(self):
-        self.path = "testdata/testconfig.ini"
+@pytest.fixture
+def config_path(tmp_path: Path) -> str:
+    return str(tmp_path / "testconfig.ini")
 
-        if os.path.exists(self.path):
-            os.remove(self.path)
 
-        self.text = """Прикрепленные файлы:
+@pytest.fixture
+def sample_text() -> str:
+    return """Прикрепленные файлы:
 (:attachlist:)
 ----
 Дочерние страницы:
 (:childlist:)
 """
 
-    def tearDown(self):
-        if os.path.exists(self.path):
-            os.remove(self.path)
 
-    def test1(self):
-        config = Config(self.path)
-        content = EmptyContent(config)
+def test_1(config_path: str, sample_text: str) -> None:
+    config = Config(config_path)
+    content = EmptyContent(config)
 
-        content.content = self.text
-        self.assertEqual(content.content, self.text)
+    content.content = sample_text
+    assert content.content == sample_text
 
-    def testDefault(self):
-        config = Config(self.path)
-        content = EmptyContent(config)
 
-        # Проверим, что есть какое-то непустое значение по умолчанию
-        self.assertNotEqual(len(content.content.strip()), 0)
+def test_default(config_path: str) -> None:
+    config = Config(config_path)
+    content = EmptyContent(config)
 
-    def testRead(self):
-        config = Config(self.path)
-        content1 = EmptyContent(config)
-        content2 = EmptyContent(config)
+    # Check that there is a non-empty default value
+    assert len(content.content.strip()) != 0
 
-        content1.content = self.text
 
-        # Проверим, что есть какое-то непустое значение по умолчанию
-        self.assertEqual(content2.content, self.text)
-        self.assertEqual(content2.content, content1.content)
+def test_read(config_path: str, sample_text: str) -> None:
+    config = Config(config_path)
+    content1 = EmptyContent(config)
+    content2 = EmptyContent(config)
 
-    def testRead2(self):
-        config = Config(self.path)
-        content1 = EmptyContent(config)
+    content1.content = sample_text
 
-        content1.content = self.text
+    # Check that there is a non-empty default value
+    assert content2.content == sample_text
+    assert content2.content == content1.content
 
-        content2 = EmptyContent(config)
 
-        # Проверим, что есть какое-то непустое значение по умолчанию
-        self.assertEqual(content2.content, self.text)
-        self.assertEqual(content2.content, content1.content)
+def test_read_2(config_path: str, sample_text: str) -> None:
+    config = Config(config_path)
+    content1 = EmptyContent(config)
+
+    content1.content = sample_text
+
+    content2 = EmptyContent(config)
+
+    # Check that there is a non-empty default value
+    assert content2.content == sample_text
+    assert content2.content == content1.content

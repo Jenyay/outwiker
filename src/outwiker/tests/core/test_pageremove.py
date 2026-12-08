@@ -1,204 +1,240 @@
-# -*- coding: utf-8 -*-
+"""Tests for removing the wiki pages."""
 
-import unittest
 import os.path
-from tempfile import mkdtemp
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.attachment import Attachment
+import pytest
+
+from outwiker.api.core.tree import WikiDocument
 from outwiker.core.application import Application
+from outwiker.core.attachment import Attachment
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class RemovePagesTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-        self._application.wikiroot = None
+@pytest.fixture
+def wiki_with_pages(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with the tree of pages used in the remove tests."""
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    factory.create(wikiroot["Страница 1"], "Страница 5", [])
+    factory.create(wikiroot, "Страница 6", [])
+    return wikiroot
 
-        self.wikiroot = createNotesTree(self.path)
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
-        factory.create(self.wikiroot["Страница 2/Страница 3"], "Страница 4", [])
-        factory.create(self.wikiroot["Страница 1"], "Страница 5", [])
-        factory.create(self.wikiroot, "Страница 6", [])
+@pytest.fixture
+def opened_application(
+    application: Application, wiki_with_pages: WikiDocument
+) -> Iterator[Application]:
+    """
+    Application with the wiki opened.
 
-        self.pageRemoveCount = 0
-        self._application.wikiroot = None
+    The application is shared between the tests of the module, so the wiki is
+    closed and the selected page is reset on teardown.
+    """
+    application.wikiroot = wiki_with_pages
 
-    def tearDown(self):
-        self._application.wikiroot = None
-        removeDir(self.path)
+    yield application
 
-    def onPageRemove(self, bookmarks):
-        """
-        Обработка события при удалении страницы
-        """
-        self.pageRemoveCount += 1
+    application.selectedPage = None
+    application.wikiroot = None
 
-    def testRemove1(self):
-        self._application.onPageRemove += self.onPageRemove
-        self._application.wikiroot = self.wikiroot
 
-        # Удаляем страницу из корня
-        page6 = self.wikiroot["Страница 6"]
-        page6.remove()
-        self.assertEqual(len(self.wikiroot), 2)
-        self.assertEqual(self.wikiroot["Страница 6"], None)
-        self.assertTrue(page6.isRemoved)
-        self.assertEqual(self.pageRemoveCount, 1)
+@pytest.fixture
+def page_remove_events() -> Iterator[Callable[[Any], SimpleNamespace]]:
+    """
+    Factory of the recorders of the onPageRemove events.
 
-        # Удаляем подстраницу
-        page3 = self.wikiroot["Страница 2/Страница 3"]
-        page4 = self.wikiroot["Страница 2/Страница 3/Страница 4"]
-        page3.remove()
+    All the subscribed handlers are unsubscribed on teardown.
+    """
+    subscribed: list[tuple[Any, Any]] = []
 
-        self.assertEqual(len(self.wikiroot["Страница 2"]), 0)
-        self.assertEqual(self.wikiroot["Страница 2/Страница 3"], None)
-        self.assertEqual(self.wikiroot["Страница 2/Страница 3/Страница 4"], None)
-        self.assertTrue(page3.isRemoved)
-        self.assertTrue(page4.isRemoved)
-        self.assertEqual(self.pageRemoveCount, 3)
+    def _make(events: Any) -> SimpleNamespace:
+        recorder = SimpleNamespace(count=0)
 
-        self._application.onPageRemove -= self.onPageRemove
+        def _on_page_remove(bookmarks: Any) -> None:
+            """Handle the event of removing a page."""
+            recorder.count += 1
 
-    def testRemove2(self):
-        self._application.wikiroot = self.wikiroot
-        self._application.selectedPage = self.wikiroot["Страница 2"]
+        events += _on_page_remove
+        subscribed.append((events, _on_page_remove))
+        return recorder
 
-        self.wikiroot["Страница 2"].remove()
+    yield _make
 
-        self.assertEqual(self._application.selectedPage, None)
+    for events, handler in subscribed:
+        events -= handler
 
-    def testRemove3(self):
-        self._application.wikiroot = self.wikiroot
-        self._application.selectedPage = self.wikiroot[
-            "Страница 2/Страница 3/Страница 4"
-        ]
 
-        self.wikiroot["Страница 2"].remove()
+def test_remove_1(
+    opened_application: Application,
+    wiki_with_pages: WikiDocument,
+    page_remove_events: Callable[[Any], SimpleNamespace],
+) -> None:
+    recorder = page_remove_events(opened_application.onPageRemove)
 
-        self.assertEqual(self._application.selectedPage, None)
+    # Remove a page from the root
+    page6 = wiki_with_pages["Страница 6"]
+    page6.remove()
+    assert len(wiki_with_pages) == 2
+    assert wiki_with_pages["Страница 6"] is None
+    assert page6.isRemoved
+    assert recorder.count == 1
 
-    def testRemove4(self):
-        self._application.wikiroot = self.wikiroot
-        self._application.selectedPage = self.wikiroot["Страница 2/Страница 3"]
+    # Remove a subpage
+    page3 = wiki_with_pages["Страница 2/Страница 3"]
+    page4 = wiki_with_pages["Страница 2/Страница 3/Страница 4"]
+    page3.remove()
 
-        self.wikiroot["Страница 2"].remove()
+    assert len(wiki_with_pages["Страница 2"]) == 0
+    assert wiki_with_pages["Страница 2/Страница 3"] is None
+    assert wiki_with_pages["Страница 2/Страница 3/Страница 4"] is None
+    assert page3.isRemoved
+    assert page4.isRemoved
+    assert recorder.count == 3
 
-        self.assertEqual(self._application.selectedPage, None)
 
-    def testRemoveNoEvent(self):
-        self._application.onPageRemove += self.onPageRemove
+def test_remove_2(
+    opened_application: Application, wiki_with_pages: WikiDocument
+) -> None:
+    opened_application.selectedPage = wiki_with_pages["Страница 2"]
 
-        # Удаляем страницу из корня
-        page6 = self.wikiroot["Страница 6"]
-        page6.remove()
-        self.assertEqual(len(self.wikiroot), 2)
-        self.assertEqual(self.wikiroot["Страница 6"], None)
-        self.assertTrue(page6.isRemoved)
-        self.assertEqual(self.pageRemoveCount, 0)
+    wiki_with_pages["Страница 2"].remove()
 
-        self._application.onPageRemove -= self.onPageRemove
+    assert opened_application.selectedPage is None
 
-    def testIsRemoved(self):
-        """
-        Провкерка свойства isRemoved
-        """
-        page6 = self.wikiroot["Страница 6"]
-        page6.remove()
-        self.assertTrue(page6.isRemoved)
 
-        # Удаляем подстраницу
-        page3 = self.wikiroot["Страница 2/Страница 3"]
-        page4 = self.wikiroot["Страница 2/Страница 3/Страница 4"]
-        page3.remove()
+def test_remove_3(
+    opened_application: Application, wiki_with_pages: WikiDocument
+) -> None:
+    opened_application.selectedPage = wiki_with_pages["Страница 2/Страница 3/Страница 4"]
 
-        self.assertTrue(page3.isRemoved)
-        self.assertTrue(page4.isRemoved)
+    wiki_with_pages["Страница 2"].remove()
 
-        self.assertFalse(self.wikiroot["Страница 2"].isRemoved)
+    assert opened_application.selectedPage is None
 
-    def testRemoveSelectedPage1(self):
-        """
-        Удаление выбранной страницы
-        """
-        # Если удаляется страница из корня, то никакая страница не выбирается
-        self.wikiroot.selectedPage = self.wikiroot["Страница 6"]
-        self.wikiroot["Страница 6"].remove()
 
-        self.assertEqual(self.wikiroot.selectedPage, None)
+def test_remove_4(
+    opened_application: Application, wiki_with_pages: WikiDocument
+) -> None:
+    opened_application.selectedPage = wiki_with_pages["Страница 2/Страница 3"]
 
-        # Если удаляется страница более глубокая,
-        # то выбранной страницей становится родитель
-        self.wikiroot.selectedPage = self.wikiroot["Страница 2/Страница 3/Страница 4"]
-        self.wikiroot.selectedPage.remove()
-        self.assertEqual(
-            self.wikiroot.selectedPage, self.wikiroot["Страница 2/Страница 3"]
-        )
+    wiki_with_pages["Страница 2"].remove()
 
-    def testRemoveSelectedPage2(self):
-        """
-        Удаление выбранной страницы
-        """
-        # Если удаляется страница более глубокая,
-        # то выбранной страницей становится родитель
-        self.wikiroot.selectedPage = self.wikiroot["Страница 2/Страница 3/Страница 4"]
-        self.wikiroot.selectedPage.remove()
-        self.assertEqual(
-            self.wikiroot.selectedPage, self.wikiroot["Страница 2/Страница 3"]
-        )
+    assert opened_application.selectedPage is None
 
-    def testRemoveError1(self):
-        page = self.wikiroot["Страница 2"]
-        pagepath = page.path
 
-        attach = Attachment(page)
-        attachname = "add.png"
-        attach.attach([os.path.join("testdata/samplefiles", attachname)])
+def test_remove_no_event(
+    application: Application,
+    wiki_with_pages: WikiDocument,
+    page_remove_events: Callable[[Any], SimpleNamespace],
+) -> None:
+    recorder = page_remove_events(application.onPageRemove)
 
-        with open(attach.getFullPath("111.txt", True), "w"):
-            try:
-                page.remove()
-            except IOError:
-                self.assertTrue(os.path.exists(pagepath))
-                self.assertNotEqual(self.wikiroot["Страница 2"], None)
-                self.assertTrue(os.path.exists(self.wikiroot["Страница 2"].path))
-                self.assertEqual(len(self.wikiroot), 3)
-                self.assertNotEqual(self.wikiroot["Страница 2/Страница 3"], None)
-                self.assertNotEqual(
-                    self.wikiroot["Страница 2/Страница 3/Страница 4"], None
-                )
-            else:
-                self.assertEqual(self.wikiroot["Страница 2"], None)
-                self.assertFalse(os.path.exists(pagepath))
+    # Remove a page from the root
+    page6 = wiki_with_pages["Страница 6"]
+    page6.remove()
+    assert len(wiki_with_pages) == 2
+    assert wiki_with_pages["Страница 6"] is None
+    assert page6.isRemoved
+    assert recorder.count == 0
 
-    def testRemoveError2(self):
-        page1 = self.wikiroot["Страница 2"]
-        page2 = self.wikiroot["Страница 2/Страница 3"]
 
-        pagepath = page1.path
+def test_is_removed(wiki_with_pages: WikiDocument) -> None:
+    """Check the isRemoved property."""
+    page6 = wiki_with_pages["Страница 6"]
+    page6.remove()
+    assert page6.isRemoved
 
-        attach2 = Attachment(page2)
-        attachname = "add.png"
-        attach2.attach([os.path.join("testdata/samplefiles", attachname)])
+    # Remove a subpage
+    page3 = wiki_with_pages["Страница 2/Страница 3"]
+    page4 = wiki_with_pages["Страница 2/Страница 3/Страница 4"]
+    page3.remove()
 
-        with open(attach2.getFullPath("111.txt", True), "w"):
-            try:
-                page1.remove()
-            except IOError:
-                self.assertTrue(os.path.exists(pagepath))
-                self.assertNotEqual(self.wikiroot["Страница 2"], None)
-                self.assertTrue(os.path.exists(self.wikiroot["Страница 2"].path))
-                self.assertEqual(len(self.wikiroot), 3)
-                self.assertNotEqual(self.wikiroot["Страница 2/Страница 3"], None)
-                self.assertNotEqual(
-                    self.wikiroot["Страница 2/Страница 3/Страница 4"], None
-                )
-            else:
-                self.assertEqual(self.wikiroot["Страница 2"], None)
-                self.assertFalse(os.path.exists(pagepath))
+    assert page3.isRemoved
+    assert page4.isRemoved
+
+    assert not wiki_with_pages["Страница 2"].isRemoved
+
+
+def test_remove_selected_page_1(wiki_with_pages: WikiDocument) -> None:
+    """Removing the selected page."""
+    # If a page from the root is removed, no page is selected
+    wiki_with_pages.selectedPage = wiki_with_pages["Страница 6"]
+    wiki_with_pages["Страница 6"].remove()
+
+    assert wiki_with_pages.selectedPage is None
+
+    # If a deeper page is removed, its parent becomes the selected page
+    wiki_with_pages.selectedPage = wiki_with_pages[
+        "Страница 2/Страница 3/Страница 4"
+    ]
+    wiki_with_pages.selectedPage.remove()
+    assert wiki_with_pages.selectedPage == wiki_with_pages["Страница 2/Страница 3"]
+
+
+def test_remove_selected_page_2(wiki_with_pages: WikiDocument) -> None:
+    """Removing the selected page."""
+    # If a deeper page is removed, its parent becomes the selected page
+    wiki_with_pages.selectedPage = wiki_with_pages[
+        "Страница 2/Страница 3/Страница 4"
+    ]
+    wiki_with_pages.selectedPage.remove()
+    assert wiki_with_pages.selectedPage == wiki_with_pages["Страница 2/Страница 3"]
+
+
+def test_remove_error_1(
+    wiki_with_pages: WikiDocument, samplefiles_path: Path
+) -> None:
+    page = wiki_with_pages["Страница 2"]
+    pagepath = page.path
+
+    attach = Attachment(page)
+    attachname = "add.png"
+    attach.attach([str(samplefiles_path / attachname)])
+
+    with open(attach.getFullPath("111.txt", True), "w"):
+        try:
+            page.remove()
+        except IOError:
+            assert os.path.exists(pagepath)
+            assert wiki_with_pages["Страница 2"] is not None
+            assert os.path.exists(wiki_with_pages["Страница 2"].path)
+            assert len(wiki_with_pages) == 3
+            assert wiki_with_pages["Страница 2/Страница 3"] is not None
+            assert wiki_with_pages["Страница 2/Страница 3/Страница 4"] is not None
+        else:
+            assert wiki_with_pages["Страница 2"] is None
+            assert not os.path.exists(pagepath)
+
+
+def test_remove_error_2(
+    wiki_with_pages: WikiDocument, samplefiles_path: Path
+) -> None:
+    page1 = wiki_with_pages["Страница 2"]
+    page2 = wiki_with_pages["Страница 2/Страница 3"]
+
+    pagepath = page1.path
+
+    attach2 = Attachment(page2)
+    attachname = "add.png"
+    attach2.attach([str(samplefiles_path / attachname)])
+
+    with open(attach2.getFullPath("111.txt", True), "w"):
+        try:
+            page1.remove()
+        except IOError:
+            assert os.path.exists(pagepath)
+            assert wiki_with_pages["Страница 2"] is not None
+            assert os.path.exists(wiki_with_pages["Страница 2"].path)
+            assert len(wiki_with_pages) == 3
+            assert wiki_with_pages["Страница 2/Страница 3"] is not None
+            assert wiki_with_pages["Страница 2/Страница 3/Страница 4"] is not None
+        else:
+            assert wiki_with_pages["Страница 2"] is None
+            assert not os.path.exists(pagepath)

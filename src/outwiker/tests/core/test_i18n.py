@@ -1,26 +1,26 @@
-# -*- coding: utf-8 -*-
+"""Tests for the localization helpers."""
 
-import unittest
+import pytest
 
 import outwiker.core.i18n
 
 
-class I18nTest(unittest.TestCase):
-    def setUp(self):
-        self.path = "testdata/locale"
+def test_get_lang() -> None:
+    langs = outwiker.core.i18n.getLanguages()
+    assert len(langs) == 5
+    langs.index("de")
+    langs.index("en")
+    langs.index("ru")
+    langs.index("sv")
+    langs.index("uk")
 
-    def testGetLang(self):
-        langs = outwiker.core.i18n.getLanguages()
-        self.assertEqual(len(langs), 5)
-        langs.index("de")
-        langs.index("en")
-        langs.index("ru")
-        langs.index("sv")
-        langs.index("uk")
+    with pytest.raises(ValueError):
+        langs.index("test")
 
-        self.assertRaises(ValueError, langs.index, "test")
 
-    def testIsLang(self):
-        self.assertTrue(outwiker.core.i18n.isLangDir(self.path, "ru"))
-        self.assertFalse(outwiker.core.i18n.isLangDir(self.path, "test"))
-        self.assertTrue(outwiker.core.i18n.isLangDir(self.path, "test2"))
+def test_is_lang() -> None:
+    path = "testdata/locale"
+
+    assert outwiker.core.i18n.isLangDir(path, "ru")
+    assert not outwiker.core.i18n.isLangDir(path, "test")
+    assert outwiker.core.i18n.isLangDir(path, "test2")

@@ -1,644 +1,654 @@
-# -*- coding: utf-8 -*-
+"""Tests for the event handling."""
 
-"""
-Тесты обработки событий
-"""
+from collections.abc import Iterator
 
-import unittest
-from tempfile import mkdtemp
+import pytest
 
-from outwiker.api.core.tree import createNotesTree, loadNotesTree
-from outwiker.core.event import Event, CustomEvents
+from outwiker.api.core.tree import WikiDocument, createNotesTree, loadNotesTree
 from outwiker.core.application import Application
-from outwiker.core.events import PAGE_UPDATE_CONTENT, PAGE_UPDATE_TAGS, PAGE_UPDATE_ICON
+from outwiker.core.event import CustomEvents, Event
+from outwiker.core.events import PAGE_UPDATE_CONTENT, PAGE_UPDATE_ICON, PAGE_UPDATE_TAGS
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class EventTest(unittest.TestCase):
-    def setUp(self):
+class _EventState:
+    """Counters and handlers for the Event class tests."""
+
+    def __init__(self) -> None:
         self.value1 = 0
         self.value2 = 0
         self.value3 = 0
         self.value4 = 0
 
-    def event1(self):
+    def event1(self) -> None:
         self.value1 = 1
 
-    def event2(self, param):
+    def event2(self, param) -> None:
         self.value2 = 2
 
-    def event3(self, param):
+    def event3(self, param) -> None:
         self.value3 = 3
 
-    def event4(self, param):
+    def event4(self, param) -> None:
         self.value4 += 1
 
-    def eventAdd_1(self, param):
+    def event_add_1(self, param) -> None:
         param.append(1)
 
-    def eventAdd_2(self, param):
+    def event_add_2(self, param) -> None:
         param.append(2)
 
-    def eventAdd_3(self, param):
+    def event_add_3(self, param) -> None:
         param.append(3)
 
-    def testAdd1(self):
-        event = Event()
-        event += self.event1
 
-        event()
+class _EventsRecorder:
+    """Counters and handlers of the application events."""
 
-        self.assertEqual(self.value1, 1)
-        self.assertEqual(self.value2, 0)
+    def __init__(self) -> None:
+        self.is_page_update = False
+        self.is_page_create = False
+        self.is_tree_update = False
+        self.is_page_select = False
 
-    def testAdd2(self):
-        event = Event()
-        event += self.event2
+        self.page_update_sender = None
+        self.page_create_sender = None
+        self.tree_update_sender = None
+        self.page_select_sender = None
 
-        event(111)
-
-        self.assertEqual(self.value1, 0)
-        self.assertEqual(self.value2, 2)
-
-    def testAdd3(self):
-        event = Event()
-        event += self.event2
-        event += self.event3
-
-        event(111)
-
-        self.assertEqual(self.value2, 2)
-        self.assertEqual(self.value3, 3)
-
-    def testAdd4(self):
-        event = Event()
-        event += self.event4
-        event += self.event4
-
-        event(111)
-
-        self.assertEqual(self.value4, 1)
-
-        event -= self.event4
-        event -= self.event4
-        event -= self.event4
-
-    def testRemove1(self):
-        event = Event()
-        event += self.event1
-        event -= self.event1
-
-        event()
-
-        self.assertEqual(self.value1, 0)
-
-    def testRemove2(self):
-        event = Event()
-        event += self.event2
-        event += self.event3
-        event -= self.event2
-
-        event(111)
-
-        self.assertEqual(self.value2, 0)
-        self.assertEqual(self.value3, 3)
-
-    def testRemove3(self):
-        event = Event()
-        event -= self.event1
-
-    def testClear1(self):
-        event = Event()
-        self.assertEqual(len(event), 0)
-
-        event.clear()
-        self.assertEqual(len(event), 0)
-
-    def testClear2(self):
-        event = Event()
-        event += self.event1
-        event += self.event2
-
-        event.clear()
-        self.assertEqual(len(event), 0)
-
-        event(111)
-
-        self.assertEqual(self.value1, 0)
-        self.assertEqual(self.value2, 0)
-
-    def testPriority_01(self):
-        items = []
-        event = Event()
-        event.bind(self.eventAdd_1, 0)
-        event(items)
-
-        self.assertEqual(items, [1])
-
-    def testPriority_02(self):
-        items = []
-        event = Event()
-        event.bind(self.eventAdd_1, 0)
-        event.bind(self.eventAdd_2, 0)
-        event(items)
-
-        self.assertEqual(items, [1, 2])
-
-    def testPriority_03(self):
-        items = []
-        event = Event()
-        event.bind(self.eventAdd_1, 0)
-        event.bind(self.eventAdd_2, 0)
-        event.bind(self.eventAdd_3, 0)
-        event(items)
-
-        self.assertEqual(items, [1, 2, 3])
-
-    def testPriority_04(self):
-        items = []
-        event = Event()
-        event.bind(self.eventAdd_1, 1)
-        event.bind(self.eventAdd_2, 0)
-        event(items)
-
-        self.assertEqual(items, [1, 2])
-
-    def testPriority_05(self):
-        items = []
-        event = Event()
-        event.bind(self.eventAdd_1, 0)
-        event.bind(self.eventAdd_2, 1)
-        event(items)
-
-        self.assertEqual(items, [2, 1])
-
-    def testPriority_06(self):
-        items = []
-        event = Event()
-        event.bind(self.eventAdd_1, 10)
-        event.bind(self.eventAdd_2, 10)
-        event.bind(self.eventAdd_3, 1)
-        event(items)
-
-        self.assertEqual(items, [1, 2, 3])
-
-    def testPriority_07(self):
-        items = []
-        event = Event()
-        event.bind(self.eventAdd_1, 10)
-        event.bind(self.eventAdd_2, 10)
-        event.bind(self.eventAdd_3, 20)
-        event(items)
-
-        self.assertEqual(items, [3, 1, 2])
-
-    def testCustomEvent_01(self):
-        cevent = CustomEvents()
-        cevent.bind("event4", self.event4)
-
-        cevent("event4", None)
-        self.assertEqual(self.value4, 1)
-
-        cevent("event4", None)
-        self.assertEqual(self.value4, 2)
-
-        cevent.unbind("event4", self.event4)
-
-        cevent("event4", None)
-        self.assertEqual(self.value4, 2)
-
-    def testCustomEvent_02(self):
-        cevent = CustomEvents()
-        cevent.bind("event4", self.event4)
-
-        cevent("event4", None)
-        self.assertEqual(self.value4, 1)
-
-        cevent("event4", None)
-        self.assertEqual(self.value4, 2)
-
-        cevent.clear("event4")
-
-        cevent("event4", None)
-        self.assertEqual(self.value4, 2)
-
-    def testCustomEvent_03(self):
-        cevent = CustomEvents()
-        param = []
-        cevent.bind("eventAdd1", self.eventAdd_1)
-        cevent("eventAdd1", param)
-
-        self.assertEqual(param, [1])
-        cevent.clear("eventAdd1")
-
-    def testCustomEvent_04(self):
-        cevent = CustomEvents()
-        cevent("unknown", None)
-
-
-class EventsTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self._application.wikiroot = None
-        self.path = mkdtemp(prefix="Абырвалг абыр")
-
-        self.isPageUpdate = False
-        self.isPageCreate = False
-        self.isTreeUpdate = False
-        self.isPageSelect = False
-
-        self.pageUpdateSender = None
-        self.pageCreateSender = None
-        self.treeUpdateSender = None
-        self.pageSelectSender = None
-
-        self.pageUpdateCount = 0
-        self.pageCreateCount = 0
-        self.treeUpdateCount = 0
-        self.pageSelectCount = 0
-        self.pageAttachChangeSubdirCount = 0
+        self.page_update_count = 0
+        self.page_create_count = 0
+        self.tree_update_count = 0
+        self.page_select_count = 0
+        self.page_attach_change_subdir_count = 0
 
         self.prev_kwargs = None
 
-        self._application.wikiroot = None
-
-    def tearDown(self):
-        self._application.wikiroot = None
-        self._application.onAttachSubdirChanged -= self.pageAttachChangeSubdir
-        self._application.onTreeUpdate -= self._onTreeUpdate
-        self._application.onPageCreate -= self._onPageCreate
-        self._application.onPageSelect -= self._onPageSelect
-        self._application.onPageUpdate -= self._onPageUpdate
-        removeDir(self.path)
-
-    def _onPageUpdate(self, sender, **kwargs):
-        self.isPageUpdate = True
-        self.pageUpdateSender = sender
-        self.pageUpdateCount += 1
+    def on_page_update(self, sender, **kwargs) -> None:
+        self.is_page_update = True
+        self.page_update_sender = sender
+        self.page_update_count += 1
         self.prev_kwargs = kwargs
 
-    def _onPageCreate(self, sender):
-        self.isPageCreate = True
-        self.pageCreateSender = sender
-        self.pageCreateCount += 1
+    def on_page_create(self, sender) -> None:
+        self.is_page_create = True
+        self.page_create_sender = sender
+        self.page_create_count += 1
 
-    def _onTreeUpdate(self, sender):
-        self.isTreeUpdate = True
-        self.treeUpdateSender = sender
-        self.treeUpdateCount += 1
+    def on_tree_update(self, sender) -> None:
+        self.is_tree_update = True
+        self.tree_update_sender = sender
+        self.tree_update_count += 1
 
-    def _onPageSelect(self, sender):
-        self.isPageSelect = True
-        self.pageSelectSender = sender
-        self.pageSelectCount += 1
+    def on_page_select(self, sender) -> None:
+        self.is_page_select = True
+        self.page_select_sender = sender
+        self.page_select_count += 1
 
-    def pageAttachChangeSubdir(self, sender, params):
-        self.pageAttachChangeSubdirCount += 1
+    def on_attach_subdir_changed(self, sender, params) -> None:
+        self.page_attach_change_subdir_count += 1
 
-    def testLoad_01(self):
-        path = "testdata/samplewiki"
-        self._application.onTreeUpdate += self._onTreeUpdate
 
-        self.assertFalse(self.isTreeUpdate)
-        loadNotesTree(path)
+@pytest.fixture
+def events(application: Application) -> Iterator[_EventsRecorder]:
+    """Subscriber to the application events."""
+    recorder = _EventsRecorder()
+    application.wikiroot = None
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertEqual(self.treeUpdateSender, None)
-        self.assertEqual(self.treeUpdateCount, 0)
+    application.onAttachSubdirChanged += recorder.on_attach_subdir_changed
+    application.onTreeUpdate += recorder.on_tree_update
+    application.onPageCreate += recorder.on_page_create
+    application.onPageSelect += recorder.on_page_select
+    application.onPageUpdate += recorder.on_page_update
 
-        self._application.onTreeUpdate -= self._onTreeUpdate
+    yield recorder
 
-    def testCreateEvent(self):
-        self._application.onTreeUpdate += self._onTreeUpdate
-        self._application.onPageCreate += self._onPageCreate
+    application.wikiroot = None
+    application.onAttachSubdirChanged -= recorder.on_attach_subdir_changed
+    application.onTreeUpdate -= recorder.on_tree_update
+    application.onPageCreate -= recorder.on_page_create
+    application.onPageSelect -= recorder.on_page_select
+    application.onPageUpdate -= recorder.on_page_update
 
-        removeDir(self.path)
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertFalse(self.isPageUpdate)
-        self.assertFalse(self.isPageCreate)
+def test_add_1() -> None:
+    state = _EventState()
+    event = Event()
+    event += state.event1
 
-        # Создаем вики
-        rootwiki = createNotesTree(self.path)
+    event()
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertEqual(self.treeUpdateSender, None)
+    assert state.value1 == 1
+    assert state.value2 == 0
 
-        self._application.wikiroot = rootwiki
 
-        # Создаем страницу верхнего уровня(не считая корня)
-        self.isPageCreate = False
-        self.pageCreateSender = None
+def test_add_2() -> None:
+    state = _EventState()
+    event = Event()
+    event += state.event2
 
-        TextPageFactory().create(rootwiki, "Страница 1", [])
+    event(111)
 
-        self.assertTrue(self.isPageCreate)
-        self.assertEqual(self.pageCreateSender, rootwiki["Страница 1"])
+    assert state.value1 == 0
+    assert state.value2 == 2
 
-        # Создаем еще одну страницу
-        self.isPageCreate = False
-        self.pageCreateSender = None
 
-        TextPageFactory().create(rootwiki, "Страница 2", [])
+def test_add_3() -> None:
+    state = _EventState()
+    event = Event()
+    event += state.event2
+    event += state.event3
 
-        self.assertTrue(self.isPageCreate)
-        self.assertEqual(self.pageCreateSender, rootwiki["Страница 2"])
+    event(111)
 
-        # Создаем подстраницу
-        self.isPageCreate = False
-        self.pageCreateSender = None
+    assert state.value2 == 2
+    assert state.value3 == 3
 
-        TextPageFactory().create(rootwiki["Страница 2"], "Страница 3", [])
 
-        self.assertTrue(self.isPageCreate)
-        self.assertEqual(self.pageCreateSender, rootwiki["Страница 2/Страница 3"])
+def test_add_4() -> None:
+    state = _EventState()
+    event = Event()
+    event += state.event4
+    event += state.event4
 
-        self._application.onTreeUpdate -= self._onTreeUpdate
-        self._application.onPageCreate -= self._onPageCreate
+    event(111)
 
-    def testCreateNoEvent(self):
-        self._application.onTreeUpdate += self._onTreeUpdate
-        self._application.onPageCreate += self._onPageCreate
+    assert state.value4 == 1
 
-        removeDir(self.path)
+    event -= state.event4
+    event -= state.event4
+    event -= state.event4
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertFalse(self.isPageUpdate)
-        self.assertFalse(self.isPageCreate)
 
-        # Создаем вики
-        rootwiki = createNotesTree(self.path)
+def test_remove_1() -> None:
+    state = _EventState()
+    event = Event()
+    event += state.event1
+    event -= state.event1
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertEqual(self.treeUpdateSender, None)
+    event()
 
-        # Создаем страницу верхнего уровня(не считая корня)
-        self.isPageCreate = False
-        self.pageCreateSender = None
+    assert state.value1 == 0
 
-        TextPageFactory().create(rootwiki, "Страница 1", [])
 
-        self.assertFalse(self.isPageCreate)
-        self.assertEqual(self.pageCreateSender, None)
+def test_remove_2() -> None:
+    state = _EventState()
+    event = Event()
+    event += state.event2
+    event += state.event3
+    event -= state.event2
 
-    def testUpdateContentEvent(self):
-        """
-        Тест на срабатывание событий при обновлении контента
-        """
-        self._application.onPageUpdate += self._onPageUpdate
+    event(111)
 
-        removeDir(self.path)
+    assert state.value2 == 0
+    assert state.value3 == 3
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertFalse(self.isPageUpdate)
-        self.assertFalse(self.isPageCreate)
 
-        # Создаем вики
-        rootwiki = createNotesTree(self.path)
-        TextPageFactory().create(rootwiki, "Страница 1", [])
+def test_remove_3() -> None:
+    state = _EventState()
+    event = Event()
+    event -= state.event1
 
-        self._application.wikiroot = rootwiki
 
-        # Изменим содержимое страницы
-        rootwiki["Страница 1"].content = "1111"
+def test_clear_1() -> None:
+    event = Event()
+    assert len(event) == 0
 
-        self.assertTrue(self.isPageUpdate)
-        self.assertEqual(self.pageUpdateSender, rootwiki["Страница 1"])
-        self.assertEqual(self.prev_kwargs["change"], PAGE_UPDATE_CONTENT)
+    event.clear()
+    assert len(event) == 0
 
-        self._application.onPageUpdate -= self._onPageUpdate
-        self._application.wikiroot = None
 
-    def testUpdateContentNoEvent(self):
-        """
-        Тест на НЕсрабатывание событий при обновлении контента
-        """
-        self._application.onPageUpdate += self._onPageUpdate
+def test_clear_2() -> None:
+    state = _EventState()
+    event = Event()
+    event += state.event1
+    event += state.event2
 
-        removeDir(self.path)
+    event.clear()
+    assert len(event) == 0
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertFalse(self.isPageUpdate)
-        self.assertFalse(self.isPageCreate)
+    event(111)
 
-        # Создаем вики
-        rootwiki = createNotesTree(self.path)
-        TextPageFactory().create(rootwiki, "Страница 1", [])
+    assert state.value1 == 0
+    assert state.value2 == 0
 
-        # Изменим содержимое страницы
-        rootwiki["Страница 1"].content = "1111"
 
-        self.assertFalse(self.isPageUpdate)
-        self.assertEqual(self.pageUpdateSender, None)
+def test_priority_01() -> None:
+    state = _EventState()
+    items = []
+    event = Event()
+    event.bind(state.event_add_1, 0)
+    event(items)
 
-        self._application.onPageUpdate -= self._onPageUpdate
+    assert items == [1]
 
-    def testUpdateTagsEvent(self):
-        """
-        Тест на срабатывание событий при обновлении меток (тегов)
-        """
-        self._application.onPageUpdate += self._onPageUpdate
 
-        removeDir(self.path)
+def test_priority_02() -> None:
+    state = _EventState()
+    items = []
+    event = Event()
+    event.bind(state.event_add_1, 0)
+    event.bind(state.event_add_2, 0)
+    event(items)
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertFalse(self.isPageUpdate)
-        self.assertFalse(self.isPageCreate)
+    assert items == [1, 2]
 
-        # Создаем вики
-        rootwiki = createNotesTree(self.path)
-        TextPageFactory().create(rootwiki, "Страница 1", [])
 
-        self._application.wikiroot = rootwiki
+def test_priority_03() -> None:
+    state = _EventState()
+    items = []
+    event = Event()
+    event.bind(state.event_add_1, 0)
+    event.bind(state.event_add_2, 0)
+    event.bind(state.event_add_3, 0)
+    event(items)
 
-        # Изменим содержимое страницы
-        rootwiki["Страница 1"].tags = ["test"]
+    assert items == [1, 2, 3]
 
-        self.assertTrue(self.isPageUpdate)
-        self.assertEqual(self.pageUpdateSender, rootwiki["Страница 1"])
-        self.assertEqual(self.prev_kwargs["change"], PAGE_UPDATE_TAGS)
 
-        self._application.onPageUpdate -= self._onPageUpdate
+def test_priority_04() -> None:
+    state = _EventState()
+    items = []
+    event = Event()
+    event.bind(state.event_add_1, 1)
+    event.bind(state.event_add_2, 0)
+    event(items)
 
-    def testUpdateTagsNoEvent(self):
-        """
-        Тест на срабатывание событий при обновлении меток (тегов)
-        """
-        self._application.onPageUpdate += self._onPageUpdate
+    assert items == [1, 2]
 
-        removeDir(self.path)
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertFalse(self.isPageUpdate)
-        self.assertFalse(self.isPageCreate)
+def test_priority_05() -> None:
+    state = _EventState()
+    items = []
+    event = Event()
+    event.bind(state.event_add_1, 0)
+    event.bind(state.event_add_2, 1)
+    event(items)
 
-        # Создаем вики
-        rootwiki = createNotesTree(self.path)
-        TextPageFactory().create(rootwiki, "Страница 1", [])
+    assert items == [2, 1]
 
-        # Изменим содержимое страницы
-        rootwiki["Страница 1"].tags = ["test"]
 
-        self.assertFalse(self.isPageUpdate)
-        self.assertEqual(self.pageUpdateSender, None)
+def test_priority_06() -> None:
+    state = _EventState()
+    items = []
+    event = Event()
+    event.bind(state.event_add_1, 10)
+    event.bind(state.event_add_2, 10)
+    event.bind(state.event_add_3, 1)
+    event(items)
 
-        self._application.onPageUpdate -= self._onPageUpdate
+    assert items == [1, 2, 3]
 
-    def testUpdateIcon(self):
-        """
-        Тест на срабатывание событий при обновлении иконки
-        """
-        self._application.onPageUpdate += self._onPageUpdate
-        self._application.onTreeUpdate += self._onTreeUpdate
 
-        removeDir(self.path)
+def test_priority_07() -> None:
+    state = _EventState()
+    items = []
+    event = Event()
+    event.bind(state.event_add_1, 10)
+    event.bind(state.event_add_2, 10)
+    event.bind(state.event_add_3, 20)
+    event(items)
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertFalse(self.isPageUpdate)
-        self.assertFalse(self.isPageCreate)
+    assert items == [3, 1, 2]
 
-        # Создаем вики
-        rootwiki = createNotesTree(self.path)
-        TextPageFactory().create(rootwiki, "Страница 1", [])
 
-        self._application.wikiroot = rootwiki
+def test_custom_event_01() -> None:
+    state = _EventState()
+    cevent = CustomEvents()
+    cevent.bind("event4", state.event4)
 
-        # Изменим содержимое страницы
-        rootwiki["Страница 1"].icon = "testdata/images/feed.gif"
+    cevent("event4", None)
+    assert state.value4 == 1
 
-        self.assertTrue(self.isPageUpdate)
-        self.assertEqual(self.pageUpdateSender, rootwiki["Страница 1"])
-        self.assertEqual(self.prev_kwargs["change"], PAGE_UPDATE_ICON)
+    cevent("event4", None)
+    assert state.value4 == 2
 
-        self.assertFalse(self.isTreeUpdate)
+    cevent.unbind("event4", state.event4)
 
-        self._application.onPageUpdate -= self._onPageUpdate
-        self._application.onTreeUpdate -= self._onTreeUpdate
+    cevent("event4", None)
+    assert state.value4 == 2
 
-    def testUpdateIconNoEvent(self):
-        """
-        Тест на НЕсрабатывание событий при обновлении иконки,
-        если не устанолен self._application.wikiroot
-        """
-        self._application.wikiroot = None
 
-        self._application.onPageUpdate += self._onPageUpdate
-        self._application.onTreeUpdate += self._onTreeUpdate
+def test_custom_event_02() -> None:
+    state = _EventState()
+    cevent = CustomEvents()
+    cevent.bind("event4", state.event4)
 
-        removeDir(self.path)
+    cevent("event4", None)
+    assert state.value4 == 1
 
-        self.assertFalse(self.isTreeUpdate)
-        self.assertFalse(self.isPageUpdate)
-        self.assertFalse(self.isPageCreate)
+    cevent("event4", None)
+    assert state.value4 == 2
 
-        # Создаем вики
-        rootwiki = createNotesTree(self.path)
-        TextPageFactory().create(rootwiki, "Страница 1", [])
+    cevent.clear("event4")
 
-        self._application.wikiroot = rootwiki
+    cevent("event4", None)
+    assert state.value4 == 2
 
-        # Изменим содержимое страницы
-        rootwiki["Страница 1"].icon = "testdata/images/feed.gif"
 
-        self.assertTrue(self.isPageUpdate)
-        self.assertEqual(self.pageUpdateSender, rootwiki["Страница 1"])
+def test_custom_event_03() -> None:
+    state = _EventState()
+    cevent = CustomEvents()
+    param = []
+    cevent.bind("eventAdd1", state.event_add_1)
+    cevent("eventAdd1", param)
 
-        self.assertFalse(self.isTreeUpdate)
+    assert param == [1]
+    cevent.clear("eventAdd1")
 
-        self._application.onPageUpdate -= self._onPageUpdate
-        self._application.onTreeUpdate -= self._onTreeUpdate
 
-    def testPageSelectCreate(self):
-        self._application.onPageSelect += self._onPageSelect
+def test_custom_event_04() -> None:
+    cevent = CustomEvents()
+    cevent("unknown", None)
 
-        removeDir(self.path)
 
-        rootwiki = createNotesTree(self.path)
-        TextPageFactory().create(rootwiki, "Страница 1", [])
-        TextPageFactory().create(rootwiki, "Страница 2", [])
-        TextPageFactory().create(rootwiki["Страница 2"], "Страница 3", [])
+def test_load_01(events: _EventsRecorder) -> None:
+    path = "testdata/samplewiki"
 
-        self._application.wikiroot = rootwiki
+    assert not events.is_tree_update
+    loadNotesTree(path)
 
-        self.assertEqual(rootwiki.selectedPage, None)
+    assert not events.is_tree_update
+    assert events.tree_update_sender is None
+    assert events.tree_update_count == 0
 
-        rootwiki.selectedPage = rootwiki["Страница 1"]
 
-        self.assertEqual(rootwiki.selectedPage, rootwiki["Страница 1"])
-        self.assertEqual(self.isPageSelect, True)
-        self.assertEqual(self.pageSelectSender, rootwiki["Страница 1"])
-        self.assertEqual(self.pageSelectCount, 1)
+def test_create_event(
+    application: Application,
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    assert not events.is_tree_update
+    assert not events.is_page_update
+    assert not events.is_page_create
 
-        rootwiki.selectedPage = rootwiki["Страница 2/Страница 3"]
+    # Create a wiki
+    rootwiki = createNotesTree(wikiroot.path)
 
-        self.assertEqual(rootwiki.selectedPage, rootwiki["Страница 2/Страница 3"])
-        self.assertEqual(self.isPageSelect, True)
-        self.assertEqual(self.pageSelectSender, rootwiki["Страница 2/Страница 3"])
-        self.assertEqual(self.pageSelectCount, 2)
+    assert not events.is_tree_update
+    assert events.tree_update_sender is None
 
-        self._application.onPageSelect -= self._onPageSelect
+    application.wikiroot = rootwiki
 
-    def testPageSelectCreateNoEvent(self):
-        self._application.onPageSelect += self._onPageSelect
+    # Create a top level page (not counting the root)
+    events.is_page_create = False
+    events.page_create_sender = None
 
-        removeDir(self.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
 
-        rootwiki = createNotesTree(self.path)
-        TextPageFactory().create(rootwiki, "Страница 1", [])
-        TextPageFactory().create(rootwiki, "Страница 2", [])
-        TextPageFactory().create(rootwiki["Страница 2"], "Страница 3", [])
+    assert events.is_page_create
+    assert events.page_create_sender == rootwiki["Страница 1"]
 
-        self._application.wikiroot = rootwiki
+    # Create one more page
+    events.is_page_create = False
+    events.page_create_sender = None
 
-        self.assertEqual(rootwiki.selectedPage, None)
+    TextPageFactory().create(rootwiki, "Страница 2", [])
 
-        rootwiki.selectedPage = rootwiki["Страница 1"]
+    assert events.is_page_create
+    assert events.page_create_sender == rootwiki["Страница 2"]
 
-        self.assertEqual(rootwiki.selectedPage, rootwiki["Страница 1"])
-        self.assertEqual(self.isPageSelect, True)
+    # Create a subpage
+    events.is_page_create = False
+    events.page_create_sender = None
 
-    def testPageSelectLoad(self):
-        self._application.onPageSelect += self._onPageSelect
+    TextPageFactory().create(rootwiki["Страница 2"], "Страница 3", [])
 
-        removeDir(self.path)
+    assert events.is_page_create
+    assert events.page_create_sender == rootwiki["Страница 2/Страница 3"]
 
-        rootwiki = createNotesTree(self.path)
-        TextPageFactory().create(rootwiki, "Страница 1", [])
-        TextPageFactory().create(rootwiki, "Страница 2", [])
-        TextPageFactory().create(rootwiki["Страница 2"], "Страница 3", [])
 
-        document = loadNotesTree(self.path)
-        self._application.wikiroot = document
+def test_create_no_event(
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    assert not events.is_tree_update
+    assert not events.is_page_update
+    assert not events.is_page_create
 
-        self.assertEqual(document.selectedPage, None)
+    # Create a wiki
+    rootwiki = createNotesTree(wikiroot.path)
 
-        document.selectedPage = document["Страница 1"]
+    assert not events.is_tree_update
+    assert events.tree_update_sender is None
 
-        self.assertEqual(document.selectedPage, document["Страница 1"])
-        self.assertEqual(self.isPageSelect, True)
-        self.assertEqual(self.pageSelectSender, document["Страница 1"])
-        self.assertEqual(self.pageSelectCount, 1)
+    # Create a top level page (not counting the root)
+    events.is_page_create = False
+    events.page_create_sender = None
 
-        document.selectedPage = document["Страница 2/Страница 3"]
+    TextPageFactory().create(rootwiki, "Страница 1", [])
 
-        self.assertEqual(document.selectedPage, document["Страница 2/Страница 3"])
-        self.assertEqual(self.isPageSelect, True)
-        self.assertEqual(self.pageSelectSender, document["Страница 2/Страница 3"])
-        self.assertEqual(self.pageSelectCount, 2)
+    assert not events.is_page_create
+    assert events.page_create_sender is None
 
-        self._application.onPageSelect -= self._onPageSelect
 
-    def testChangeAttachSubdir(self):
-        self._application.onAttachSubdirChanged += self.pageAttachChangeSubdir
-        removeDir(self.path)
+def test_update_content_event(
+    application: Application,
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    """Test the events firing on the page content update."""
+    assert not events.is_tree_update
+    assert not events.is_page_update
+    assert not events.is_page_create
 
-        rootwiki = createNotesTree(self.path)
-        page = TextPageFactory().create(rootwiki, "Страница 1", [])
-        self._application.wikiroot = rootwiki
+    # Create a wiki
+    rootwiki = createNotesTree(wikiroot.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
 
-        page.currentAttachSubdir = "xxx"
+    application.wikiroot = rootwiki
 
-        self.assertEqual(self.pageAttachChangeSubdirCount, 1)
+    # Change the page content
+    rootwiki["Страница 1"].content = "1111"
 
-        self._application.onAttachSubdirChanged -= self.pageAttachChangeSubdir
+    assert events.is_page_update
+    assert events.page_update_sender == rootwiki["Страница 1"]
+    assert events.prev_kwargs["change"] == PAGE_UPDATE_CONTENT
+
+
+def test_update_content_no_event(
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    """Test the events not firing on the page content update."""
+    assert not events.is_tree_update
+    assert not events.is_page_update
+    assert not events.is_page_create
+
+    # Create a wiki
+    rootwiki = createNotesTree(wikiroot.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
+
+    # Change the page content
+    rootwiki["Страница 1"].content = "1111"
+
+    assert not events.is_page_update
+    assert events.page_update_sender is None
+
+
+def test_update_tags_event(
+    application: Application,
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    """Test the events firing on the page tags update."""
+    assert not events.is_tree_update
+    assert not events.is_page_update
+    assert not events.is_page_create
+
+    # Create a wiki
+    rootwiki = createNotesTree(wikiroot.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
+
+    application.wikiroot = rootwiki
+
+    # Change the page tags
+    rootwiki["Страница 1"].tags = ["test"]
+
+    assert events.is_page_update
+    assert events.page_update_sender == rootwiki["Страница 1"]
+    assert events.prev_kwargs["change"] == PAGE_UPDATE_TAGS
+
+
+def test_update_tags_no_event(
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    """Test the events not firing on the page tags update."""
+    assert not events.is_tree_update
+    assert not events.is_page_update
+    assert not events.is_page_create
+
+    # Create a wiki
+    rootwiki = createNotesTree(wikiroot.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
+
+    # Change the page tags
+    rootwiki["Страница 1"].tags = ["test"]
+
+    assert not events.is_page_update
+    assert events.page_update_sender is None
+
+
+def test_update_icon(
+    application: Application,
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    """Test the events firing on the page icon update."""
+    assert not events.is_tree_update
+    assert not events.is_page_update
+    assert not events.is_page_create
+
+    # Create a wiki
+    rootwiki = createNotesTree(wikiroot.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
+
+    application.wikiroot = rootwiki
+
+    # Change the page icon
+    rootwiki["Страница 1"].icon = "testdata/images/feed.gif"
+
+    assert events.is_page_update
+    assert events.page_update_sender == rootwiki["Страница 1"]
+    assert events.prev_kwargs["change"] == PAGE_UPDATE_ICON
+
+    assert not events.is_tree_update
+
+
+def test_update_icon_no_event(
+    application: Application,
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    """Test the events not firing on the page icon update."""
+    assert not events.is_tree_update
+    assert not events.is_page_update
+    assert not events.is_page_create
+
+    # Create a wiki
+    rootwiki = createNotesTree(wikiroot.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
+
+    application.wikiroot = rootwiki
+
+    # Change the page icon
+    rootwiki["Страница 1"].icon = "testdata/images/feed.gif"
+
+    assert events.is_page_update
+    assert events.page_update_sender == rootwiki["Страница 1"]
+
+    assert not events.is_tree_update
+
+
+def test_page_select_create(
+    application: Application,
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    rootwiki = createNotesTree(wikiroot.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
+    TextPageFactory().create(rootwiki, "Страница 2", [])
+    TextPageFactory().create(rootwiki["Страница 2"], "Страница 3", [])
+
+    application.wikiroot = rootwiki
+
+    assert rootwiki.selectedPage is None
+
+    rootwiki.selectedPage = rootwiki["Страница 1"]
+
+    assert rootwiki.selectedPage == rootwiki["Страница 1"]
+    assert events.is_page_select
+    assert events.page_select_sender == rootwiki["Страница 1"]
+    assert events.page_select_count == 1
+
+    rootwiki.selectedPage = rootwiki["Страница 2/Страница 3"]
+
+    assert rootwiki.selectedPage == rootwiki["Страница 2/Страница 3"]
+    assert events.is_page_select
+    assert events.page_select_sender == rootwiki["Страница 2/Страница 3"]
+    assert events.page_select_count == 2
+
+
+def test_page_select_create_no_event(
+    application: Application,
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    rootwiki = createNotesTree(wikiroot.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
+    TextPageFactory().create(rootwiki, "Страница 2", [])
+    TextPageFactory().create(rootwiki["Страница 2"], "Страница 3", [])
+
+    application.wikiroot = rootwiki
+
+    assert rootwiki.selectedPage is None
+
+    rootwiki.selectedPage = rootwiki["Страница 1"]
+
+    assert rootwiki.selectedPage == rootwiki["Страница 1"]
+    assert events.is_page_select
+
+
+def test_page_select_load(
+    application: Application,
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    rootwiki = createNotesTree(wikiroot.path)
+    TextPageFactory().create(rootwiki, "Страница 1", [])
+    TextPageFactory().create(rootwiki, "Страница 2", [])
+    TextPageFactory().create(rootwiki["Страница 2"], "Страница 3", [])
+
+    document = loadNotesTree(wikiroot.path)
+    application.wikiroot = document
+
+    assert document.selectedPage is None
+
+    document.selectedPage = document["Страница 1"]
+
+    assert document.selectedPage == document["Страница 1"]
+    assert events.is_page_select
+    assert events.page_select_sender == document["Страница 1"]
+    assert events.page_select_count == 1
+
+    document.selectedPage = document["Страница 2/Страница 3"]
+
+    assert document.selectedPage == document["Страница 2/Страница 3"]
+    assert events.is_page_select
+    assert events.page_select_sender == document["Страница 2/Страница 3"]
+    assert events.page_select_count == 2
+
+
+def test_change_attach_subdir(
+    application: Application,
+    wikiroot: WikiDocument,
+    events: _EventsRecorder,
+) -> None:
+    rootwiki = createNotesTree(wikiroot.path)
+    page = TextPageFactory().create(rootwiki, "Страница 1", [])
+    application.wikiroot = rootwiki
+
+    page.currentAttachSubdir = "xxx"
+
+    assert events.page_attach_change_subdir_count == 1

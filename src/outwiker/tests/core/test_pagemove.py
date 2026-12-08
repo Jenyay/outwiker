@@ -1,224 +1,220 @@
-# -*- coding: utf-8 -*-
-"""
-Тесты на перемещение заметок по дереву
-"""
+"""Tests for moving the wiki pages in the tree."""
 
 import os.path
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
-from outwiker.api.core.tree import createNotesTree
-from outwiker.core.exceptions import DuplicateTitle, TreeException
+import pytest
+
+from outwiker.api.core.tree import WikiDocument
 from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
-
+from outwiker.core.exceptions import DuplicateTitle, TreeException
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class MoveTest(unittest.TestCase):
+@pytest.fixture
+def wiki(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with the tree of pages used in the move tests."""
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    factory.create(wikiroot["Страница 1"], "Страница 5", [])
+    factory.create(wikiroot, "страница 4", [])
+    factory.create(wikiroot, "страница 444", [])
+    return wikiroot
+
+
+@pytest.fixture
+def opened_wiki(application: Application, wiki: WikiDocument) -> Iterator[WikiDocument]:
     """
-    Тест для проверки перемещения заметок по дереву
+    Wiki opened in the application.
+
+    The application is shared between the tests of the module, so the wiki is
+    closed on teardown.
     """
+    application.wikiroot = wiki
 
-    def setUp(self):
-        # Количество срабатываний особытий при обновлении страницы
-        self.treeUpdateCount = 0
-        self.treeUpdateSender = None
-        self._application = Application()
+    yield wiki
 
-        # Здесь будет создаваться вики
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+    application.wikiroot = None
 
-        self.wiki = createNotesTree(self.path)
 
-        factory = TextPageFactory()
-        factory.create(self.wiki, "Страница 1", [])
-        factory.create(self.wiki, "Страница 2", [])
-        factory.create(self.wiki["Страница 2"], "Страница 3", [])
-        factory.create(self.wiki["Страница 2/Страница 3"], "Страница 4", [])
-        factory.create(self.wiki["Страница 1"], "Страница 5", [])
-        factory.create(self.wiki, "страница 4", [])
-        factory.create(self.wiki, "страница 444", [])
+@pytest.fixture
+def tree_update_events() -> Iterator[Callable[[Any], SimpleNamespace]]:
+    """
+    Factory of the recorders of the onTreeUpdate events.
 
-        self._application.wikiroot = None
+    All the subscribed handlers are unsubscribed on teardown.
+    """
+    subscribed: list[tuple[Any, Any]] = []
 
-    def tearDown(self):
-        removeDir(self.path)
-        self._application.wikiroot = None
+    def _make(events: Any) -> SimpleNamespace:
+        recorder = SimpleNamespace(count=0, sender=None)
 
-    def onTreeUpdate(self, sender):
-        self.treeUpdateCount += 1
-        self.treeUpdateSender = sender
+        def _on_tree_update(sender: Any) -> None:
+            recorder.count += 1
+            recorder.sender = sender
 
-    def test1(self):
-        self.treeUpdateCount = 0
-        self._application.wikiroot = self.wiki
+        events += _on_tree_update
+        subscribed.append((events, _on_tree_update))
+        return recorder
 
-        self._application.onTreeUpdate += self.onTreeUpdate
+    yield _make
 
-        self.wiki["Страница 1/Страница 5"].moveTo(self.wiki)
+    for events, handler in subscribed:
+        events -= handler
 
-        self.assertEqual(self.treeUpdateCount, 1)
 
-        self.assertEqual(len(self.wiki["Страница 1"]), 0)
-        self.assertEqual(len(self.wiki), 5)
-        self.assertEqual(self.wiki["Страница 5"].title, "Страница 5")
-        self.assertEqual(self.wiki["Страница 5"].parent, self.wiki)
-        self.assertEqual(self.wiki["Страница 5"].parent, self.wiki)
-        self.assertEqual(self.wiki["Страница 5"].subpath, "Страница 5")
+def _assert_moved_to_root(wiki: WikiDocument) -> None:
+    """Check that the page Страница 5 is moved to the root of the wiki."""
+    assert len(wiki["Страница 1"]) == 0
+    assert len(wiki) == 5
+    assert wiki["Страница 5"].title == "Страница 5"
+    assert wiki["Страница 5"].parent == wiki
+    assert wiki["Страница 5"].parent == wiki
+    assert wiki["Страница 5"].subpath == "Страница 5"
 
-        self._application.onTreeUpdate += self.onTreeUpdate
 
-    def testNoEvent(self):
-        self.treeUpdateCount = 0
-        self._application.wikiroot = None
+def test_1(
+    opened_wiki: WikiDocument,
+    application: Application,
+    tree_update_events: Callable[[Any], SimpleNamespace],
+) -> None:
+    recorder = tree_update_events(application.onTreeUpdate)
 
-        self._application.onTreeUpdate += self.onTreeUpdate
+    opened_wiki["Страница 1/Страница 5"].moveTo(opened_wiki)
 
-        self.wiki["Страница 1/Страница 5"].moveTo(self.wiki)
+    assert recorder.count == 1
 
-        self.assertEqual(self.treeUpdateCount, 0)
+    _assert_moved_to_root(opened_wiki)
 
-        self.assertEqual(len(self.wiki["Страница 1"]), 0)
-        self.assertEqual(len(self.wiki), 5)
-        self.assertEqual(self.wiki["Страница 5"].title, "Страница 5")
-        self.assertEqual(self.wiki["Страница 5"].parent, self.wiki)
-        self.assertEqual(self.wiki["Страница 5"].parent, self.wiki)
-        self.assertEqual(self.wiki["Страница 5"].subpath, "Страница 5")
 
-        self._application.onTreeUpdate += self.onTreeUpdate
+def test_no_event(
+    wiki: WikiDocument,
+    application: Application,
+    tree_update_events: Callable[[Any], SimpleNamespace],
+) -> None:
+    recorder = tree_update_events(application.onTreeUpdate)
 
-    def test2(self):
-        self.wiki["Страница 1"].moveTo(self.wiki["Страница 2/Страница 3"])
+    wiki["Страница 1/Страница 5"].moveTo(wiki)
 
-        self.assertEqual(self.wiki["Страница 1"], None)
-        self.assertTrue(
-            os.path.exists(
-                os.path.join(self.wiki["Страница 2/Страница 3"].path, "Страница 1")
+    assert recorder.count == 0
+
+    _assert_moved_to_root(wiki)
+
+
+def test_2(wiki: WikiDocument) -> None:
+    wiki["Страница 1"].moveTo(wiki["Страница 2/Страница 3"])
+
+    assert wiki["Страница 1"] is None
+    assert os.path.exists(
+        os.path.join(wiki["Страница 2/Страница 3"].path, "Страница 1")
+    )
+
+    assert len(wiki["Страница 2/Страница 3"]) == 2
+    assert len(wiki) == 3
+    assert wiki["Страница 2/Страница 3/Страница 1"].title == "Страница 1"
+    assert (
+        wiki["Страница 2/Страница 3/Страница 1/Страница 5"].title == "Страница 5"
+    )
+    assert (
+        wiki["Страница 2/Страница 3/Страница 1"].subpath
+        == "Страница 2/Страница 3/Страница 1"
+    )
+
+    assert (
+        wiki["Страница 2/Страница 3/Страница 1/Страница 5"].subpath
+        == "Страница 2/Страница 3/Страница 1/Страница 5"
+    )
+
+
+def test_3(wiki: WikiDocument) -> None:
+    with pytest.raises(DuplicateTitle):
+        wiki["Страница 2/Страница 3/Страница 4"].moveTo(wiki)
+
+
+def test_4(wiki: WikiDocument) -> None:
+    wiki["страница 4"].moveTo(wiki["страница 444"])
+
+    assert wiki["страница 4"] is None
+    assert os.path.exists(os.path.join(wiki["страница 444"].path, "страница 4"))
+    assert len(wiki["страница 444"]) == 1
+    assert wiki["страница 444/страница 4"].title == "страница 4"
+
+
+def test_move_to_self(wiki: WikiDocument) -> None:
+    with pytest.raises(TreeException):
+        wiki["Страница 1"].moveTo(wiki["Страница 1"])
+
+    assert wiki["Страница 1"] is not None
+    assert len(wiki) == 4
+
+
+def test_move_to_child_1(wiki: WikiDocument) -> None:
+    with pytest.raises(TreeException):
+        wiki["Страница 2"].moveTo(wiki["Страница 2/Страница 3"])
+
+    assert wiki["Страница 2"] is not None
+    assert len(wiki) == 4
+
+
+def test_move_to_child_2(wiki: WikiDocument) -> None:
+    with pytest.raises(TreeException):
+        wiki["Страница 2"].moveTo(wiki["Страница 2/Страница 3/Страница 4"])
+
+    assert wiki["Страница 2"] is not None
+    assert len(wiki) == 4
+
+
+def test_move_invalid(wiki: WikiDocument, samplefiles_path: Path) -> None:
+    """What if somebody locks the folder with the page?"""
+    page = wiki["Страница 1"]
+    attachname = "add.png"
+
+    attach = Attachment(page)
+    attach.attach([str(samplefiles_path / attachname)])
+
+    # Open a file for writing in the attachments folder
+    # to make it impossible to move the folder
+    with open(attach.getFullPath("lock.tmp", True), "w"):
+        try:
+            page.moveTo(wiki["Страница 2/Страница 3"])
+        except TreeException:
+            # If the page could not be moved
+            assert wiki["Страница 2/Страница 3/Страница 1"] is None
+            assert wiki["Страница 1"] is not None
+            assert len(wiki["Страница 2/Страница 3"]) == 1
+
+            assert os.path.exists(page.path)
+            assert not os.path.exists(
+                os.path.join(wiki["Страница 2/Страница 3"].path, "Страница 1")
             )
-        )
 
-        self.assertEqual(len(self.wiki["Страница 2/Страница 3"]), 2)
-        self.assertEqual(len(self.wiki), 3)
-        self.assertEqual(
-            self.wiki["Страница 2/Страница 3/Страница 1"].title, "Страница 1"
-        )
-        self.assertEqual(
-            self.wiki["Страница 2/Страница 3/Страница 1/Страница 5"].title, "Страница 5"
-        )
-        self.assertEqual(
-            self.wiki["Страница 2/Страница 3/Страница 1"].subpath,
-            "Страница 2/Страница 3/Страница 1",
-        )
+            assert os.path.exists(attach.getFullPath(attachname))
+        else:
+            # If the page was moved, check that it really moved
+            assert wiki["Страница 1"] is None
+            assert os.path.exists(
+                os.path.join(wiki["Страница 2/Страница 3"].path, "Страница 1")
+            )
 
-        self.assertEqual(
-            self.wiki["Страница 2/Страница 3/Страница 1/Страница 5"].subpath,
-            "Страница 2/Страница 3/Страница 1/Страница 5",
-        )
-
-    def test3(self):
-        self.assertRaises(
-            DuplicateTitle,
-            self.wiki["Страница 2/Страница 3/Страница 4"].moveTo,
-            self.wiki,
-        )
-
-    def test4(self):
-        self.wiki["страница 4"].moveTo(self.wiki["страница 444"])
-
-        self.assertEqual(self.wiki["страница 4"], None)
-        self.assertTrue(
-            os.path.exists(os.path.join(self.wiki["страница 444"].path, "страница 4"))
-        )
-        self.assertEqual(len(self.wiki["страница 444"]), 1)
-        self.assertEqual(self.wiki["страница 444/страница 4"].title, "страница 4")
-
-    def testMoveToSelf(self):
-        self.assertRaises(
-            TreeException, self.wiki["Страница 1"].moveTo, self.wiki["Страница 1"]
-        )
-
-        self.assertNotEqual(self.wiki["Страница 1"], None)
-        self.assertEqual(len(self.wiki), 4)
-
-    def testMoveToChild1(self):
-        self.assertRaises(
-            TreeException,
-            self.wiki["Страница 2"].moveTo,
-            self.wiki["Страница 2/Страница 3"],
-        )
-
-        self.assertNotEqual(self.wiki["Страница 2"], None)
-        self.assertEqual(len(self.wiki), 4)
-
-    def testMoveToChild2(self):
-        self.assertRaises(
-            TreeException,
-            self.wiki["Страница 2"].moveTo,
-            self.wiki["Страница 2/Страница 3/Страница 4"],
-        )
-
-        self.assertNotEqual(self.wiki["Страница 2"], None)
-        self.assertEqual(len(self.wiki), 4)
-
-    def testMoveInvalid(self):
-        """
-        А что, если кто-то блокирует папку с заметкой?
-        """
-        page = self.wiki["Страница 1"]
-        attachname = "add.png"
-
-        attach = Attachment(page)
-        attach.attach([os.path.join("testdata/samplefiles", attachname)])
-
-        # Откроем на запись файл в папке с вложениями,
-        # чтобы нельзя было переместить папку
-        with open(attach.getFullPath("lock.tmp", True), "w"):
-            try:
-                page.moveTo(self.wiki["Страница 2/Страница 3"])
-            except TreeException:
-                # Если не удалось переместить страницу
-                self.assertEqual(self.wiki["Страница 2/Страница 3/Страница 1"], None)
-                self.assertNotEqual(self.wiki["Страница 1"], None)
-                self.assertEqual(len(self.wiki["Страница 2/Страница 3"]), 1)
-
-                self.assertTrue(os.path.exists(page.path))
-                self.assertFalse(
-                    os.path.exists(
-                        os.path.join(
-                            self.wiki["Страница 2/Страница 3"].path, "Страница 1"
-                        )
-                    )
-                )
-
-                self.assertTrue(os.path.exists(attach.getFullPath(attachname)))
-            else:
-                # А если страницу переместить удалось, то проверим,
-                # что она действительно перенеслась
-                self.assertEqual(self.wiki["Страница 1"], None)
-                self.assertTrue(
-                    os.path.exists(
-                        os.path.join(
-                            self.wiki["Страница 2/Страница 3"].path, "Страница 1"
-                        )
-                    )
-                )
-
-                self.assertEqual(len(self.wiki["Страница 2/Страница 3"]), 2)
-                self.assertEqual(len(self.wiki), 3)
-                self.assertEqual(
-                    self.wiki["Страница 2/Страница 3/Страница 1"].title, "Страница 1"
-                )
-                self.assertEqual(
-                    self.wiki["Страница 2/Страница 3/Страница 1/Страница 5"].title,
-                    "Страница 5",
-                )
-                self.assertEqual(
-                    self.wiki["Страница 2/Страница 3/Страница 1"].subpath,
-                    "Страница 2/Страница 3/Страница 1",
-                )
-                self.assertEqual(
-                    self.wiki["Страница 2/Страница 3/Страница 1/Страница 5"].subpath,
-                    "Страница 2/Страница 3/Страница 1/Страница 5",
-                )
+            assert len(wiki["Страница 2/Страница 3"]) == 2
+            assert len(wiki) == 3
+            assert wiki["Страница 2/Страница 3/Страница 1"].title == "Страница 1"
+            assert (
+                wiki["Страница 2/Страница 3/Страница 1/Страница 5"].title
+                == "Страница 5"
+            )
+            assert (
+                wiki["Страница 2/Страница 3/Страница 1"].subpath
+                == "Страница 2/Страница 3/Страница 1"
+            )
+            assert (
+                wiki["Страница 2/Страница 3/Страница 1/Страница 5"].subpath
+                == "Страница 2/Страница 3/Страница 1/Страница 5"
+            )

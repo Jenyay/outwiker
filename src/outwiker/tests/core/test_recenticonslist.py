@@ -1,161 +1,189 @@
-# -*- coding: utf-8 -*-
+"""Tests for the list of the recently used icons."""
 
-import os.path
-from tempfile import mkdtemp
-from unittest import TestCase
+from collections.abc import Iterator
+from pathlib import Path
 
+import pytest
+
+from outwiker.core.application import Application
+from outwiker.core.config import Config
+from outwiker.core.defines import RECENT_ICONS_SECTION
 from outwiker.core.recenticonslist import RecentIconsList
-from outwiker.tests.utils import removeDir, createFile
-from outwiker.tests.basetestcases import BaseOutWikerMixin
 
 
-class RecentIconsListTest(BaseOutWikerMixin, TestCase):
-    def setUp(self):
-        self.initApplication()
-        self.config = self.application.config
-        self.icons_path = mkdtemp(suffix="значки", prefix="outwiker")
+@pytest.fixture
+def config(application: Application) -> Iterator[Config]:
+    """Application configuration without the list of the recent icons."""
+    application.config.remove_section(RECENT_ICONS_SECTION)
 
-    def tearDown(self):
-        self.destroyApplication()
-        removeDir(self.icons_path)
+    yield application.config
 
-    def test_empty_01(self):
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        icons_list = controller.getRecentIcons()
+    application.config.remove_section(RECENT_ICONS_SECTION)
 
-        self.assertEqual(icons_list, [])
 
-    def test_empty_02(self):
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        icons_list = controller.getRecentIcons()
+def _add_icons(
+    controller: RecentIconsList,
+    tmp_path: Path,
+    count: int,
+    suffix_fname: str = "",
+) -> None:
+    """Create the icon files and add them to the list."""
+    for number in range(count):
+        fname = f"icon_{number}_{suffix_fname}"
+        icon_path = tmp_path / fname
+        icon_path.touch()
+        controller.add(str(icon_path))
 
-        self.assertEqual(icons_list, [])
 
-    def test_add_icons_01(self):
-        count = 1
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, count)
-        icons_list = controller.getRecentIcons()
-        self.assertEqual(len(icons_list), 1)
+def _add_invalid_icons(
+    controller: RecentIconsList,
+    tmp_path: Path,
+    count: int,
+    suffix_fname: str = "",
+) -> None:
+    """Add the paths of the missing files to the list."""
+    for number in range(count):
+        fname = f"icon_{number}_{suffix_fname}"
+        icon_path = tmp_path / fname
+        controller.add(str(icon_path))
 
-    def test_add_icons_02(self):
-        count = 2
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, count)
-        icons_list = controller.getRecentIcons()
-        self.assertEqual(len(icons_list), 2)
 
-    def test_add_icons_03_limit(self):
-        count = 2
-        controller = RecentIconsList(1, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, count)
-        icons_list = controller.getRecentIcons()
-        self.assertEqual(len(icons_list), 1)
+def test_empty_01(config: Config, tmp_path: Path) -> None:
+    controller = RecentIconsList(10, config, tmp_path)
+    icons_list = controller.getRecentIcons()
 
-    def test_add_icons_04_limit(self):
-        count = 1
-        controller = RecentIconsList(1, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, count)
-        icons_list = controller.getRecentIcons()
-        self.assertEqual(len(icons_list), 1)
+    assert icons_list == []
 
-    def test_add_icons_05_limit(self):
-        count = 10
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, count)
-        icons_list = controller.getRecentIcons()
-        self.assertEqual(len(icons_list), 10)
 
-    def test_add_icons_06_limit(self):
-        count = 11
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, count)
-        icons_list = controller.getRecentIcons()
-        self.assertEqual(len(icons_list), 10)
+def test_empty_02(config: Config, tmp_path: Path) -> None:
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    icons_list = controller.getRecentIcons()
 
-    def test_add_icons_07(self):
-        count = 1
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, count)
-        icons_list = controller.getRecentIcons()
+    assert icons_list == []
 
-        controller2 = RecentIconsList(10, self.config, self.icons_path)
-        controller2.load()
-        icons_list2 = controller2.getRecentIcons()
 
-        self.assertEqual(icons_list, icons_list2)
+def test_add_icons_01(config: Config, tmp_path: Path) -> None:
+    count = 1
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, count)
+    icons_list = controller.getRecentIcons()
+    assert len(icons_list) == 1
 
-    def test_add_icons_08(self):
-        count = 10
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, count)
-        icons_list = controller.getRecentIcons()
 
-        controller2 = RecentIconsList(10, self.config, self.icons_path)
-        controller2.load()
-        icons_list2 = controller2.getRecentIcons()
+def test_add_icons_02(config: Config, tmp_path: Path) -> None:
+    count = 2
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, count)
+    icons_list = controller.getRecentIcons()
+    assert len(icons_list) == 2
 
-        self.assertEqual(icons_list, icons_list2)
 
-    def test_add_icons_09(self):
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, 2, "xxx")
-        self._add_icons(controller, 2, "yyy")
-        icons_list = controller.getRecentIcons()
+def test_add_icons_03_limit(config: Config, tmp_path: Path) -> None:
+    count = 2
+    controller = RecentIconsList(1, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, count)
+    icons_list = controller.getRecentIcons()
+    assert len(icons_list) == 1
 
-        controller2 = RecentIconsList(10, self.config, self.icons_path)
-        controller2.load()
-        icons_list2 = controller2.getRecentIcons()
 
-        self.assertEqual(len(icons_list), 4)
-        self.assertEqual(icons_list, icons_list2)
+def test_add_icons_04_limit(config: Config, tmp_path: Path) -> None:
+    count = 1
+    controller = RecentIconsList(1, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, count)
+    icons_list = controller.getRecentIcons()
+    assert len(icons_list) == 1
 
-    def test_add_icons_10(self):
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        self._add_invalid_icons(controller, 2)
-        icons_list = controller.getRecentIcons()
 
-        controller2 = RecentIconsList(10, self.config, self.icons_path)
-        controller2.load()
-        icons_list2 = controller2.getRecentIcons()
+def test_add_icons_05_limit(config: Config, tmp_path: Path) -> None:
+    count = 10
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, count)
+    icons_list = controller.getRecentIcons()
+    assert len(icons_list) == 10
 
-        self.assertEqual(len(icons_list), 2)
-        self.assertEqual(len(icons_list2), 0)
 
-    def test_add_icons_11(self):
-        controller = RecentIconsList(10, self.config, self.icons_path)
-        controller.load()
-        self._add_icons(controller, 2, "xxx")
-        self._add_invalid_icons(controller, 2, "yyy")
-        icons_list = controller.getRecentIcons()
+def test_add_icons_06_limit(config: Config, tmp_path: Path) -> None:
+    count = 11
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, count)
+    icons_list = controller.getRecentIcons()
+    assert len(icons_list) == 10
 
-        controller2 = RecentIconsList(10, self.config, self.icons_path)
-        controller2.load()
-        icons_list2 = controller2.getRecentIcons()
 
-        self.assertEqual(len(icons_list), 4)
-        self.assertEqual(len(icons_list2), 2)
+def test_add_icons_07(config: Config, tmp_path: Path) -> None:
+    count = 1
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, count)
+    icons_list = controller.getRecentIcons()
 
-    def _add_icons(self, controller, count, suffix_fname=""):
-        for n in range(count):
-            fname = "icon_{}_{}".format(n, suffix_fname)
-            icon_path = os.path.join(self.icons_path, fname)
-            createFile(icon_path)
-            controller.add(icon_path)
+    controller2 = RecentIconsList(10, config, tmp_path)
+    controller2.load()
+    icons_list2 = controller2.getRecentIcons()
 
-    def _add_invalid_icons(self, controller, count, suffix_fname=""):
-        for n in range(count):
-            fname = "icon_{}_{}".format(n, suffix_fname)
-            icon_path = os.path.join(self.icons_path, fname)
-            controller.add(icon_path)
+    assert icons_list == icons_list2
+
+
+def test_add_icons_08(config: Config, tmp_path: Path) -> None:
+    count = 10
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, count)
+    icons_list = controller.getRecentIcons()
+
+    controller2 = RecentIconsList(10, config, tmp_path)
+    controller2.load()
+    icons_list2 = controller2.getRecentIcons()
+
+    assert icons_list == icons_list2
+
+
+def test_add_icons_09(config: Config, tmp_path: Path) -> None:
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, 2, "xxx")
+    _add_icons(controller, tmp_path, 2, "yyy")
+    icons_list = controller.getRecentIcons()
+
+    controller2 = RecentIconsList(10, config, tmp_path)
+    controller2.load()
+    icons_list2 = controller2.getRecentIcons()
+
+    assert len(icons_list) == 4
+    assert icons_list == icons_list2
+
+
+def test_add_icons_10(config: Config, tmp_path: Path) -> None:
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    _add_invalid_icons(controller, tmp_path, 2)
+    icons_list = controller.getRecentIcons()
+
+    controller2 = RecentIconsList(10, config, tmp_path)
+    controller2.load()
+    icons_list2 = controller2.getRecentIcons()
+
+    assert len(icons_list) == 2
+    assert len(icons_list2) == 0
+
+
+def test_add_icons_11(config: Config, tmp_path: Path) -> None:
+    controller = RecentIconsList(10, config, tmp_path)
+    controller.load()
+    _add_icons(controller, tmp_path, 2, "xxx")
+    _add_invalid_icons(controller, tmp_path, 2, "yyy")
+    icons_list = controller.getRecentIcons()
+
+    controller2 = RecentIconsList(10, config, tmp_path)
+    controller2.load()
+    icons_list2 = controller2.getRecentIcons()
+
+    assert len(icons_list) == 4
+    assert len(icons_list2) == 2

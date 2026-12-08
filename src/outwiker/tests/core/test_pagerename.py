@@ -1,168 +1,212 @@
-# -*- coding: utf-8 -*-
+"""Tests for renaming the wiki pages."""
 
-from datetime import datetime
 import os.path
-import unittest
-from tempfile import mkdtemp
+from collections.abc import Callable, Iterator
+from datetime import datetime
+from types import SimpleNamespace
+from typing import Any
 
-from outwiker.api.core.tree import createNotesTree, loadNotesTree
-from outwiker.core.attachment import Attachment
+import pytest
+
+from outwiker.api.core.tree import WikiDocument, WikiPage, loadNotesTree
 from outwiker.core.application import Application
+from outwiker.core.attachment import Attachment
 from outwiker.core.exceptions import DuplicateTitle
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
 
 
-class RenameTest(unittest.TestCase):
-    def setUp(self):
-        self._application = Application()
-        self.path = mkdtemp(prefix="Абырвалг абыр")
+@pytest.fixture
+def wiki_with_pages(wikiroot: WikiDocument) -> WikiDocument:
+    """Wiki with the tree of pages used in the rename tests."""
+    factory = TextPageFactory()
+    factory.create(wikiroot, "Страница 1", [])
+    factory.create(wikiroot, "Страница 2", [])
+    factory.create(wikiroot["Страница 2"], "Страница 3", [])
+    factory.create(wikiroot["Страница 2/Страница 3"], "Страница 4", [])
+    factory.create(wikiroot["Страница 1"], "Страница 5", [])
+    factory.create(wikiroot, "Страница 6", [])
+    return wikiroot
 
-        self.wikiroot = createNotesTree(self.path)
 
-        factory = TextPageFactory()
-        factory.create(self.wikiroot, "Страница 1", [])
-        factory.create(self.wikiroot, "Страница 2", [])
-        factory.create(self.wikiroot["Страница 2"], "Страница 3", [])
-        factory.create(self.wikiroot["Страница 2/Страница 3"], "Страница 4", [])
-        factory.create(self.wikiroot["Страница 1"], "Страница 5", [])
-        factory.create(self.wikiroot, "Страница 6", [])
+@pytest.fixture
+def opened_application(
+    application: Application, wiki_with_pages: WikiDocument
+) -> Iterator[Application]:
+    """
+    Application with the wiki opened.
 
-        self.treeUpdateCount = 0
-        self.eventSender = None
+    The application is shared between the tests of the module, so the wiki is
+    closed on teardown.
+    """
+    application.wikiroot = wiki_with_pages
 
-        self._application.wikiroot = None
+    yield application
 
-    def __onPageRename(self, page, oldSubpath):
-        self.treeUpdateCount += 1
-        self.eventSender = page
+    application.wikiroot = None
 
-    def tearDown(self):
-        self._application.wikiroot = None
-        removeDir(self.path)
 
-    def testRename(self):
-        page = self.wikiroot["Страница 1"]
-        page.title = "Страница 1 new"
+@pytest.fixture
+def rename_events() -> Iterator[Callable[[Any], SimpleNamespace]]:
+    """
+    Factory of the recorders of the onPageRename events.
 
-        self.assertEqual(page.title, "Страница 1 new")
-        self.assertEqual(self.wikiroot["Страница 1 new"], page)
-        self.assertEqual(page.subpath, "Страница 1 new")
-        self.assertEqual(self.wikiroot["Страница 1"], None)
-        self.assertTrue(os.path.exists(self.wikiroot["Страница 1 new"].path))
+    All the subscribed handlers are unsubscribed on teardown.
+    """
+    subscribed: list[tuple[Any, Any]] = []
 
-    def testDateTime(self):
-        page = self.wikiroot["Страница 1"]
-        page.datetime = datetime(2020, 1, 1)
-        page.title = "Страница 1 new"
+    def _make(events: Any) -> SimpleNamespace:
+        recorder = SimpleNamespace(count=0, sender=None)
 
-        delta = datetime.now() - page.datetime
-        self.assertLess(abs(delta.seconds), 30)
+        def _on_page_rename(page: WikiPage, oldSubpath: str) -> None:
+            recorder.count += 1
+            recorder.sender = page
 
-    def testEvent(self):
-        self._application.onPageRename += self.__onPageRename
-        self._application.wikiroot = self.wikiroot
+        events += _on_page_rename
+        subscribed.append((events, _on_page_rename))
+        return recorder
 
-        page = self.wikiroot["Страница 1"]
-        page.title = "Страница 1 new"
+    yield _make
 
-        self.assertEqual(self.treeUpdateCount, 1)
-        self.assertEqual(self.eventSender, self.wikiroot["Страница 1 new"])
-        self.assertEqual(self.eventSender, page)
-        self._application.onPageRename -= self.__onPageRename
+    for events, handler in subscribed:
+        events -= handler
 
-    def testNoEvent(self):
-        self._application.onPageRename += self.__onPageRename
 
-        page = self.wikiroot["Страница 1"]
-        page.title = "Страница 1 new"
+def test_rename(wiki_with_pages: WikiDocument) -> None:
+    page = wiki_with_pages["Страница 1"]
+    page.title = "Страница 1 new"
 
-        self.assertEqual(self.treeUpdateCount, 0)
-        self.assertEqual(self.eventSender, None)
-        self._application.onPageRename -= self.__onPageRename
+    assert page.title == "Страница 1 new"
+    assert wiki_with_pages["Страница 1 new"] == page
+    assert page.subpath == "Страница 1 new"
+    assert wiki_with_pages["Страница 1"] is None
+    assert os.path.exists(wiki_with_pages["Страница 1 new"].path)
 
-    def testInvalidRename(self):
-        def rename(page, newtitle):
-            page.title = newtitle
 
-        self.assertRaises(
-            DuplicateTitle, rename, self.wikiroot["Страница 1"], "СтраНица 6"
-        )
+def test_date_time(wiki_with_pages: WikiDocument) -> None:
+    page = wiki_with_pages["Страница 1"]
+    page.datetime = datetime(2020, 1, 1)
+    page.title = "Страница 1 new"
 
-    def testRename2(self):
-        page = self.wikiroot["Страница 2/Страница 3"]
-        page.title = "Страница 3 new"
+    delta = datetime.now() - page.datetime
+    assert abs(delta.seconds) < 30
 
-        self.assertEqual(page.title, "Страница 3 new")
-        self.assertEqual(self.wikiroot["Страница 2/Страница 3 new"], page)
-        self.assertEqual(page.subpath, "Страница 2/Страница 3 new")
-        self.assertEqual(self.wikiroot["Страница 2/Страница 3"], None)
 
-    def testRename3(self):
-        page3 = self.wikiroot["Страница 2/Страница 3"]
-        page4 = page3["Страница 4"]
+def test_event(
+    opened_application: Application,
+    wiki_with_pages: WikiDocument,
+    rename_events: Callable[[Any], SimpleNamespace],
+) -> None:
+    recorder = rename_events(opened_application.onPageRename)
 
-        page3.title = "Страница 3 new"
+    page = wiki_with_pages["Страница 1"]
+    page.title = "Страница 1 new"
 
-        self.assertEqual(page3["Страница 4"], page4)
-        self.assertEqual(self.wikiroot["Страница 2/Страница 3 new/Страница 4"], page4)
+    assert recorder.count == 1
+    assert recorder.sender == wiki_with_pages["Страница 1 new"]
+    assert recorder.sender == page
 
-    def testRename4(self):
-        page = self.wikiroot["Страница 1"]
-        page.title = "СтрАницА 1"
 
-        self.assertEqual(page.title, "СтрАницА 1")
-        self.assertEqual(self.wikiroot["СтрАницА 1"], page)
-        self.assertEqual(page.subpath, "СтрАницА 1")
+def test_no_event(
+    application: Application,
+    wiki_with_pages: WikiDocument,
+    rename_events: Callable[[Any], SimpleNamespace],
+) -> None:
+    recorder = rename_events(application.onPageRename)
 
-    def testLoad(self):
-        page = self.wikiroot["Страница 1"]
-        page.title = "Страница 1 new"
+    page = wiki_with_pages["Страница 1"]
+    page.title = "Страница 1 new"
 
-        wiki = loadNotesTree(self.path)
-        self.assertNotEqual(wiki["Страница 1 new"], None)
-        self.assertEqual(wiki["Страница 1"], None)
+    assert recorder.count == 0
+    assert recorder.sender is None
 
-    def testPath(self):
-        page2 = self.wikiroot["Страница 2"]
-        page3 = self.wikiroot["Страница 2/Страница 3"]
-        page4 = self.wikiroot["Страница 2/Страница 3/Страница 4"]
 
-        page2.title = "Страница 2 new"
+def test_invalid_rename(wiki_with_pages: WikiDocument) -> None:
+    def rename(page: WikiPage, newtitle: str) -> None:
+        page.title = newtitle
 
-        self.assertEqual(page2.path, os.path.join(self.path, "Страница 2 new"))
-        self.assertEqual(
-            page3.path, os.path.join(self.path, "Страница 2 new", "Страница 3")
-        )
-        self.assertEqual(
-            page4.path,
-            os.path.join(self.path, "Страница 2 new", "Страница 3", "Страница 4"),
-        )
+    with pytest.raises(DuplicateTitle):
+        rename(wiki_with_pages["Страница 1"], "СтраНица 6")
 
-    def testConfig(self):
-        page2 = self.wikiroot["Страница 2"]
-        page3 = self.wikiroot["Страница 2/Страница 3"]
-        page4 = self.wikiroot["Страница 2/Страница 3/Страница 4"]
 
-        page2.title = "Страница 2 new"
+def test_rename_2(wiki_with_pages: WikiDocument) -> None:
+    page = wiki_with_pages["Страница 2/Страница 3"]
+    page.title = "Страница 3 new"
 
-        page2.tags = ["тег 1"]
-        page3.tags = ["тег 2"]
-        page4.tags = ["тег 3"]
+    assert page.title == "Страница 3 new"
+    assert wiki_with_pages["Страница 2/Страница 3 new"] == page
+    assert page.subpath == "Страница 2/Страница 3 new"
+    assert wiki_with_pages["Страница 2/Страница 3"] is None
 
-        self.assertEqual(page2.tags[0], "тег 1")
-        self.assertEqual(page3.tags[0], "тег 2")
-        self.assertEqual(page4.tags[0], "тег 3")
 
-    def testRenameError(self):
-        page = self.wikiroot["Страница 2"]
-        attach = Attachment(page)
+def test_rename_3(wiki_with_pages: WikiDocument) -> None:
+    page3 = wiki_with_pages["Страница 2/Страница 3"]
+    page4 = page3["Страница 4"]
 
-        with open(attach.getFullPath("111.txt", True), "w"):
-            try:
-                page.title = "Новое имя"
-            except OSError:
-                pass
-            else:
-                self.assertTrue(os.path.exists(self.wikiroot["Новое имя"].path))
-                self.assertEqual(self.wikiroot["Страница 2"], None)
+    page3.title = "Страница 3 new"
+
+    assert page3["Страница 4"] == page4
+    assert wiki_with_pages["Страница 2/Страница 3 new/Страница 4"] == page4
+
+
+def test_rename_4(wiki_with_pages: WikiDocument) -> None:
+    page = wiki_with_pages["Страница 1"]
+    page.title = "СтрАницА 1"
+
+    assert page.title == "СтрАницА 1"
+    assert wiki_with_pages["СтрАницА 1"] == page
+    assert page.subpath == "СтрАницА 1"
+
+
+def test_load(wiki_with_pages: WikiDocument) -> None:
+    page = wiki_with_pages["Страница 1"]
+    page.title = "Страница 1 new"
+
+    wiki = loadNotesTree(wiki_with_pages.path)
+    assert wiki["Страница 1 new"] is not None
+    assert wiki["Страница 1"] is None
+
+
+def test_path(wiki_with_pages: WikiDocument) -> None:
+    page2 = wiki_with_pages["Страница 2"]
+    page3 = wiki_with_pages["Страница 2/Страница 3"]
+    page4 = wiki_with_pages["Страница 2/Страница 3/Страница 4"]
+
+    page2.title = "Страница 2 new"
+
+    assert page2.path == os.path.join(wiki_with_pages.path, "Страница 2 new")
+    assert page3.path == os.path.join(
+        wiki_with_pages.path, "Страница 2 new", "Страница 3"
+    )
+    assert page4.path == os.path.join(
+        wiki_with_pages.path, "Страница 2 new", "Страница 3", "Страница 4"
+    )
+
+
+def test_config(wiki_with_pages: WikiDocument) -> None:
+    page2 = wiki_with_pages["Страница 2"]
+    page3 = wiki_with_pages["Страница 2/Страница 3"]
+    page4 = wiki_with_pages["Страница 2/Страница 3/Страница 4"]
+
+    page2.title = "Страница 2 new"
+
+    page2.tags = ["тег 1"]
+    page3.tags = ["тег 2"]
+    page4.tags = ["тег 3"]
+
+    assert page2.tags[0] == "тег 1"
+    assert page3.tags[0] == "тег 2"
+    assert page4.tags[0] == "тег 3"
+
+
+def test_rename_error(wiki_with_pages: WikiDocument) -> None:
+    page = wiki_with_pages["Страница 2"]
+    attach = Attachment(page)
+
+    with open(attach.getFullPath("111.txt", True), "w"):
+        try:
+            page.title = "Новое имя"
+        except OSError:
+            pass
+        else:
+            assert os.path.exists(wiki_with_pages["Новое имя"].path)
+            assert wiki_with_pages["Страница 2"] is None

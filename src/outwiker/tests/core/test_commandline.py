@@ -1,80 +1,91 @@
-# -*- coding: utf-8 -*-
+"""Tests for parsing the command line parameters."""
 
-import unittest
+import pytest
 
 from outwiker.core.commandline import CommandLine, CommandLineException
 
 
-class CommandLineTest(unittest.TestCase):
-    def test_Empty(self):
-        cl = CommandLine()
-        cl.parseParams([])
-        self.assertEqual(cl.wikipath, None)
-        self.assertFalse(cl.help)
-        self.assertFalse(cl.readonly)
-        self.assertFalse(cl.version)
+def test_empty() -> None:
+    cl = CommandLine()
+    cl.parseParams([])
+    assert cl.wikipath is None
+    assert not cl.help
+    assert not cl.readonly
+    assert not cl.version
 
-    def test_Single(self):
-        path = "/tmp/wikipath"
 
-        cl = CommandLine()
-        cl.parseParams([path])
-        self.assertEqual(cl.wikipath, path)
+def test_single() -> None:
+    path = "/tmp/wikipath"
 
-    def test_Over(self):
-        path = "/tmp/wikipath"
-        cl = CommandLine()
+    cl = CommandLine()
+    cl.parseParams([path])
+    assert cl.wikipath == path
 
-        self.assertRaises(CommandLineException, cl.parseParams, [path, "-abyrvalg"])
 
-    def test_Help_01(self):
-        cl = CommandLine()
-        cl.parseParams(["-h"])
-        self.assertTrue(cl.help)
+def test_over() -> None:
+    path = "/tmp/wikipath"
+    cl = CommandLine()
 
-    def test_Help_02(self):
-        cl = CommandLine()
-        cl.parseParams(["--help"])
-        self.assertTrue(cl.help)
+    with pytest.raises(CommandLineException):
+        cl.parseParams([path, "-abyrvalg"])
 
-    def test_ReadOnly_01(self):
-        cl = CommandLine()
-        cl.parseParams(["--readonly"])
 
-        self.assertTrue(cl.readonly)
+def test_help_01() -> None:
+    cl = CommandLine()
+    cl.parseParams(["-h"])
+    assert cl.help
 
-    def test_ReadOnly_02(self):
-        cl = CommandLine()
-        cl.parseParams(["-r"])
 
-        self.assertTrue(cl.readonly)
+def test_help_02() -> None:
+    cl = CommandLine()
+    cl.parseParams(["--help"])
+    assert cl.help
 
-    def test_Version_01(self):
-        cl = CommandLine()
-        cl.parseParams(["--version"])
 
-        self.assertTrue(cl.version)
+def test_read_only_01() -> None:
+    cl = CommandLine()
+    cl.parseParams(["--readonly"])
 
-    def test_Version_02(self):
-        cl = CommandLine()
-        cl.parseParams(["-v"])
+    assert cl.readonly
 
-        self.assertTrue(cl.version)
 
-    def test_PageId_01(self):
-        cl = CommandLine()
-        cl.parseParams(["--page=Page 1"])
+def test_read_only_02() -> None:
+    cl = CommandLine()
+    cl.parseParams(["-r"])
 
-        self.assertEqual(cl.page_id, "Page 1")
+    assert cl.readonly
 
-    def test_PageId_02(self):
-        cl = CommandLine()
-        cl.parseParams(["-p", "Page 1"])
 
-        self.assertEqual(cl.page_id, "Page 1")
+def test_version_01() -> None:
+    cl = CommandLine()
+    cl.parseParams(["--version"])
 
-    def test_PageId_03(self):
-        cl = CommandLine()
-        cl.parseParams([])
+    assert cl.version
 
-        self.assertIsNone(cl.page_id)
+
+def test_version_02() -> None:
+    cl = CommandLine()
+    cl.parseParams(["-v"])
+
+    assert cl.version
+
+
+def test_page_id_01() -> None:
+    cl = CommandLine()
+    cl.parseParams(["--page=Page 1"])
+
+    assert cl.page_id == "Page 1"
+
+
+def test_page_id_02() -> None:
+    cl = CommandLine()
+    cl.parseParams(["-p", "Page 1"])
+
+    assert cl.page_id == "Page 1"
+
+
+def test_page_id_03() -> None:
+    cl = CommandLine()
+    cl.parseParams([])
+
+    assert cl.page_id is None

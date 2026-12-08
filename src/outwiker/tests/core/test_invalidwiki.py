@@ -1,137 +1,104 @@
-# -*- coding: utf-8 -*-
-
-"""
-Тесты на загрузку вики с ошибками
-"""
+"""Tests for loading a wiki with errors."""
 
 import datetime
-import os.path
+import os
 import shutil
-import unittest
-from tempfile import mkdtemp
+from pathlib import Path
+
+import pytest
 
 from outwiker.api.core.tree import createNotesTree, loadNotesTree
 from outwiker.core.attachment import Attachment
 from outwiker.pages.text.textpage import TextPageFactory
-from outwiker.tests.utils import removeDir
+
+INVALID_WIKI_PATH = "testdata/invalidwiki"
 
 
-class InvalidWikiTest(unittest.TestCase):
-    def setUp(self):
-        self.defaultdate = datetime.datetime(2020, 1, 1)
-        self.path = "testdata/invalidwiki"
+# Date used to restore the wiki pages after the tests
+_DATE_DEFAULT = datetime.datetime(2020, 1, 1)
 
-    def testInvalidWikiRoot1(self):
-        """
-        Тест на обработку ошибки в файле __page.opt корня вики
-        """
 
-        def __createInvalidWiki1():
-            # Здесь будет создаваться вики
-            path = mkdtemp(prefix="Абырвалг абыр")
+def test_invalid_wiki_root1(tmp_path: Path) -> None:
+    """Test the handling of an error in the __page.opt file of the wiki root."""
+    # Here the wiki will be created
+    rootwiki = createNotesTree(tmp_path)
 
-            rootwiki = createNotesTree(path)
+    factory = TextPageFactory()
+    factory.create(rootwiki, "Страница 1", [])
+    factory.create(rootwiki["Страница 1"], "Страница 2", [])
 
-            factory = TextPageFactory()
-            factory.create(rootwiki, "Страница 1", [])
-            factory.create(rootwiki["Страница 1"], "Страница 2", [])
+    # Break the __page.opt file
+    with open(os.path.join(rootwiki.path, "__page.opt"), "w") as fp:
+        fp.write("wsfsdf sdf sdfasdfdsf \nasfasdsadf")
 
-            # Испортим файл __page.opt
-            with open(os.path.join(rootwiki.path, "__page.opt"), "w") as fp:
-                fp.write("wsfsdf sdf sdfasdfdsf \nasfasdsadf")
+    loadNotesTree(tmp_path)
 
-            return path
 
-        path = __createInvalidWiki1()
-        loadNotesTree(path)
+def test_invalid_wiki_root2(tmp_path: Path) -> None:
+    """Test the handling of an error in the __page.opt file of the wiki root."""
+    # Create the wiki in a folder that does not exist yet,
+    # so the folder is created on the fly
+    wiki_path = tmp_path / "wiki"
+    rootwiki = createNotesTree(wiki_path)
 
-        removeDir(path)
+    factory = TextPageFactory()
+    factory.create(rootwiki, "Страница 1", [])
+    factory.create(rootwiki["Страница 1"], "Страница 2", [])
 
-    def testInvalidWikiRoot2(self):
-        """
-        Тест на обработку ошибки в файле __page.opt корня вики
-        """
+    # Break the __page.opt file
+    with open(os.path.join(rootwiki.path, "__page.opt"), "w") as fp:
+        fp.write("[General]\naaa=xxx\n<<<<<<<<wsfsdf sdf sdfasdfdsf \nasfasdsadf")
 
-        def __createInvalidWiki2():
-            # Здесь будет создаваться вики
-            path = mkdtemp(prefix="Абырвалг абыр")
-            removeDir(path)
+    loadNotesTree(wiki_path)
 
-            rootwiki = createNotesTree(path)
 
-            factory = TextPageFactory()
-            factory.create(rootwiki, "Страница 1", [])
-            factory.create(rootwiki["Страница 1"], "Страница 2", [])
+def test_not_page() -> None:
+    """Test the folders that are not pages."""
+    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    page = wiki["Просто папка"]
+    assert page is None
 
-            # Испортим файл __page.opt
-            with open(os.path.join(rootwiki.path, "__page.opt"), "w") as fp:
-                fp.write(
-                    "[General]\naaa=xxx\n<<<<<<<<wsfsdf sdf sdfasdfdsf \nasfasdsadf"
-                )
 
-            return path
+def test_empty_attaches() -> None:
+    """Test the page without the folder with attaches."""
+    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    page = wiki["Страница без аттачей"]
+    assert len(Attachment(page).attachmentFull) == 0
+    page.datetime = _DATE_DEFAULT
 
-        path = __createInvalidWiki2()
-        loadNotesTree(path)
 
-        removeDir(path)
+def test_empty_attaches_2(samplefiles_path: Path) -> None:
+    """Attempt to attach files to a page without the __attach folder."""
+    files = ["accept.png", "add.png", "anchor.png"]
+    attaches = [str(samplefiles_path / fname) for fname in files]
 
-    def testNotPage(self):
-        """
-        Тест папок, которые не являются страницами
-        """
-        wiki = loadNotesTree(self.path)
-        page = wiki["Просто папка"]
-        self.assertEqual(page, None)
+    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    Attachment(wiki["Страница без аттачей"]).attach(attaches)
 
-    def testEmptyAttaches(self):
-        """
-        Тест страницы без папки с аттачами
-        """
-        wiki = loadNotesTree(self.path)
-        page = wiki["Страница без аттачей"]
-        self.assertEqual(len(Attachment(page).attachmentFull), 0)
-        page.datetime = self.defaultdate
+    assert len(Attachment(wiki["Страница без аттачей"]).attachmentFull) == 3
 
-    def testEmptyAttaches2(self):
-        """
-        Попытка прикрепления файлов к странице без папки __attach
-        """
-        filesPath = "testdata/samplefiles/"
-        files = ["accept.png", "add.png", "anchor.png"]
-        attaches = [os.path.join(filesPath, fname) for fname in files]
+    # Remove the attached files
+    attachPath = Attachment(wiki["Страница без аттачей"]).getAttachPath()
+    shutil.rmtree(attachPath)
+    wiki["Страница без аттачей"].datetime = _DATE_DEFAULT
 
-        wiki = loadNotesTree(self.path)
-        Attachment(wiki["Страница без аттачей"]).attach(attaches)
 
-        self.assertEqual(
-            len(Attachment(wiki["Страница без аттачей"]).attachmentFull), 3
-        )
+def test_empty_content() -> None:
+    """Test the page without the content file."""
+    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    page = wiki["Страница без контента"]
+    assert page.content == ""
 
-        # Удалим прикрепленные файлы
-        attachPath = Attachment(wiki["Страница без аттачей"]).getAttachPath()
-        shutil.rmtree(attachPath)
-        wiki["Страница без аттачей"].datetime = self.defaultdate
 
-    def testEmptyContent(self):
-        """
-        Тест страницы без файла контента
-        """
-        wiki = loadNotesTree(self.path)
-        page = wiki["Страница без контента"]
-        self.assertEqual(page.content, "")
+def test_invalid_content() -> None:
+    """Test the page with the broken content."""
+    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    page = wiki["Испорченный content"]
+    assert page.content == ""
 
-    def testInvalidContent(self):
-        """
-        Тест страницы с испорченным контентом
-        """
-        wiki = loadNotesTree(self.path)
-        page = wiki["Испорченный content"]
-        self.assertEqual(page.content, "")
 
-    def testInvalidPath(self):
-        """
-        Тест попытки открытия несуществующей вики
-        """
-        invalidpath = "../testsss/invalidwiki"
-        self.assertRaises(IOError, loadNotesTree, invalidpath)
+def test_invalid_path() -> None:
+    """Test the attempt to open a wiki that does not exist."""
+    invalidpath = "../testsss/invalidwiki"
+    with pytest.raises(OSError):
+        loadNotesTree(invalidpath)

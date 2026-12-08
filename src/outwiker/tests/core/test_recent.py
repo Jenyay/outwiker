@@ -1,144 +1,138 @@
-# -*- coding: utf-8 -*-
+"""Tests for the list of the recently opened wikis."""
 
-import unittest
-import os
+from pathlib import Path
+
+import pytest
 
 from outwiker.core.config import Config
 from outwiker.core.recent import RecentWiki
 
 
-class RecentWikiTest(unittest.TestCase):
-    def setUp(self):
-        self.path = "testdata/testconfig.ini"
+@pytest.fixture
+def config_path(tmp_path: Path) -> str:
+    """Path to the configuration file"""
+    return str(tmp_path / "testconfig.ini")
 
-        if os.path.exists(self.path):
-            os.remove(self.path)
 
-    def tearDown(self):
-        if os.path.exists(self.path):
-            os.remove(self.path)
+def test_add_1(config_path: str) -> None:
+    config = Config(config_path)
+    recent = RecentWiki(config)
 
-    def testAdd1(self):
-        config = Config(self.path)
-        recent = RecentWiki(config)
+    assert len(recent) == 0
 
-        self.assertEqual(len(recent), 0)
+    recent.add("path1")
+    assert len(recent) == 1
+    assert recent[0] == "path1"
 
-        recent.add("path1")
-        self.assertEqual(len(recent), 1)
-        self.assertEqual(recent[0], "path1")
+    recent.add("path2")
+    assert len(recent) == 2
+    assert recent[0] == "path2"
+    assert recent[1] == "path1"
 
-        recent.add("path2")
-        self.assertEqual(len(recent), 2)
-        self.assertEqual(recent[0], "path2")
-        self.assertEqual(recent[1], "path1")
+    recent.add("path3")
+    assert len(recent) == 3
+    assert recent[0] == "path3"
+    assert recent[1] == "path2"
+    assert recent[2] == "path1"
 
-        recent.add("path3")
-        self.assertEqual(len(recent), 3)
-        self.assertEqual(recent[0], "path3")
-        self.assertEqual(recent[1], "path2")
-        self.assertEqual(recent[2], "path1")
 
-    def testAdd2(self):
-        config = Config(self.path)
-        recent = RecentWiki(config)
+def test_add_2(config_path: str) -> None:
+    config = Config(config_path)
+    recent = RecentWiki(config)
 
-        self.assertEqual(len(recent), 0)
+    assert len(recent) == 0
 
-        recent.add("path1")
-        recent.add("path2")
-        recent.add("path3")
+    recent.add("path1")
+    recent.add("path2")
+    recent.add("path3")
 
-        recent2 = RecentWiki(config)
+    recent2 = RecentWiki(config)
 
-        self.assertEqual(len(recent2), 3)
-        self.assertEqual(recent2[0], "path3")
-        self.assertEqual(recent2[1], "path2")
-        self.assertEqual(recent2[2], "path1")
+    assert len(recent2) == 3
+    assert recent2[0] == "path3"
+    assert recent2[1] == "path2"
+    assert recent2[2] == "path1"
 
-    def testSave(self):
-        config = Config(self.path)
-        recent = RecentWiki(config)
-        recent.add("path1")
-        recent.add("path2")
-        recent.add("path3")
 
-        config2 = Config(self.path)
-        recent2 = RecentWiki(config2)
+def test_save(config_path: str) -> None:
+    config = Config(config_path)
+    recent = RecentWiki(config)
+    recent.add("path1")
+    recent.add("path2")
+    recent.add("path3")
 
-        self.assertEqual(len(recent2), 3)
-        self.assertEqual(recent2[0], "path3")
-        self.assertEqual(recent2[1], "path2")
-        self.assertEqual(recent2[2], "path1")
+    config2 = Config(config_path)
+    recent2 = RecentWiki(config2)
 
-    def testRepeat1(self):
-        """
-        Проверка случая, когда один и тот же файл открывается несолько раз
-        """
-        config = Config(self.path)
-        recent = RecentWiki(config)
-        recent.add("path1")
-        recent.add("path2")
-        recent.add("path3")
-        recent.add("path3")
+    assert len(recent2) == 3
+    assert recent2[0] == "path3"
+    assert recent2[1] == "path2"
+    assert recent2[2] == "path1"
 
-        self.assertEqual(len(recent), 3)
-        self.assertEqual(recent[0], "path3")
-        self.assertEqual(recent[1], "path2")
-        self.assertEqual(recent[2], "path1")
 
-    def testRepeat2(self):
-        """
-        Проверка случая, когда один и тот же файл открывается несолько раз
-        """
-        config = Config(self.path)
-        recent = RecentWiki(config)
-        recent.add("path1")
-        recent.add("path2")
-        recent.add("path3")
-        recent.add("path1")
+def test_repeat_1(config_path: str) -> None:
+    """Check the case when the same file is opened several times."""
+    config = Config(config_path)
+    recent = RecentWiki(config)
+    recent.add("path1")
+    recent.add("path2")
+    recent.add("path3")
+    recent.add("path3")
 
-        self.assertEqual(len(recent), 3)
-        self.assertEqual(recent[0], "path1")
-        self.assertEqual(recent[1], "path3")
-        self.assertEqual(recent[2], "path2")
+    assert len(recent) == 3
+    assert recent[0] == "path3"
+    assert recent[1] == "path2"
+    assert recent[2] == "path1"
 
-    def testRepeat3(self):
-        """
-        Проверка случая, когда один и тот же файл открывается несолько раз
-        """
-        config = Config(self.path)
-        recent = RecentWiki(config)
-        recent.add("path1")
-        recent.add("path2")
-        recent.add("path3")
-        recent.add("path2")
 
-        self.assertEqual(len(recent), 3)
-        self.assertEqual(recent[0], "path2")
-        self.assertEqual(recent[1], "path3")
-        self.assertEqual(recent[2], "path1")
+def test_repeat_2(config_path: str) -> None:
+    """Check the case when the same file is opened several times."""
+    config = Config(config_path)
+    recent = RecentWiki(config)
+    recent.add("path1")
+    recent.add("path2")
+    recent.add("path3")
+    recent.add("path1")
 
-    def testLength1(self):
-        """
-        Тесты, связанные с длиной списка последних открытых вики
-        """
-        config = Config(self.path)
-        recent = RecentWiki(config)
+    assert len(recent) == 3
+    assert recent[0] == "path1"
+    assert recent[1] == "path3"
+    assert recent[2] == "path2"
 
-        # Значение по умолчанию
-        self.assertEqual(recent.maxlen, 5)
 
-        recent.add("path1")
-        recent.add("path2")
-        recent.add("path3")
-        recent.add("path4")
-        recent.add("path5")
-        recent.add("path6")
+def test_repeat_3(config_path: str) -> None:
+    """Check the case when the same file is opened several times."""
+    config = Config(config_path)
+    recent = RecentWiki(config)
+    recent.add("path1")
+    recent.add("path2")
+    recent.add("path3")
+    recent.add("path2")
 
-        self.assertEqual(len(recent), recent.maxlen)
-        self.assertEqual(recent[0], "path6")
-        self.assertEqual(recent[1], "path5")
-        self.assertEqual(recent[2], "path4")
-        self.assertEqual(recent[3], "path3")
-        self.assertEqual(recent[4], "path2")
+    assert len(recent) == 3
+    assert recent[0] == "path2"
+    assert recent[1] == "path3"
+    assert recent[2] == "path1"
+
+
+def test_length_1(config_path: str) -> None:
+    """Tests related to the length of the list of the recently opened wikis."""
+    config = Config(config_path)
+    recent = RecentWiki(config)
+
+    # The default value
+    assert recent.maxlen == 5
+
+    recent.add("path1")
+    recent.add("path2")
+    recent.add("path3")
+    recent.add("path4")
+    recent.add("path5")
+    recent.add("path6")
+
+    assert len(recent) == recent.maxlen
+    assert recent[0] == "path6"
+    assert recent[1] == "path5"
+    assert recent[2] == "path4"
+    assert recent[3] == "path3"
+    assert recent[4] == "path2"

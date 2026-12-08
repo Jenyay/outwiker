@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from typing import List
+from typing import Sequence
 
 VERSION_OK = 0
 OUTWIKER_MUST_BE_UPGRADED = 1
@@ -8,7 +8,7 @@ PLUGIN_MUST_BE_UPGRADED = 2
 
 
 def checkSingleVersion(
-    current_api_version: List[int], required_version: List[int]
+    current_api_version: Sequence[int], required_version: Sequence[int]
 ) -> int:
     if current_api_version[0] > required_version[0]:
         return PLUGIN_MUST_BE_UPGRADED
@@ -22,10 +22,10 @@ def checkSingleVersion(
     return VERSION_OK
 
 
-def checkVersion(current_api_version: List[int], requiredlist: List[List[int]]) -> int:
+def checkVersion(current_api_version: Sequence[int], requiredlist: Sequence[Sequence[int]]) -> int:
     """
     current_api_version - current package version.
-    requiredlist - list of the supported versions.
+    requiredlist - Sequence of the supported versions.
     """
     if requiredlist is None or len(requiredlist) == 0:
         return VERSION_OK
