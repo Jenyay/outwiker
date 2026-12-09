@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import os
@@ -7,18 +6,17 @@ import wx
 
 from outwiker.actions.polyactionsid import *
 from outwiker.app.services.texteditor import insertCurrentDate
-from outwiker.core.defines import PAGE_MODE_TEXT, PAGE_MODE_PREVIEW, PAGE_ATTACH_DIR
+from outwiker.core.defines import PAGE_ATTACH_DIR, PAGE_MODE_PREVIEW, PAGE_MODE_TEXT
 from outwiker.core.system import getBuiltinImagePath
 from outwiker.gui.defines import TOOLBAR_ORDER_TEXT
 from outwiker.gui.htmltexteditor import HtmlTextEditor
 from outwiker.pages.html.basehtmlpanel import BaseHtmlPanel
 from outwiker.pages.html.guitools import insertTable, insertTableRows
 
+from . import defines
 from .actions.autolinewrap import HtmlAutoLineWrap
 from .actions.link import insertLink
 from .actions.switchcoderesult import SwitchCodeResultAction
-from . import defines
-
 
 logger = logging.getLogger("outwiker.pages.html.htmlpageview")
 
@@ -712,7 +710,7 @@ class HtmlPageView(BaseHtmlPanel):
         toolbar.AddSeparator()
 
     def removeGui(self):
-        super(HtmlPageView, self).removeGui()
+        super().removeGui()
         mainMenu = self.mainWindow.menuController.getRootMenu()
         index = mainMenu.FindMenu(self._menuName)
         assert index != wx.NOT_FOUND

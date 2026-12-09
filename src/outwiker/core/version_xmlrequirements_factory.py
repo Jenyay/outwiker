@@ -1,4 +1,4 @@
-from typing import List, Optional, Iterable
+from collections.abc import Iterable
 from xml.etree import ElementTree
 
 from .version_xmlrequirements import XmlRequirements
@@ -28,14 +28,14 @@ class XmlRequirementsFactory:
         return XmlRequirements(os_list, api_list)
 
     @classmethod
-    def _parseVersion(cls, version_str: str) -> Optional[Iterable[int]]:
+    def _parseVersion(cls, version_str: str) -> Iterable[int] | None:
         try:
-            return tuple((int(item) for item in version_str.split(".")))
+            return tuple(int(item) for item in version_str.split("."))
         except ValueError:
             return None
 
     @classmethod
-    def _getTextList(cls, root: ElementTree.Element, tag_name: str) -> List[str]:
+    def _getTextList(cls, root: ElementTree.Element, tag_name: str) -> list[str]:
         """
         Return text list from tags with name tag_name
         """

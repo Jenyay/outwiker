@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 from wx.lib.buttons import ThemedGenBitmapTextToggleButton
@@ -18,7 +17,7 @@ class ToggleButton(ThemedGenBitmapTextToggleButton):
         name="togglebutton",
         align=wx.ALIGN_LEFT,
     ):
-        super(ToggleButton, self).__init__(
+        super().__init__(
             parent, id, bitmap, label, pos, size, style, validator, name
         )
         self.colorNormal = wx.Colour(255, 255, 255)
@@ -277,8 +276,7 @@ class ToggleButton(ThemedGenBitmapTextToggleButton):
         else:
             assert False
 
-        if pos_x < self.padding + dx:
-            pos_x = self.padding + dx
+        pos_x = max(pos_x, self.padding + dx)
 
         if bmp is not None:
             # draw bitmap if available

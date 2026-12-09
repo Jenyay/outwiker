@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.core.event import pagetype
 from outwiker.gui.simplespellcontroller import SimpleSpellController

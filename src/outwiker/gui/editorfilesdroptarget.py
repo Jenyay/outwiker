@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 
@@ -45,8 +44,7 @@ class EditorFilesDropTarget(wx.FileDropTarget):
                 continue
 
             # Remove file:// protocol
-            if fname.startswith(file_protocol):
-                fname = fname[len(file_protocol) :]
+            fname = fname.removeprefix(file_protocol)
 
             corrected_fname = os.path.realpath(os.path.abspath(fname))
 

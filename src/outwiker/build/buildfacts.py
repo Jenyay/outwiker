@@ -1,9 +1,9 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 import platform
 
-from outwiker.build.versions import getOutwikerVersionStr, getOutwikerVersion
+from outwiker.build.versions import getOutwikerVersion, getOutwikerVersionStr
+
 from . import defines
 
 

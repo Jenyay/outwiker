@@ -1,6 +1,4 @@
-# -*- coding: utf-8 -*-
 
-from typing import List
 
 from .changelog import ChangeItem, ChangeLog, DownloadInfo, VersionInfo
 from .version import Version
@@ -23,12 +21,12 @@ class ChangeLogFactory:
     @classmethod
     def _getVersions(
         cls, xmlChangeLog: XmlChangeLog, language: str
-    ) -> List[VersionInfo]:
+    ) -> list[VersionInfo]:
         versions = []
         for xmlversion in xmlChangeLog.versions:
             try:
                 version = Version.parse(
-                    "{} {}".format(xmlversion.number, xmlversion.status)
+                    f"{xmlversion.number} {xmlversion.status}"
                 )
             except ValueError:
                 continue
@@ -43,11 +41,11 @@ class ChangeLogFactory:
         return versions
 
     @classmethod
-    def _getChanges(cls, changes_xml: List[XmlChangeItem]) -> List[ChangeItem]:
+    def _getChanges(cls, changes_xml: list[XmlChangeItem]) -> list[ChangeItem]:
         return [ChangeItem(change.description) for change in changes_xml]
 
     @classmethod
-    def _getDownloads(cls, xmldownloads: List[XmlDownload]) -> List[DownloadInfo]:
+    def _getDownloads(cls, xmldownloads: list[XmlDownload]) -> list[DownloadInfo]:
         downloads = []
 
         for xmldownload in xmldownloads:

@@ -1,17 +1,17 @@
-# -*- coding: utf-8 -*-
 
 import os
 import shutil
 
 from invoke import Context
 
-from .base import BuilderBase
-from .binarybuilders import CxFreezeBuilder
 from outwiker.build.defines import (
     LINUX_BUILD_DIR,
     LINUX_EXECUTABLE_DIR,
 )
 from outwiker.build.utilites import print_info
+
+from .base import BuilderBase
+from .binarybuilders import CxFreezeBuilder
 
 
 class BuilderLinuxBinary(BuilderBase):
@@ -59,8 +59,8 @@ class BuilderLinuxBinary(BuilderBase):
             self._remove(fname)
 
     def _build(self):
-        print_info("Is stable: {}".format(self.is_stable))
-        print_info("Create archives: {}".format(self._create_archives))
+        print_info(f"Is stable: {self.is_stable}")
+        print_info(f"Create archives: {self._create_archives}")
 
         self._create_plugins_dir()
         self._create_binary()
@@ -112,8 +112,8 @@ class BuilderLinuxBinary(BuilderBase):
                 os.path.join(self.build_dir, self._resultBaseName + ".7z")
             )
 
-            self.context.run(r'7z a -r -aoa "{}" ./*'.format(path_zip))
-            self.context.run(r'7z a -r -aoa "{}" ./*'.format(path_7z))
+            self.context.run(rf'7z a -r -aoa "{path_zip}" ./*')
+            self.context.run(rf'7z a -r -aoa "{path_7z}" ./*')
 
     def _create_archives_with_plugins(self):
         if not self._create_archives:
@@ -130,16 +130,12 @@ class BuilderLinuxBinary(BuilderBase):
             )
 
             self.context.run(
-                r'7z a -r -aoa -xr!__pycache__ -xr!.ruff_cache -xr!.ropeproject "{}" ./*'.format(
-                    path_zip
-                )
+                rf'7z a -r -aoa -xr!__pycache__ -xr!.ruff_cache -xr!.ropeproject "{path_zip}" ./*'
             )
             self.context.run(
-                r'7z a -r -aoa -xr!__pycache__ -xr!.ruff_cache -xr!.ropeproject "{}" ./*'.format(
-                    path_7z
-                )
+                rf'7z a -r -aoa -xr!__pycache__ -xr!.ruff_cache -xr!.ropeproject "{path_7z}" ./*'
             )
 
     def _move_executable_dir(self):
-        print_info("Move result directory to {}...".format(self.build_dir))
+        print_info(f"Move result directory to {self.build_dir}...")
         shutil.move(self._executable_dir, self.build_dir)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.app.gui.pagedialog import editPage
 from outwiker.gui.baseaction import BaseAction

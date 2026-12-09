@@ -1,25 +1,23 @@
-# -*- coding: utf-8 -*-
 
 import re
 
 from pyparsing import (
-    Regex,
+    AtLineStart,
+    LineEnd,
+    Literal,
     OneOrMore,
     Optional,
-    LineEnd,
-    LineStart,
-    Literal,
-    AtLineStart,
+    Regex,
 )
 
 
-class TableFactory(object):
+class TableFactory:
     @staticmethod
     def make(parser):
         return TableToken(parser).getToken()
 
 
-class TableToken(object):
+class TableToken:
     """
     Токен для таблиц
     """

@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import os
 import tempfile
 
-import outwiker.core.spellchecker.spelldict as spelldict
+from outwiker.core.spellchecker import spelldict
 
 
 class TestFixDicFile:
@@ -17,7 +16,7 @@ class TestFixDicFile:
     def test_fix_dic_file_empty(self):
         spelldict.fix_dic_file(self.tempfilename)
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == ["1", "test"]
 
@@ -28,7 +27,7 @@ class TestFixDicFile:
 
         spelldict.fix_dic_file(self.tempfilename)
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == lines_src
 
@@ -39,7 +38,7 @@ class TestFixDicFile:
 
         spelldict.fix_dic_file(self.tempfilename)
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == lines_src
 
@@ -50,7 +49,7 @@ class TestFixDicFile:
 
         spelldict.fix_dic_file(self.tempfilename)
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == ["1"] + lines_src
 
@@ -61,7 +60,7 @@ class TestFixDicFile:
 
         spelldict.fix_dic_file(self.tempfilename)
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == ["2"] + lines_src
 
@@ -72,7 +71,7 @@ class TestFixDicFile:
 
         spelldict.fix_dic_file(self.tempfilename)
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == ["1", "test"]
 
@@ -83,6 +82,6 @@ class TestFixDicFile:
 
         spelldict.fix_dic_file(self.tempfilename)
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == ["2", "test", "пример"]

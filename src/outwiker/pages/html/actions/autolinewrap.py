@@ -1,6 +1,6 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.gui.baseaction import BaseAction
+
 from ..defines import PAGE_TYPE_STRING
 
 

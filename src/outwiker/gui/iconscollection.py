@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
+import logging
 import os
 import os.path
 import shutil
-import logging
 
-from outwiker.gui.iconmaker import IconMaker
 from outwiker.core.images import convert_name_to_svg, isImage, isSVG
+from outwiker.gui.iconmaker import IconMaker
 
 logger = logging.getLogger("outwiker.core.iconscollection")
 
@@ -230,7 +229,7 @@ class IconsCollection:
                 shutil.copyfile(iconpath, newIconPath)
             else:
                 IconMaker().create(iconpath, newIconPath)
-        except (IOError, ValueError):
+        except (OSError, ValueError):
             logger.error("Icon creation error. File name: %s", iconpath)
 
     def _getNewIconName(self, grouppath, fname):
@@ -252,7 +251,7 @@ class IconsCollection:
 
         newname = clearname
         while os.path.exists(os.path.join(grouppath, newname)):
-            newname = clearname[:dotPos] + "_({})".format(index) + clearname[dotPos:]
+            newname = clearname[:dotPos] + f"_({index})" + clearname[dotPos:]
             index += 1
 
         extension = ".svg" if isSVG(fname) else ".png"
@@ -282,7 +281,7 @@ class IconsCollection:
             else:
                 newIconPath = os.path.join(grouppath, self.COVER_FILE_NAME)
                 IconMaker().create(fname, newIconPath)
-        except (IOError, ValueError):
+        except (OSError, ValueError):
             pass
 
         self._scanIconsDir(self._iconsDir)

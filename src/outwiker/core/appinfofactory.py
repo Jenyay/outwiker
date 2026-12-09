@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
 
-from typing import List, Optional
 
-from .xmlappinfoparser import XmlAppInfoParser
-from .xmlappinfo import XmlAppInfo
 from .appinfo import AppInfo, AuthorInfo
 from .version import Version
 from .version_requirements_factory import RequirementsFactory
+from .xmlappinfo import XmlAppInfo
+from .xmlappinfoparser import XmlAppInfoParser
 
 
 class AppInfoFactory:
@@ -48,7 +46,7 @@ class AppInfoFactory:
         return result
 
     @classmethod
-    def _getVersion(cls, xmlAppInfo: XmlAppInfo) -> Optional[Version]:
+    def _getVersion(cls, xmlAppInfo: XmlAppInfo) -> Version | None:
         if xmlAppInfo.version is None:
             return None
 
@@ -57,7 +55,7 @@ class AppInfoFactory:
         )
 
     @classmethod
-    def _getAuthors(cls, xmlAppInfo: XmlAppInfo, language: str) -> List[AuthorInfo]:
+    def _getAuthors(cls, xmlAppInfo: XmlAppInfo, language: str) -> list[AuthorInfo]:
         return [
             AuthorInfo(author.name, author.email, author.website)
             for author in xmlAppInfo.authors.get(language, [])

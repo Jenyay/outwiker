@@ -1,22 +1,19 @@
-# -*- coding: utf-8 -*-
 
+import collections
+import importlib
+import logging
 import os
 import os.path
+import pkgutil
 import sys
 import traceback
-import logging
-import importlib
-import pkgutil
-import collections
-from typing import Optional
 
 import outwiker
 import outwiker.core.packageversion as pv
-
+from outwiker.core.appinfo import AppInfo
+from outwiker.core.appinfofactory import AppInfoFactory
 from outwiker.core.defines import PLUGIN_INFO_FILE_NAME
 from outwiker.core.pluginbase import Plugin
-from outwiker.core.appinfofactory import AppInfoFactory
-from outwiker.core.appinfo import AppInfo
 from outwiker.gui.guiconfig import PluginsConfig
 from outwiker.utilites.textfile import readTextFile
 
@@ -44,12 +41,12 @@ class EnabledPlugins(collections.UserDict):
 
     def __setitem__(self, key, value):
         value.initialize()
-        super(EnabledPlugins, self).__setitem__(key, value)
+        super().__setitem__(key, value)
 
     def __delitem__(self, key):
         if key in self:
             self[key].destroy()
-        super(EnabledPlugins, self).__delitem__(key)
+        super().__delitem__(key)
 
 
 class PluginsLoader:
@@ -266,7 +263,7 @@ class PluginsLoader:
         plugin_fname = join(packagePath, PLUGIN_INFO_FILE_NAME)
         try:
             appinfo = self.__loadPluginInfo(plugin_fname)
-        except EnvironmentError:
+        except OSError:
             error = _('Plug-in "{}". Can\'t read "{}" file').format(
                 packageName, PLUGIN_INFO_FILE_NAME
             )
@@ -361,9 +358,7 @@ class PluginsLoader:
 
         except BaseException as e:
             errors.append(
-                "*** Plug-in {package} loading error ***\n{package}/\n{error}\n{traceback}".format(
-                    package=module, error=str(e), traceback=traceback.format_exc()
-                )
+                f"*** Plug-in {module} loading error ***\n{module}/\n{e!s}\n{traceback.format_exc()}"
             )
 
         return rez
@@ -412,7 +407,7 @@ class PluginsLoader:
     # Other
     # Seems the method should be move to outwiker.core.pluginbase
     #######
-    def getInfo(self, pluginname: str, langlist=["en"]) -> Optional[AppInfo]:
+    def getInfo(self, pluginname: str, langlist=["en"]) -> AppInfo | None:
         """
         Retrieve a AppInfo for plugin_name
 

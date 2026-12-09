@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
 
 from dataclasses import dataclass
-from typing import List, Optional
 
 import wx
 
@@ -23,12 +21,12 @@ class StatusBarController:
         self._application = application
         self._mainWindowConfig = MainWindowConfig(self._application.config)
 
-        self._statusbar_items: List[StatusBarItemInfo] = []
+        self._statusbar_items: list[StatusBarItemInfo] = []
         self.addItem(STATUSBAR_MESSAGE_ITEM)
         self._bindEvents()
 
     def addItem(
-        self, name: str, width: int = -1, position: Optional[int] = None
+        self, name: str, width: int = -1, position: int | None = None
     ) -> None:
         if position:
             item = StatusBarItemInfo(name, position, width)

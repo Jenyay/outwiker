@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import re
 
 
-class StcStyle(object):
+class StcStyle:
     """
     Набор свойств стиля для класса StyledTextCtrl
     """
@@ -25,10 +24,10 @@ class StcStyle(object):
         items = []
 
         if len(self.fore) != 0:
-            items.append("fore:{}".format(self.fore))
+            items.append(f"fore:{self.fore}")
 
         if len(self.back) != 0:
-            items.append("back:{}".format(self.back))
+            items.append(f"back:{self.back}")
 
         if self.bold:
             items.append("bold")

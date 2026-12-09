@@ -1,10 +1,10 @@
-from typing import Iterable, Tuple
+from collections.abc import Iterable
 
 import wx
 from wx.lib.scrolledpanel import ScrolledPanel
 
-from outwiker.gui.controls.treebook2 import Treebook2
 from outwiker.gui.controls.colorcombobox import ColorComboBox
+from outwiker.gui.controls.treebook2 import Treebook2
 
 
 class BasePrefPanel(ScrolledPanel):
@@ -29,7 +29,7 @@ class BasePrefPanel(ScrolledPanel):
 
     def _createLabelAndFontSize(
         self, title: str, minFontSize: int, maxFontSize: int, sizer: wx.Sizer
-    ) -> Tuple[wx.StaticText, wx.ComboBox]:
+    ) -> tuple[wx.StaticText, wx.ComboBox]:
         label = wx.StaticText(self, label=title)
 
         font_size_items = [str(n) for n in range(minFontSize, maxFontSize + 1)]
@@ -44,7 +44,7 @@ class BasePrefPanel(ScrolledPanel):
 
     def _createLabelAndSpin(
         self, title: str, minVal: int, maxVal: int, sizer: wx.Sizer
-    ) -> Tuple[wx.StaticText, wx.SpinCtrl]:
+    ) -> tuple[wx.StaticText, wx.SpinCtrl]:
         label = wx.StaticText(self, label=title)
         spin = wx.SpinCtrl(self, min=minVal, max=maxVal)
         spin.SetMinSize((150, -1))
@@ -53,7 +53,7 @@ class BasePrefPanel(ScrolledPanel):
 
     def _createLabelAndComboBox(
         self, title: str, sizer: wx.Sizer
-    ) -> Tuple[wx.StaticText, wx.ComboBox]:
+    ) -> tuple[wx.StaticText, wx.ComboBox]:
         label = wx.StaticText(self, label=title)
         combobox = wx.ComboBox(self, -1, style=wx.CB_DROPDOWN | wx.CB_READONLY)
         combobox.SetMinSize((200, -1))
@@ -63,7 +63,7 @@ class BasePrefPanel(ScrolledPanel):
 
     def _createLabelAndColorPicker(
         self, title: str, sizer: wx.Sizer
-    ) -> Tuple[wx.StaticText, wx.ColourPickerCtrl]:
+    ) -> tuple[wx.StaticText, wx.ColourPickerCtrl]:
         label = wx.StaticText(self, label=title)
         colorPicker = wx.ColourPickerCtrl(self)
 
@@ -72,7 +72,7 @@ class BasePrefPanel(ScrolledPanel):
 
     def _createLabelAndColorComboBox(
         self, title: str, sizer: wx.Sizer
-    ) -> Tuple[wx.StaticText, ColorComboBox]:
+    ) -> tuple[wx.StaticText, ColorComboBox]:
         label = wx.StaticText(self, label=title)
         colorComboBox = ColorComboBox(self)
         colorComboBox.SetMinSize((200, -1))
@@ -91,7 +91,7 @@ class BasePrefPanel(ScrolledPanel):
         title: str,
         cols: int = 2,
         bold_title: bool = False,
-    ) -> Tuple[wx.StaticBox, wx.Sizer]:
+    ) -> tuple[wx.StaticBox, wx.Sizer]:
         """
         Create StaticBox for options
         """
@@ -112,7 +112,7 @@ class BasePrefPanel(ScrolledPanel):
 
     def _createIconSizeGui(
         self, title: str, sizes: Iterable[int], sizer: wx.Sizer
-    ) -> Tuple[wx.StaticText, wx.ComboBox]:
+    ) -> tuple[wx.StaticText, wx.ComboBox]:
         label, iconSizeComboBox = self._createLabelAndComboBox(title, sizer)
         for size in sizes:
             iconSizeComboBox.Append(f"{size} x {size}")

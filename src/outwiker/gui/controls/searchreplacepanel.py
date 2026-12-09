@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.core.system import getBuiltinImagePath
-from outwiker.gui.defines import BUTTON_ICON_WIDTH, BUTTON_ICON_HEIGHT
+from outwiker.gui.defines import BUTTON_ICON_HEIGHT, BUTTON_ICON_WIDTH
 from outwiker.gui.images import readImage
 
 
 class SearchReplacePanel(wx.Panel):
     def __init__(self, parent):
-        super(SearchReplacePanel, self).__init__(
+        super().__init__(
             parent, style=wx.TAB_TRAVERSAL | wx.RAISED_BORDER
         )
 

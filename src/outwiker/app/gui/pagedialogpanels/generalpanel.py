@@ -1,46 +1,41 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import os
 import os.path
+from collections.abc import Callable
 from datetime import datetime
-from typing import List, Callable
 
 import wx
 
 import outwiker.core.factory as ocf
-
-from outwiker.gui.controls.iconslistpopup import IconsListPopup
-
 from outwiker.core.application import Application
-from outwiker.core.tagslist import TagsList
-from outwiker.core.tree import BasePage
-from outwiker.core.events import (
-    PageDialogPageTypeChangedParams,
-    PageDialogPageTitleChangedParams,
-    PageDialogPageTagsChangedParams,
-    PageDialogPageFactoriesNeededParams,
-    PageDialogNewPageOrderChangedParams,
-)
-from outwiker.core.utils import strftime_safe
-from outwiker.core.system import getIconsDirList, getBuiltinImagePath
-from outwiker.core.recenticonslist import RecentIconsList
 from outwiker.core.defines import ICON_DEFAULT
 from outwiker.core.events import (
-    PageDialogPageIconChangedParams,
     IconsGroupsListInitParams,
+    PageDialogNewPageOrderChangedParams,
+    PageDialogPageFactoriesNeededParams,
+    PageDialogPageIconChangedParams,
+    PageDialogPageTagsChangedParams,
+    PageDialogPageTitleChangedParams,
+    PageDialogPageTypeChangedParams,
 )
+from outwiker.core.recenticonslist import RecentIconsList
+from outwiker.core.system import getBuiltinImagePath, getIconsDirList
+from outwiker.core.tagslist import TagsList
+from outwiker.core.tree import BasePage
+from outwiker.core.utils import strftime_safe
+from outwiker.gui.controls.iconlistctrl import EVT_ICON_DOUBLE_CLICK, EVT_ICON_SELECTED
+from outwiker.gui.controls.iconslistpopup import IconsListPopup
+from outwiker.gui.controls.marginsizer import MarginSizer
+from outwiker.gui.controls.switchthemed import EVT_SWITCH
 from outwiker.gui.defines import CONTROLS_HGAP, CONTROLS_VGAP
+from outwiker.gui.dialogs.messagebox import MessageBox
+from outwiker.gui.guiconfig import GeneralGuiConfig, PageDialogConfig, TagsConfig
 from outwiker.gui.iconscollection import IconsCollection
 from outwiker.gui.images import readImage
-from outwiker.gui.tagsselector import TagsSelector, EVT_TAGS_LIST_CHANGED
-from outwiker.gui.guiconfig import PageDialogConfig, GeneralGuiConfig, TagsConfig
 from outwiker.gui.pagedialogpanels.basecontroller import BasePageDialogController
-from outwiker.gui.controls.switchthemed import EVT_SWITCH
-from outwiker.gui.controls.iconlistctrl import EVT_ICON_SELECTED, EVT_ICON_DOUBLE_CLICK
-from outwiker.gui.dialogs.messagebox import MessageBox
+from outwiker.gui.tagsselector import EVT_TAGS_LIST_CHANGED, TagsSelector
 from outwiker.gui.theme import Theme
-from outwiker.gui.controls.marginsizer import MarginSizer
 
 
 class IconsGroupInfo:
@@ -239,15 +234,15 @@ class GeneralController(BasePageDialogController):
         return self._generalPanel.typeCombo.GetClientData(index)
 
     @property
-    def tags(self) -> List[str]:
+    def tags(self) -> list[str]:
         return self._generalPanel.tagsSelector.tags
 
     @tags.setter
-    def tags(self, value: List[str]):
+    def tags(self, value: list[str]):
         self._generalPanel.tagsSelector.tags = value
 
     @property
-    def orderCalculator(self) -> Callable[[BasePage, str, List[str]], int]:
+    def orderCalculator(self) -> Callable[[BasePage, str, list[str]], int]:
         index = self._generalPanel.orderCombo.GetSelection()
         return self._orderCalculators[index][0]
 
@@ -546,7 +541,7 @@ class IconsController(BasePageDialogController):
         if icon_filename is None or os.path.exists(icon_filename):
             try:
                 page.icon = icon_filename
-            except EnvironmentError as e:
+            except OSError as e:
                 MessageBox(
                     _("Can't set page icon\n") + str(e),
                     _("Error"),
@@ -617,8 +612,7 @@ class IconsController(BasePageDialogController):
             self._iconsPanel.groupCtrl.Append(groupInfo.title, bitmap)
 
         minw, minh = self._iconsPanel.groupCtrl.GetMinSize()
-        if minw > self._groupsMaxWidth:
-            minw = self._groupsMaxWidth
+        minw = min(minw, self._groupsMaxWidth)
 
         self._iconsPanel.groupCtrl.SetMinSize((minw, minh))
 

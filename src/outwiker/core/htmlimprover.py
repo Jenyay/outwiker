@@ -1,23 +1,22 @@
-# -*- coding: utf-8 -*-
 
 import re
 from abc import ABCMeta, abstractmethod
 from io import StringIO
 
 
-class HtmlImprover(object, metaclass=ABCMeta):
+class HtmlImprover(metaclass=ABCMeta):
     """Class make HTML code more readable and append line breaks."""
 
     def __init__(self):
         specialTags = ["pre", "script"]
 
-        flags = re.I | re.S | re.M
+        flags = re.IGNORECASE | re.DOTALL | re.MULTILINE
 
         # List of tuples of the regexp for opening and closing tags
         self._tagsRegexp = [
             (
-                re.compile(r"\n?<\s*{}.*?>".format(name), flags),
-                re.compile(r"</\s*{}\s*>\n?".format(name), flags),
+                re.compile(rf"\n?<\s*{name}.*?>", flags),
+                re.compile(rf"</\s*{name}\s*>\n?", flags),
             )
             for name in specialTags
         ]
@@ -113,22 +112,22 @@ class BrHtmlImprover(HtmlImprover):
 
         # Remove <br> tag before some block elements
         remove_br_before = r"<br\s*/?>[\s\n]*(?=<(?:" + opentags + r")[ >])"
-        result = re.sub(remove_br_before, "", result, flags=re.I)
+        result = re.sub(remove_br_before, "", result, flags=re.IGNORECASE)
 
         # Remove <br> tag after some block elements
         remove_br_after = (
             r"(<(?:" + opentags + r")[ >]|</(?:" + closetags + r")>)[\s\n]*<br\s*/?>"
         )
-        result = re.sub(remove_br_after, r"\1", result, flags=re.I)
+        result = re.sub(remove_br_after, r"\1", result, flags=re.IGNORECASE)
 
         # Append line breaks before some elements(to improve readability)
         append_eol_before = (
             r"\n*(<li>|<h\d>|</?[uo]l>|<hr\s*/?>|<p>|</?table.*?>|</?tr.*?>|<td.*?>)"
         )
-        result = re.sub(append_eol_before, "\n\\1", result, flags=re.I)
+        result = re.sub(append_eol_before, "\n\\1", result, flags=re.IGNORECASE)
 
         # Append line breaks after some elements(to improve readability)
         append_eol_after = r"(<hr\s*/?>|<br\s*/?>|</\s*h\d>|</\s*p>|</\s*ul>)\n*"
-        result = re.sub(append_eol_after, "\\1\n", result, flags=re.I)
+        result = re.sub(append_eol_after, "\\1\n", result, flags=re.IGNORECASE)
 
         return result

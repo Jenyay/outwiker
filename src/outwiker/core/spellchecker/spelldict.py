@@ -1,20 +1,17 @@
-# -*- coding: utf-8 -*-
 
-import os.path
 import logging
-from typing import List
-
+import os.path
 
 logger = logging.getLogger("outwiker.core.spellchecker.spelldict")
 
 
-def get_words_from_dic_file(dic_file: str) -> List[str]:
+def get_words_from_dic_file(dic_file: str) -> list[str]:
     """
     Return list of words from .dic file
     """
     lines = []
     with open(dic_file, encoding="utf8") as fp:
-        lines = [line.strip() for line in fp.readlines() if line.strip()]
+        lines = [line.strip() for line in fp if line.strip()]
 
     try:
         int(lines[0])
@@ -26,7 +23,7 @@ def get_words_from_dic_file(dic_file: str) -> List[str]:
     return lines[1:]
 
 
-def write_to_dic_file(dic_file: str, words: List[str]):
+def write_to_dic_file(dic_file: str, words: list[str]):
     with open(dic_file, "w", encoding="utf8") as fp:
         if words:
             fp.write("\n".join([str(len(words))] + words))
@@ -62,7 +59,7 @@ def fix_dic_file(dic_file: str):
     Add word count to the begin of file
     """
     with open(dic_file, encoding="utf8") as fp:
-        lines = [line.strip() for line in fp.readlines() if line.strip()]
+        lines = [line.strip() for line in fp if line.strip()]
 
     fixed = False
     try:

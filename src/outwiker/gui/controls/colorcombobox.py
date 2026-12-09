@@ -1,4 +1,4 @@
-from typing import List, Optional
+
 import wx
 import wx.adv
 
@@ -27,7 +27,7 @@ class ColorComboBox(wx.adv.OwnerDrawnComboBox):
 
         self.SetSelection(self._oldSelection)
 
-    def AddColors(self, colors: List[wx.Colour]):
+    def AddColors(self, colors: list[wx.Colour]):
         for color in colors:
             self.Insert("", self.GetCount() - 1, color)
 
@@ -59,10 +59,10 @@ class ColorComboBox(wx.adv.OwnerDrawnComboBox):
                 dc.SetPen(wx.Pen(wx.BLACK, 1, wx.PENSTYLE_DOT))
                 dc.DrawRectangle(rect.x, rect.y, rect.width, rect.height)
 
-    def GetSelectedColor(self) -> Optional[wx.Colour]:
+    def GetSelectedColor(self) -> wx.Colour | None:
         return self.GetClientData(self.GetSelection())
 
-    def SetSelectedColor(self, color: Optional[wx.Colour]):
+    def SetSelectedColor(self, color: wx.Colour | None):
         if color is not None and color.IsOk():
             colorIndex = self.FindColor(color)
             if colorIndex is not None:
@@ -73,10 +73,10 @@ class ColorComboBox(wx.adv.OwnerDrawnComboBox):
         else:
             self.SetSelection(0)
 
-    def GetColors(self) -> List[wx.Colour]:
+    def GetColors(self) -> list[wx.Colour]:
         return [self.GetClientData(index) for index in range(1, self.GetCount() - 1)]
 
-    def FindColor(self, color: wx.Colour) -> Optional[int]:
+    def FindColor(self, color: wx.Colour) -> int | None:
         index = None
         for n in range(1, self.GetCount() - 1):
             current_color = self.GetClientData(n)
@@ -104,7 +104,7 @@ if __name__ == "__main__":
 
     class MyFrame(wx.Frame):
         def __init__(self, *args, **kw):
-            super(MyFrame, self).__init__(*args, **kw)
+            super().__init__(*args, **kw)
             panel = wx.Panel(self)
 
             colors = [

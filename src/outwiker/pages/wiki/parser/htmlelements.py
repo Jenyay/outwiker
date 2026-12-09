@@ -1,9 +1,7 @@
-# coding: utf-8
 
-from typing import List, Optional
 
-from outwiker.core.htmlformatter import HtmlFormatter
 import outwiker.core.cssclasses as css
+from outwiker.core.htmlformatter import HtmlFormatter
 
 
 def create_link_to_page(href: str, text: str) -> str:
@@ -30,11 +28,9 @@ def create_invalid_attached_file(filename: str) -> str:
     return html.span(filename, css_classes)
 
 
-def create_image(src: str, css_classes: Optional[List[str]] = None) -> str:
+def create_image(src: str, css_classes: list[str] | None = None) -> str:
     if css_classes:
         css_class = " ".join(css_classes)
-        return '<img class="{css_class}" src="{src}"/>'.format(
-            css_class=css_class, src=src
-        )
+        return f'<img class="{css_class}" src="{src}"/>'
     else:
-        return '<img src="{src}"/>'.format(src=src)
+        return f'<img src="{src}"/>'

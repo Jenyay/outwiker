@@ -1,21 +1,21 @@
-# -*- coding: utf-8 -*-
 
 import os
 import shutil
-import urllib.request
 import urllib.error
 import urllib.parse
+import urllib.request
 
 from invoke import Context
 
-from .base import BuilderBase
 from outwiker.build.defines import PLUGINS_DIR, PLUGINS_LIST
 from outwiker.build.versions import (
-    readAppInfo,
-    getPluginInfoPath,
-    getPluginChangelogPath,
     downloadAppInfo,
+    getPluginChangelogPath,
+    getPluginInfoPath,
+    readAppInfo,
 )
+
+from .base import BuilderBase
 
 
 class BuilderPlugins(BuilderBase):
@@ -70,7 +70,7 @@ class BuilderPlugins(BuilderBase):
             # Archive a single plug-in
             if not skip_plugin:
                 version = str(localAppInfo.version)
-                archive_name = "{}-{}.zip".format(plugin, version)
+                archive_name = f"{plugin}-{version}.zip"
 
                 # Subpath to current plug-in archive
                 plugin_dir_path = self._getSubpath(plugin)
@@ -82,19 +82,15 @@ class BuilderPlugins(BuilderBase):
                 shutil.copy(changelog_path, plugin_dir_path)
 
                 # Archive a single plug-in
-                with self.context.cd("plugins/{}".format(plugin)):
+                with self.context.cd(f"plugins/{plugin}"):
                     self.context.run(
-                        '7z a -r -aoa -xr!*.pyc -xr!.ropeproject -xr!__pycache__ -xr!.ruff_cache -x!doc -x!versions.xml "{}" ./*'.format(
-                            archive_path
-                        )
+                        f'7z a -r -aoa -xr!*.pyc -xr!.ropeproject -xr!__pycache__ -xr!.ruff_cache -x!doc -x!versions.xml "{archive_path}" ./*'
                     )
 
             # Add a plug-in to full archive
-            with self.context.cd("plugins/{}".format(plugin)):
+            with self.context.cd(f"plugins/{plugin}"):
                 self.context.run(
-                    '7z a -r -aoa -xr!*.pyc -xr!.ropeproject -xr!__pycache__ -xr!.ruff_cache -x!versions.xml -w../ "{}" ./*'.format(
-                        full_archive_path
-                    )
+                    f'7z a -r -aoa -xr!*.pyc -xr!.ropeproject -xr!__pycache__ -xr!.ruff_cache -x!versions.xml -w../ "{full_archive_path}" ./*'
                 )
 
     def _getSubpath(self, *args):

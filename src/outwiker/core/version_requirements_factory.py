@@ -1,13 +1,12 @@
-from typing import Optional
 
-from .version_xmlrequirements import XmlRequirements
 from .version_requirements import Requirements
+from .version_xmlrequirements import XmlRequirements
 
 
 class RequirementsFactory:
     @classmethod
     def fromXmlRequirements(
-        cls, requirements: Optional[XmlRequirements]
+        cls, requirements: XmlRequirements | None
     ) -> Requirements:
         if requirements is None:
             return Requirements([], [])

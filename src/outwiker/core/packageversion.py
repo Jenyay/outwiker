@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from typing import Sequence
+from collections.abc import Sequence
 
 VERSION_OK = 0
 OUTWIKER_MUST_BE_UPGRADED = 1

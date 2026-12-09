@@ -1,13 +1,13 @@
-# -*- coding: utf-8 -*-
 
-from abc import ABCMeta, abstractmethod
 import os
 import os.path
 import shutil
+from abc import ABCMeta, abstractmethod
 
 from cx_Freeze import Executable, Freezer
 from invoke.context import Context
-from outwiker.build.utilites import remove, print_info
+
+from outwiker.build.utilites import print_info, remove
 
 
 class BaseBinaryBuilder(metaclass=ABCMeta):
@@ -154,7 +154,7 @@ class BaseBinaryBuilder(metaclass=ABCMeta):
             dest_dir = os.path.join(self._dest_dir, subpath)
             if not os.path.exists(dest_dir):
                 os.makedirs(dest_dir)
-            print_info("Copy: {} -> {}".format(fname, dest_dir))
+            print_info(f"Copy: {fname} -> {dest_dir}")
             shutil.copy(fname, dest_dir)
 
 
@@ -219,7 +219,7 @@ class CxFreezeBuilder(BaseBinaryBuilder, metaclass=ABCMeta):
 
     def _remove_files(self):
         for fname in self.get_remove_list():
-            print_info("Remove: {}".format(fname))
+            print_info(f"Remove: {fname}")
             remove(fname)
 
 

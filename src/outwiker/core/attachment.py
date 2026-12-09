@@ -1,14 +1,12 @@
-# -*- coding: utf-8 -*-
 
 import os
 import os.path
 import shutil
 from pathlib import Path
-from typing import Union, List
 
 from .defines import PAGE_ATTACH_DIR
-from .exceptions import ReadonlyException
 from .events import AttachListChangedParams
+from .exceptions import ReadonlyException
 
 
 class Attachment:
@@ -36,14 +34,14 @@ class Attachment:
         return path
 
     @property
-    def attachmentFull(self) -> List[str]:
+    def attachmentFull(self) -> list[str]:
         """
         Возвращает список прикрепленных файлов.
         Пути до файлов полные
         """
         return self.getAttachFull()
 
-    def getAttachFull(self, subdir: str = ".") -> List[str]:
+    def getAttachFull(self, subdir: str = ".") -> list[str]:
         """
         Возвращает список прикрепленных файлов.
         Пути до файлов полные
@@ -54,7 +52,7 @@ class Attachment:
             for fname in self.getAttachRelative(subdir)
         ]
 
-    def createSubdir(self, subdir: Union[str, Path]) -> Path:
+    def createSubdir(self, subdir: str | Path) -> Path:
         if self.page.readonly:
             raise ReadonlyException
 
@@ -86,7 +84,7 @@ class Attachment:
         return os.listdir(fullpath)
 
     def attach(
-        self, files: List[Union[Path, str]], subdir: Union[Path, str] = "."
+        self, files: list[Path | str], subdir: Path | str = "."
     ) -> None:
         """
         Прикрепить файлы к странице
@@ -131,7 +129,7 @@ class Attachment:
                     os.remove(path)
             except OSError:
                 self.page.root.onAttachListChanged(self.page, AttachListChangedParams())
-                raise IOError("Can't remove %s" % fname)
+                raise OSError("Can't remove %s" % fname)
 
         self.page.updateDateTime()
         self.page.root.onAttachListChanged(self.page, AttachListChangedParams())
@@ -289,7 +287,7 @@ class Attachment:
         """
         return os.path.join(self.getAttachPath(create), fname)
 
-    def query(self, mask: str) -> List[str]:
+    def query(self, mask: str) -> list[str]:
         mask = mask.replace("\\", "/").strip()
         if len(mask) == 0:
             return []
@@ -310,5 +308,5 @@ class Attachment:
             str(fname.relative_to(root_dir)).replace("\\", "/") for fname in glob_result
         ]
 
-    def exists(self, fname: Union[Path, str], subdir: Union[Path, str] = ".") -> bool:
+    def exists(self, fname: Path | str, subdir: Path | str = ".") -> bool:
         return Path(self.getAttachPath(), subdir, fname).exists()

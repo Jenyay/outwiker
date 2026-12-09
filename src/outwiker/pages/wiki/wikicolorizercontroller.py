@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 
 import threading
 
 import wx
 
 from outwiker.gui.basetextstylingcontroller import BaseTextStylingController
-
 from outwiker.pages.wiki.wikicolorizer import WikiColorizer
 from outwiker.pages.wiki.wikieditor import WikiEditor
 

@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import re
-from typing import Tuple
+
 import wx
 
+import outwiker.pages.wiki.gui.listitemstyledialog as lis
 from outwiker.gui.baseaction import BaseAction
 from outwiker.pages.wiki.parser.tokenlist import ListToken
-import outwiker.pages.wiki.gui.listitemstyledialog as lis
 
 
 class ListItemStyleAction(BaseAction):
@@ -49,7 +48,7 @@ class ListItemStyleAction(BaseAction):
                 editor.SetSelection(first_line_pos, last_line_pos)
                 editor.replaceText(new_text)
 
-    def _get_selection_full_lines(self, editor) -> Tuple[int, int]:
+    def _get_selection_full_lines(self, editor) -> tuple[int, int]:
         startSelection = editor.GetSelectionStart()
         endSelection = editor.GetSelectionEnd()
 
@@ -75,8 +74,7 @@ class ListItemStyleAction(BaseAction):
 
     def _process_line(self, editor, line_number, style_str) -> str:
         line_str = editor.GetLine(line_number)
-        if line_str.endswith("\n"):
-            line_str = line_str[:-1]
+        line_str = line_str.removesuffix("\n")
 
         list_token_re = re.compile(r"^\*+(?P<style>\s*\[.?\])?")
         match = list_token_re.search(line_str)
@@ -98,8 +96,6 @@ class ListItemStyleAction(BaseAction):
         if list_token_end and not style_str and not suffix:
             prefix = ""
 
-        insert_str = "{prefix}{style}{suffix}".format(
-            prefix=prefix, style=style_str, suffix=suffix
-        )
+        insert_str = f"{prefix}{style_str}{suffix}"
 
         return line_str[:style_token_start] + insert_str + line_str[list_token_end:]

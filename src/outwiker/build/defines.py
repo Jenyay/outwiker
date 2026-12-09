@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 # List of the supported plugins
 PLUGINS_LIST = [

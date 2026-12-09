@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 
+from outwiker.core.system import getMainModuleDataPath, openInNewWindow
 from outwiker.gui.baseaction import BaseAction
-from outwiker.core.system import openInNewWindow, getMainModuleDataPath
 
 
 class OpenHelpParams:

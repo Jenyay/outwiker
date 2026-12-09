@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from typing import Optional
+
 import wx
 
 from outwiker.gui.theme import Theme
@@ -14,9 +13,9 @@ class StaticLineThemed(wx.StaticLine):
         pos=wx.DefaultPosition,
         size=wx.DefaultSize,
         style=wx.LI_HORIZONTAL,
-        theme: Optional[Theme] = None,
+        theme: Theme | None = None,
     ):
-        super(StaticLineThemed, self).__init__(
+        super().__init__(
             parent, id=id, pos=pos, size=size, style=style
         )
         self._color = wx.Colour(0, 0, 0)
@@ -25,7 +24,7 @@ class StaticLineThemed(wx.StaticLine):
     def GetDefaultSize(self):
         return self._width
 
-    def SetTheme(self, theme: Optional[Theme]):
+    def SetTheme(self, theme: Theme | None):
         self._theme = theme
         if self._theme is not None:
             self._color = self._theme.get(

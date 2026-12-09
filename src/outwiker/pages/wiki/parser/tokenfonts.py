@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
 
 import re
 
-from pyparsing import QuotedString, Regex, Literal
+from pyparsing import QuotedString, Regex
 
 from .tokenblock import TextBlockToken
 
@@ -187,14 +186,12 @@ class ItalicToken:
         self.parser = parser
 
     def getToken(self):
-        return Regex(self.start + "(.+?)" + self.end, re.S).set_parse_action(
+        return Regex(self.start + "(.+?)" + self.end, re.DOTALL).set_parse_action(
             self._parseAction
         )("italic")
 
     def _parseAction(self, s, l, t):
-        return "<i>{}</i>".format(
-            self.parser.parseTextLevelMarkup(t[0][len(self.start) : -len(self.end)])
-        )
+        return f"<i>{self.parser.parseTextLevelMarkup(t[0][len(self.start) : -len(self.end)])}</i>"
 
 
 class BoldToken:
@@ -209,14 +206,12 @@ class BoldToken:
         self.parser = parser
 
     def getToken(self):
-        return Regex(self.start + "(.+?)" + self.end, re.S).set_parse_action(
+        return Regex(self.start + "(.+?)" + self.end, re.DOTALL).set_parse_action(
             self._parseAction
         )("bold")
 
     def _parseAction(self, s, l, t):
-        return "<b>{}</b>".format(
-            self.parser.parseTextLevelMarkup(t[0][len(self.start) : -len(self.end)])
-        )
+        return f"<b>{self.parser.parseTextLevelMarkup(t[0][len(self.start) : -len(self.end)])}</b>"
 
 
 class BoldItalicToken:
@@ -231,14 +226,12 @@ class BoldItalicToken:
         self.parser = parser
 
     def getToken(self):
-        return Regex(self.start + "(.+?)" + self.end, re.S).set_parse_action(
+        return Regex(self.start + "(.+?)" + self.end, re.DOTALL).set_parse_action(
             self._parseAction
         )("bold_italic")
 
     def _parseAction(self, s, l, t):
-        return "<b><i>{}</i></b>".format(
-            self.parser.parseTextLevelMarkup(t[0][len(self.start) : -len(self.end)])
-        )
+        return f"<b><i>{self.parser.parseTextLevelMarkup(t[0][len(self.start) : -len(self.end)])}</i></b>"
 
 
 class SmallFontToken(TextBlockToken):

@@ -1,17 +1,14 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 import time
-from typing import Optional
 
 import wx
 
-from outwiker.core.treetools import generateLink
 from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
+from outwiker.core.treetools import generateLink
 
 from .messages import showError
-
 
 _CLIPBOARD_RETRY_COUNT = 10
 _CLIPBOARD_RETRY_DELAY = 0.01
@@ -55,7 +52,7 @@ def copyTextToClipboard(text: str) -> bool:
     return False
 
 
-def getClipboardText() -> Optional[str]:
+def getClipboardText() -> str | None:
     clipboard_opened = False
 
     for _ in range(_CLIPBOARD_RETRY_COUNT):

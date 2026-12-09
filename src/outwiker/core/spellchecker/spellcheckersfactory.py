@@ -1,29 +1,29 @@
 import logging
 import os
-from typing import Dict, List, Optional
 
 from outwiker.core.spellchecker.defines import CUSTOM_DICT_FILE_NAME
 from outwiker.core.system import getOS
-from .spellchecker import SpellChecker
+
 from .basespellcheckerwrapper import BaseSpellCheckerWrapper
+from .spellchecker import SpellChecker
 
 logger = logging.getLogger("spellcheckers")
 
 
 class SpellCheckersFactory:
-    def __init__(self, spell_dir_list: List[str]) -> None:
+    def __init__(self, spell_dir_list: list[str]) -> None:
         self._CUSTOM_DICT_KEY = ""
         self._spell_dir_list = spell_dir_list
-        self._spellcheckers: Dict[str, BaseSpellCheckerWrapper] = {}
-        self._default_checkers: List[BaseSpellCheckerWrapper] = []
+        self._spellcheckers: dict[str, BaseSpellCheckerWrapper] = {}
+        self._default_checkers: list[BaseSpellCheckerWrapper] = []
 
-    def setLangList(self, langlist: List[str]):
+    def setLangList(self, langlist: list[str]):
         self._default_checkers = self._getCheckers(langlist)
         if self._CUSTOM_DICT_KEY in self._spellcheckers:
             del self._spellcheckers[self._CUSTOM_DICT_KEY]
         logger.debug("Use dictionaries: %s", ", ".join(langlist))
 
-    def _getCheckers(self, langlist: List[str]):
+    def _getCheckers(self, langlist: list[str]):
         checkers = []
         for lang in langlist:
             key = self._getKey(lang)
@@ -39,7 +39,7 @@ class SpellCheckersFactory:
         return checkers
 
     def getSpellChecker(
-        self, extra_lang_list: Optional[List[str]] = None, use_custom_dict: bool = True
+        self, extra_lang_list: list[str] | None = None, use_custom_dict: bool = True
     ) -> SpellChecker:
         checkers = self._default_checkers[:]
         if extra_lang_list is not None:

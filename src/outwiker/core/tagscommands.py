@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 
-from typing import List
 
 from .tagslist import TagsList
 
 
-def parseTagsList(tagsString: str) -> List[str]:
+def parseTagsList(tagsString: str) -> list[str]:
     """
     Convert a comma-separated tag string to a list
     """
@@ -16,7 +14,7 @@ def parseTagsList(tagsString: str) -> List[str]:
     return tags
 
 
-def getTagsString(tags: List[str]) -> str:
+def getTagsString(tags: list[str]) -> str:
     """
     Get a tag string
     """

@@ -1,29 +1,27 @@
-# -*- coding: utf-8 -*-
 
-import wx
 
+from outwiker.gui.stylinginfo import StylingInfo
+from outwiker.gui.texteditorhelper import TextEditorHelper
+
+from .parser.tokenadhoc import AdHocFactory
+from .parser.tokenattach import AttachFactory
+from .parser.tokencommand import CommandFactory
+from .parser.tokencomment import CommentFactory
 from .parser.tokenfonts import (
-    FontsFactory,
-    BoldToken,
-    ItalicToken,
     BoldItalicToken,
+    BoldToken,
+    FontsFactory,
+    ItalicToken,
     UnderlineToken,
 )
-from .parser.tokenadhoc import AdHocFactory
 from .parser.tokenheading import HeadingFactory
-from .parser.tokencommand import CommandFactory
-from .parser.tokenlink import LinkFactory
-from .parser.tokenurl import UrlFactory
 from .parser.tokenlinebreak import LineBreakFactory
+from .parser.tokenlink import LinkFactory
 from .parser.tokennoformat import NoFormatFactory
 from .parser.tokenpreformat import PreFormatFactory
 from .parser.tokentext import TextFactory
-from .parser.tokencomment import CommentFactory
-from .parser.tokenattach import AttachFactory
 from .parser.tokenthumbnail import ThumbnailFactory
-
-from outwiker.gui.texteditorhelper import TextEditorHelper
-from outwiker.gui.stylinginfo import StylingInfo
+from .parser.tokenurl import UrlFactory
 
 
 class WikiColorizer:

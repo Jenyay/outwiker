@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 
 def showError(mainWindow: "outwiker.app.gui.mainwindow.MainWindow", message: str):

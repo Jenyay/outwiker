@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import re
 
@@ -14,7 +13,7 @@ def listComplete_generic(
 
     Returns True if enterPressed() change text else returns False.
     """
-    regexp = re.compile(list_regexp, re.I)
+    regexp = re.compile(list_regexp, re.IGNORECASE)
     current_line = editor.GetCurrentLineText()
     current_line_number = editor.GetCurrentLine()
     line_start_position = (

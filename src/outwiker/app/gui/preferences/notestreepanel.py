@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 
-from typing import List, Tuple
 import wx
 
+from outwiker.gui.defines import NOTES_TREE_MAX_FONT_SIZE, NOTES_TREE_MIN_FONT_SIZE
 from outwiker.gui.guiconfig import TreeConfig
-from outwiker.gui.defines import NOTES_TREE_MIN_FONT_SIZE, NOTES_TREE_MAX_FONT_SIZE
 from outwiker.gui.preferences.configelements import BooleanElement
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 

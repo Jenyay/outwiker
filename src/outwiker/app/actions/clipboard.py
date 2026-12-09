@@ -1,13 +1,12 @@
-# -*- coding: utf-8 -*-
 
+from outwiker.app.gui.mainwindowtools import setStatusText
 from outwiker.app.services.clipboard import (
-    copyTitleToClipboard,
+    copyAttachPathToClipboard,
     copyLinkToClipboard,
     copyPathToClipboard,
-    copyAttachPathToClipboard,
+    copyTitleToClipboard,
 )
 from outwiker.gui.baseaction import BaseAction
-from outwiker.app.gui.mainwindowtools import setStatusText
 from outwiker.gui.defines import STATUSBAR_MESSAGE_ITEM
 
 

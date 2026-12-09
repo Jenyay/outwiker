@@ -1,6 +1,4 @@
-# -*- coding: utf-8 -*-
 
-from typing import List, Optional
 
 from .version import Version
 from .version_requirements import Requirements
@@ -23,9 +21,9 @@ class AppInfo:
         app_name: str = "",
         website: str = "",
         description: str = "",
-        authors: Optional[List[AuthorInfo]] = None,
-        requirements: Optional[Requirements] = None,
-        version: Optional[Version] = None,
+        authors: list[AuthorInfo] | None = None,
+        requirements: Requirements | None = None,
+        version: Version | None = None,
     ):
         self.app_name = app_name
         self.website = website

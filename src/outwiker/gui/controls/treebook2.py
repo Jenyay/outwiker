@@ -1,5 +1,4 @@
 import os.path
-from typing import List, Optional, Tuple, Dict
 
 import wx
 
@@ -20,11 +19,11 @@ class Treebook2(wx.SplitterWindow):
             self._default_icon, self._icon_size, self._icon_size
         )
 
-        self._current_page: Optional[wx.Panel] = None
+        self._current_page: wx.Panel | None = None
         self._default_leftSize = 300
         self._create_gui()
-        self._pages: List[wx.Window] = []
-        self._tagged_pages: Dict[str, Tuple[wx.TreeItemId, wx.Window]] = {}
+        self._pages: list[wx.Window] = []
+        self._tagged_pages: dict[str, tuple[wx.TreeItemId, wx.Window]] = {}
 
         self._tree.Bind(wx.EVT_TREE_SEL_CHANGED, handler=self._onSelected)
 
@@ -67,16 +66,16 @@ class Treebook2(wx.SplitterWindow):
     def GetParentPanel(self) -> wx.Panel:
         return self.GetWindow2()
 
-    def GetCurrentPage(self) -> Optional[wx.Panel]:
+    def GetCurrentPage(self) -> wx.Panel | None:
         return self._current_page
 
     def AddPage(
         self,
         page: "BasePrefPanel",
         label: str,
-        parent_page_tag: Optional[str] = None,
+        parent_page_tag: str | None = None,
         icon_fname=None,
-        tag: Optional[str] = None,
+        tag: str | None = None,
     ):
         page.Hide()
         if parent_page_tag is not None and parent_page_tag in self._tagged_pages:
@@ -92,7 +91,7 @@ class Treebook2(wx.SplitterWindow):
         if tag:
             self._tagged_pages[tag] = (item_id, page)
 
-    def GetPages(self) -> List["BasePrefPanel"]:
+    def GetPages(self) -> list["BasePrefPanel"]:
         return self._pages
 
     def SetSelection(self, tag: str):
@@ -108,7 +107,7 @@ class Treebook2(wx.SplitterWindow):
     def ExpandAll(self):
         self._tree.ExpandAll()
 
-    def _loadIcon(self, icon_fname: Optional[str]):
+    def _loadIcon(self, icon_fname: str | None):
         """
         Добавляет иконку страницы в ImageList и возвращает ее идентификатор.
         Если иконки нет, то возвращает идентификатор иконки по умолчанию

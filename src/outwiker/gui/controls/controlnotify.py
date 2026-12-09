@@ -1,4 +1,3 @@
-# -*- coding=utf-8 -*-
 
 import wx
 from wx.adv import RichToolTip

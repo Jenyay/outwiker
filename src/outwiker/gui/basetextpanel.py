@@ -1,56 +1,55 @@
-# -*- coding: utf-8 -*-
 
 import logging
-from typing import Optional
 
 import wx
 import wx.lib.newevent
 
+from outwiker.actions.polyactionsid import (
+    CLIPBOARD_COPY_ID,
+    CLIPBOARD_COPY_LINE,
+    CLIPBOARD_COPY_WORD,
+    CLIPBOARD_CUT_ID,
+    CLIPBOARD_CUT_LINE,
+    CLIPBOARD_CUT_WORD,
+    CLIPBOARD_PASTE_ID,
+    DELETE_CURRENT_LINE,
+    DELETE_LINE_LEFT,
+    DELETE_LINE_RIGHT,
+    DELETE_WORD_LEFT,
+    DELETE_WORD_RIGHT,
+    GOTO_NEXT_WORD,
+    GOTO_NEXT_WORD_SELECT,
+    GOTO_PREV_WORD,
+    GOTO_PREV_WORD_SELECT,
+    GOTO_WORD_END,
+    GOTO_WORD_START,
+    JOIN_LINES,
+    LINE_DUPLICATE_ID,
+    MOVE_SELECTED_LINES_DOWN_ID,
+    MOVE_SELECTED_LINES_UP_ID,
+    REDO_ID,
+    SELECT_ALL_ID,
+    SPELL_ON_OFF_ID,
+    UNDO_ID,
+)
 from outwiker.app.actions.search import (
     SearchAction,
+    SearchAndReplaceAction,
     SearchNextAction,
     SearchPrevAction,
-    SearchAndReplaceAction,
 )
 from outwiker.app.services.clipboard import copyTextToClipboard
 from outwiker.app.services.messages import showError
-from outwiker.actions.polyactionsid import (
-    SPELL_ON_OFF_ID,
-    LINE_DUPLICATE_ID,
-    MOVE_SELECTED_LINES_UP_ID,
-    MOVE_SELECTED_LINES_DOWN_ID,
-    DELETE_CURRENT_LINE,
-    JOIN_LINES,
-    DELETE_WORD_LEFT,
-    DELETE_WORD_RIGHT,
-    DELETE_LINE_LEFT,
-    DELETE_LINE_RIGHT,
-    GOTO_PREV_WORD,
-    GOTO_NEXT_WORD,
-    GOTO_PREV_WORD_SELECT,
-    GOTO_NEXT_WORD_SELECT,
-    GOTO_WORD_START,
-    GOTO_WORD_END,
-    CLIPBOARD_COPY_LINE,
-    CLIPBOARD_CUT_LINE,
-    CLIPBOARD_COPY_WORD,
-    CLIPBOARD_CUT_WORD,
-    CLIPBOARD_COPY_ID,
-    CLIPBOARD_CUT_ID,
-    CLIPBOARD_PASTE_ID,
-    UNDO_ID,
-    REDO_ID,
-    SELECT_ALL_ID,
-)
 from outwiker.core.application import Application
-from outwiker.core.events import RequestSelectedTextResult
-from outwiker.core.treetools import pageExists
-from outwiker.core.system import getBuiltinImagePath
 from outwiker.core.defines import REGISTRY_PAGE_CURSOR_POSITION
+from outwiker.core.events import RequestSelectedTextResult
+from outwiker.core.system import getBuiltinImagePath
+from outwiker.core.treetools import pageExists
+
 from .basepagepanel import BasePagePanel
+from .defines import MENU_EDIT, TOOLBAR_GENERAL
 from .dialogs.buttonsdialog import ButtonsDialog
 from .guiconfig import EditorConfig
-from .defines import MENU_EDIT, TOOLBAR_GENERAL
 
 logger = logging.getLogger("outwiker.gui.basetextpanel")
 
@@ -247,7 +246,7 @@ class BaseTextPanel(BasePagePanel):
 
         try:
             page.content = newContent
-        except IOError as e:
+        except OSError as e:
             # TODO: Проверить под Windows
             showError(
                 self._application.mainWindow,
@@ -277,7 +276,7 @@ class BaseTextPanel(BasePagePanel):
         self._onSetPage -= self.__onSetPage
 
         self.removeGui()
-        super(BaseTextPanel, self).Clear()
+        super().Clear()
 
     def removeGui(self):
         """

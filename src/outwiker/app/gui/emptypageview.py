@@ -1,10 +1,8 @@
-# coding: utf-8
 
 import wx
+
 # from line_profiler import profile
-
-from outwiker.app.services.tree import openWiki, createNewWiki, openWikiWithDialog
-
+from outwiker.app.services.tree import createNewWiki, openWiki, openWikiWithDialog
 from outwiker.gui.basepagepanel import BasePagePanel
 
 

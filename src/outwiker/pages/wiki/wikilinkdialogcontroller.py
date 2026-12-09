@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.gui.dialogs.baselinkdialogcontroller import BaseLinkDialogController
 from outwiker.pages.wiki.linkcreator import LinkCreator
-from outwiker.pages.wiki.wikiconfig import WikiConfig
 from outwiker.pages.wiki.parser.tokenattach import AttachToken
+from outwiker.pages.wiki.wikiconfig import WikiConfig
 
 
 class WikiLinkDialogController(BaseLinkDialogController):
@@ -42,6 +41,6 @@ class WikiLinkDialogController(BaseLinkDialogController):
         # Add quotes for path with spaces and slashes and if user add quotes to comment
         if (" " in fname or "\\" in fname or "/" in fname) or self._quotes is not None:
             quotes = self._quotes if self._quotes is not None else '"'
-            return "Attach:{quotes}{fname}{quotes}".format(fname=fname, quotes=quotes)
+            return f"Attach:{quotes}{fname}{quotes}"
 
-        return "Attach:{fname}".format(fname=fname)
+        return f"Attach:{fname}"

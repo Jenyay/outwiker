@@ -1,7 +1,7 @@
-# -*- coding=utf-8 -*-
+
+from outwiker.gui.theme import Theme
 
 from .togglebutton import ToggleButton
-from outwiker.gui.theme import Theme
 
 
 class ToggleButtonThemed(ToggleButton):

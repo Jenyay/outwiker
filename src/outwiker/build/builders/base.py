@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import abc
 import os
@@ -6,8 +5,8 @@ import shutil
 
 from invoke import Context
 
-from outwiker.build.defines import PLUGINS_LIST
 from outwiker.build.buildfacts import BuildFacts
+from outwiker.build.defines import PLUGINS_LIST
 from outwiker.build.utilites import print_info
 
 
@@ -50,7 +49,7 @@ class BuilderBase(metaclass=abc.ABCMeta):
 
         self._copy_sources_to_temp()
 
-        print_info("Build to {}".format(self.build_dir))
+        print_info(f"Build to {self.build_dir}")
         self._build()
         self._postBuild()
         return self._getBuildReturnValue()
@@ -71,7 +70,7 @@ class BuilderBase(metaclass=abc.ABCMeta):
                 shutil.rmtree(path)
 
     def _copy_sources_to_temp(self):
-        print_info("Copy sources to {}...".format(self.temp_sources_dir))
+        print_info(f"Copy sources to {self.temp_sources_dir}...")
         shutil.copytree(
             "src",
             self.temp_sources_dir,
@@ -109,7 +108,7 @@ class BuilderBase(metaclass=abc.ABCMeta):
             os.mkdir(plugins_dir)
 
         for plugin_name in PLUGINS_LIST:
-            print_info("    {}".format(plugin_name))
+            print_info(f"    {plugin_name}")
 
             src_dir = os.path.join(self.facts.src_plugins_dir, plugin_name, plugin_name)
             shutil.copytree(

@@ -1,13 +1,13 @@
-# -*- coding: utf-8 -*-
 
-from typing import Mapping, Optional, Iterable, Union
+from collections.abc import Iterable, Mapping
 
 import wx
 
 from outwiker.core.application import Application
-from outwiker.gui.controls.colorpicker import ColorPicker, EVT_COLOURSELECT
-from outwiker.gui.testeddialog import TestedDialog
 from outwiker.core.system import getOS
+from outwiker.gui.controls.colorpicker import EVT_COLOURSELECT, ColorPicker
+from outwiker.gui.testeddialog import TestedDialog
+
 from .csseditor import CSSEditor
 
 
@@ -93,21 +93,17 @@ class StyleDialog(TestedDialog):
             result += self._styles[custom_style_name] + "\n"
             css_class = custom_style_name + " " + css_class
 
-        result += "{tag}.{class_name} {{\n".format(
-            tag=self._tag, class_name=self.CSS_STYLE_NAME
-        )
+        result += f"{self._tag}.{self.CSS_STYLE_NAME} {{\n"
 
         # Text color
         text_color = self.getTextColor()
         if text_color:
-            result += "color: {};\n".format(text_color.GetAsString(wx.C2S_HTML_SYNTAX))
+            result += f"color: {text_color.GetAsString(wx.C2S_HTML_SYNTAX)};\n"
 
         # Background color
         background_color = self.getBackgroundColor()
         if background_color:
-            result += "background-color: {};\n".format(
-                background_color.GetAsString(wx.C2S_HTML_SYNTAX)
-            )
+            result += f"background-color: {background_color.GetAsString(wx.C2S_HTML_SYNTAX)};\n"
 
         # Custom CSS
         custom_css = self.getCustomCSS()
@@ -214,7 +210,7 @@ class StyleDialog(TestedDialog):
 
         self.SetSizer(paramsPreviewSizer)
 
-    def getTextColor(self) -> Optional[wx.Colour]:
+    def getTextColor(self) -> wx.Colour | None:
         """
         Return selected text color if set appropriate check box
             or None otherwise.
@@ -229,16 +225,16 @@ class StyleDialog(TestedDialog):
         self.enableTextColor(True)
         self._text_color_picker.SetColour(color)
 
-    def setCustomTextColors(self, colors: Iterable[Union[wx.Colour, str]]) -> None:
+    def setCustomTextColors(self, colors: Iterable[wx.Colour | str]) -> None:
         self._text_color_picker.SetCustomColours(colors)
 
-    def getCustomTextColors(self) -> Iterable[Union[wx.Colour, str]]:
+    def getCustomTextColors(self) -> Iterable[wx.Colour | str]:
         return self._text_color_picker.GetCustomColours()
 
     def enableTextColor(self, enabled: bool) -> None:
         self._text_color_check.SetValue(enabled)
 
-    def getBackgroundColor(self) -> Optional[wx.Colour]:
+    def getBackgroundColor(self) -> wx.Colour | None:
         """
         Return selected text background color if set appropriate check box
             or None otherwise.
@@ -254,17 +250,17 @@ class StyleDialog(TestedDialog):
         self._text_background_picker.SetColour(color)
 
     def setCustomBackgroundColors(
-        self, colors: Iterable[Union[wx.Colour, str]]
+        self, colors: Iterable[wx.Colour | str]
     ) -> None:
         self._text_background_picker.SetCustomColours(colors)
 
-    def getCustomBackgroundColors(self) -> Iterable[Union[wx.Colour, str]]:
+    def getCustomBackgroundColors(self) -> Iterable[wx.Colour | str]:
         return self._text_background_picker.GetCustomColours()
 
     def enableBackgroundColor(self, enabled: bool) -> None:
         self._text_background_check.SetValue(enabled)
 
-    def getCustomStyleName(self) -> Optional[str]:
+    def getCustomStyleName(self) -> str | None:
         """
         Return selected custom style name or None.
         """
@@ -283,7 +279,7 @@ class StyleDialog(TestedDialog):
     def disableCustomStyleName(self) -> None:
         self._style_name_combo.SetSelection(0)
 
-    def getCustomCSS(self) -> Optional[str]:
+    def getCustomCSS(self) -> str | None:
         """
         Return custom CSS if set appropriate check box or None otherwise.
         """

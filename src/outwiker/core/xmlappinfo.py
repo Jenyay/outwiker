@@ -1,4 +1,3 @@
-from typing import List, Optional
 
 from .dataforlanguage import DataForLanguage
 from .version_xmlrequirements import XmlRequirements

@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
 
-from typing import List, Optional, Tuple
-import re
 import logging
+import re
 
 from .basespellcheckerwrapper import BaseSpellCheckerWrapper
 
@@ -16,8 +14,8 @@ class SpellChecker:
 
     def __init__(
         self,
-        real_checkers: List[BaseSpellCheckerWrapper],
-        custom_dict_checker: Optional[BaseSpellCheckerWrapper] = None,
+        real_checkers: list[BaseSpellCheckerWrapper],
+        custom_dict_checker: BaseSpellCheckerWrapper | None = None,
     ) -> None:
         self._wordRegex = re.compile(r"(?:(?:\w-\w)|\w)+")
         self._digitRegex = re.compile(r"\d")
@@ -35,12 +33,12 @@ class SpellChecker:
 
     # Used for tests only
     @property
-    def realCheckers(self) -> List[BaseSpellCheckerWrapper]:
+    def realCheckers(self) -> list[BaseSpellCheckerWrapper]:
         return self._realCheckers
 
     # Used for tests only
     @property
-    def customDictChecker(self) -> Optional[BaseSpellCheckerWrapper]:
+    def customDictChecker(self) -> BaseSpellCheckerWrapper | None:
         return self._customDictChecker
 
     def check(self, word) -> bool:
@@ -73,14 +71,14 @@ class SpellChecker:
 
         self._customDictChecker.addToCustomDict(word)
 
-    def getSuggest(self, word) -> List[str]:
+    def getSuggest(self, word) -> list[str]:
         suggestions = []
         for checker in self._realCheckers:
             suggestions.extend(checker.getSuggest(word))
 
         return sorted(set(suggestions))
 
-    def findErrors(self, text) -> List[Tuple[str, int, int]]:
+    def findErrors(self, text) -> list[tuple[str, int, int]]:
         """
         Return list of tuples with positions of invalid words:
             (word, error_start, error_end)

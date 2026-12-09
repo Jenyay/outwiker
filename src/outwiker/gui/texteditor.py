@@ -1,26 +1,23 @@
-# -*- coding: utf-8 -*-
 
 import math
 from datetime import datetime, timedelta
-from typing import List
 
 import wx
-import wx.stc
 import wx.lib.newevent
+import wx.stc
 
 from outwiker.core.config import StringOption
 from outwiker.core.events import (
     EditorPopupMenuParams,
-    TextEditorKeyDownParams,
+    EditorStyleNeededParams,
     TextEditorCaretMoveParams,
+    TextEditorKeyDownParams,
 )
-from outwiker.core.events import EditorStyleNeededParams
 from outwiker.gui.controls.texteditorbase import TextEditorBase
-from outwiker.gui.guiconfig import EditorConfig
-from outwiker.gui.texteditormenu import TextEditorMenu
 from outwiker.gui.editorfilesdroptarget import EditorFilesDropTarget
+from outwiker.gui.guiconfig import EditorConfig
 from outwiker.gui.stcstyle import StcStyle
-
+from outwiker.gui.texteditormenu import TextEditorMenu
 
 ApplyStyleEvent, EVT_APPLY_STYLE = wx.lib.newevent.NewEvent()
 
@@ -203,7 +200,7 @@ class TextEditor(TextEditorBase):
                 wx.stc.STC_KEY_END, wx.stc.STC_SCMOD_ALT, wx.stc.STC_CMD_LINEENDDISPLAY
             )
 
-    def markSpellErrors(self, spellStatusFlags: List[bool]):
+    def markSpellErrors(self, spellStatusFlags: list[bool]):
         """
                spellStatusFlags - list for every character (!) to set or clear
         spell errors indicators. True for no spell error, False for spell error.

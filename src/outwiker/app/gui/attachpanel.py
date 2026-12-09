@@ -1,13 +1,9 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import os.path
-from typing import List
 from datetime import datetime
 
 import wx
-
-from outwiker.app.actions.clipboard import CopyAttachPathAction
 
 from outwiker.app.actions.attachcreatesubdir import (
     AttachCreateSubdirActionForAttachPanel,
@@ -15,25 +11,23 @@ from outwiker.app.actions.attachcreatesubdir import (
 from outwiker.app.actions.attachexecute import AttachExecuteFilesAction
 from outwiker.app.actions.attachfiles import AttachFilesActionForAttachPanel
 from outwiker.app.actions.attachfolder import AttachFolderActionForAttachPanel
-from outwiker.app.actions.attachpastelink import AttachPasteLinkActionForAttachPanel
-from outwiker.app.actions.attachselectall import AttachSelectAllAction
 from outwiker.app.actions.attachopenfolder import OpenAttachFolderActionForAttachPanel
-from outwiker.app.actions.attachrename import RenameAttachActionForAttachPanel
+from outwiker.app.actions.attachpastelink import AttachPasteLinkActionForAttachPanel
 from outwiker.app.actions.attachremove import RemoveAttachesActionForAttachPanel
-
+from outwiker.app.actions.attachrename import RenameAttachActionForAttachPanel
+from outwiker.app.actions.attachselectall import AttachSelectAllAction
+from outwiker.app.actions.clipboard import CopyAttachPathAction
 from outwiker.app.gui.dropfiles import BaseDropFilesTarget
 from outwiker.app.gui.mainwindowtools import addStatusBarItem, setStatusText
-
 from outwiker.app.services.attachment import attachFiles, renameAttach
 from outwiker.app.services.messages import showError
-
 from outwiker.core.attachment import Attachment
-from outwiker.core.events import BeginAttachRenamingParams, AttachSelectionChangedParams
+from outwiker.core.events import AttachSelectionChangedParams, BeginAttachRenamingParams
 from outwiker.core.system import getBuiltinImagePath, getOS
 from outwiker.core.utils import strftime_safe
-
 from outwiker.gui.dialogs.messagebox import MessageBox
 from outwiker.gui.guiconfig import AttachConfig, GeneralGuiConfig
+
 # from line_profiler import profile
 
 
@@ -384,8 +378,7 @@ class AttachPanel(wx.Panel):
 
                 # Remove prefixes
                 for prefix in prefix_list:
-                    if fname.startswith(prefix):
-                        fname = fname[len(prefix) :]
+                    fname = fname.removeprefix(prefix)
 
                 files.append(fname)
 
@@ -414,7 +407,7 @@ class AttachPanel(wx.Panel):
             ):
                 try:
                     Attachment(self._application.selectedPage).removeAttach(files)
-                except IOError as e:
+                except OSError as e:
                     showError(self._application.mainWindow, str(e))
 
     def _onDoubleClick(self, event):
@@ -571,7 +564,7 @@ class AttachPanel(wx.Panel):
     def _getStatusTextForSingleFile(self, fname_full: str, root_path: str) -> str:
         tpl = _("{name}   -   {size} KB   -   {date}")
         name = os.path.relpath(fname_full, root_path)
-        size = ("{:,.2f}".format(os.path.getsize(fname_full) / 1024)).replace(",", " ")
+        size = (f"{os.path.getsize(fname_full) / 1024:,.2f}").replace(",", " ")
         datetime_format = self._general_config.dateTimeFormat.value
         date = datetime.fromtimestamp(os.path.getmtime(fname_full))
         date_str = strftime_safe(date, datetime_format)
@@ -586,7 +579,7 @@ class AttachPanel(wx.Panel):
             size += os.path.getsize(fname)
 
         size /= 1024
-        size_str = ("{:,.2f}".format(size)).replace(",", " ")
+        size_str = (f"{size:,.2f}").replace(",", " ")
         return tpl.format(count=count, size=size_str)
 
     def _sendAttachSelectedEvent(self):
@@ -603,7 +596,7 @@ class DropAttachFilesTarget(BaseDropFilesTarget):
     между другими программами и панелью с прикрепленными файлами.
     """
 
-    def OnDropFiles(self, x: int, y: int, files: List[str]) -> bool:
+    def OnDropFiles(self, x: int, y: int, files: list[str]) -> bool:
         correctedFiles = self.correctFileNames(files)
 
         if (

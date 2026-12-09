@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
 from functools import reduce
 
 import wx
 import wx.stc
 
-from outwiker.gui.texteditor import TextEditor
 from outwiker.gui.guiconfig import HtmlEditorStylesConfig
+from outwiker.gui.texteditor import TextEditor
 
 
 class HtmlTextEditor(TextEditor):

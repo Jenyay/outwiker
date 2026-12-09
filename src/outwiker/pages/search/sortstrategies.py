@@ -20,7 +20,7 @@ def getSortStrategies():
     ]
 
 
-class BaseSortStrategy(object, metaclass=ABCMeta):
+class BaseSortStrategy(metaclass=ABCMeta):
     """
     Базовый абстрактрый класс для стратегий сортировки
     """
@@ -30,7 +30,6 @@ class BaseSortStrategy(object, metaclass=ABCMeta):
         """
         Функция для сортировки
         """
-        pass
 
     @property
     @abstractmethod
@@ -38,7 +37,6 @@ class BaseSortStrategy(object, metaclass=ABCMeta):
         """
         Флаг инверсии
         """
-        pass
 
     @property
     @abstractmethod
@@ -46,7 +44,6 @@ class BaseSortStrategy(object, metaclass=ABCMeta):
         """
         Название стратегии в списке сортировок
         """
-        pass
 
 
 class TitleAlphabeticalSort(BaseSortStrategy):

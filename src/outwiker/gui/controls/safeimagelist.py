@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
 
 from pathlib import Path
-from typing import Union
 
 import wx
 
@@ -26,7 +24,7 @@ class SafeImageList(wx.ImageList):
         bitmap_corrected = resizeBitmap(bitmap, self._width, self._height)
         return super().Add(bitmap_corrected)
 
-    def AddFromFile(self, fname: Union[str, Path]) -> int:
+    def AddFromFile(self, fname: str | Path) -> int:
         fname = str(fname)
         bitmap = readImage(fname, self._width, self._height)
         return self.Add(bitmap)

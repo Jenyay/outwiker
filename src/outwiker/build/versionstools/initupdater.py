@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 
 import re
-from typing import List, TextIO
+from typing import TextIO
 
 from .baseupdater import BaseUpdater
 
@@ -15,15 +14,15 @@ class InitUpdater(BaseUpdater):
         self._status_prefix = re.compile(r'(?P<prefix>\s*__status__\s*=\s*).*')
 
     def set_version(self, input_text: TextIO,
-                    version: List[int],
+                    version: list[int],
                     status: str = '') -> str:
         """Set new version number and status for outwiker/__init__.py file.
 Returns a new content for the file."""
         version_str = '({})'.format(', '.join([str(item) for item in version]))
-        status_str = "'{}'".format(status)
+        status_str = f"'{status}'"
 
         new_lines = []
-        for line in input_text.readlines():
+        for line in input_text:
             version_match = self._version_prefix.match(line)
             status_match = self._status_prefix.match(line)
 
@@ -37,7 +36,7 @@ Returns a new content for the file."""
         return '\n'.join(new_lines)
 
     def add_version(self, input_text: TextIO,
-                    version: List[int],
+                    version: list[int],
                     status: str = '') -> str:
         return self.set_version(input_text, version, status)
 

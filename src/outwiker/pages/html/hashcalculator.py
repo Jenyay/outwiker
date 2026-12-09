@@ -1,6 +1,4 @@
-# -*- coding: utf-8 -*-
 
-from typing import List
 
 from outwiker.core.application import Application
 from outwiker.core.hashcalculator import SimpleHashCalculator
@@ -17,17 +15,17 @@ class HtmlHashCalculator(SimpleHashCalculator):
         self.addContentFunction(self._getHtmlSettingsContent)
         self.addContentFunction(self._getStyleContent)
 
-    def _getHtmlSettingsContent(self, page: WikiPage, content: List[str]) -> None:
+    def _getHtmlSettingsContent(self, page: WikiPage, content: list[str]) -> None:
         content.append(str(self._htmlConfig.fontSize.value))
         content.append(str(self._htmlConfig.fontName.value))
         content.append(str(self._htmlConfig.userStyle.value))
         content.append(str(self._htmlConfig.HTMLImprover.value))
 
-    def _getStyleContent(self, page: WikiPage, content: List[str]) -> None:
+    def _getStyleContent(self, page: WikiPage, content: list[str]) -> None:
         """
         Returns the template content
         """
         try:
             content.append(readTextFile(Style().getPageStyle(page)))
-        except (IOError, UnicodeDecodeError):
+        except (OSError, UnicodeDecodeError):
             pass

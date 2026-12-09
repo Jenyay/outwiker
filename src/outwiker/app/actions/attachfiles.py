@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.app.services.attachment import attachFiles
-from outwiker.core.treetools import testreadonly
 from outwiker.core.exceptions import ReadonlyException
 from outwiker.core.system import getOS
+from outwiker.core.treetools import testreadonly
 from outwiker.gui.baseaction import BaseAction
 
 

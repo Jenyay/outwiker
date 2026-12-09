@@ -1,49 +1,45 @@
-# -*- coding: utf-8 -*-
 """
 OS-dependent actions for the program
 """
 
-from abc import ABC, abstractmethod
 import ctypes
 import locale
+import logging
 import os
 import os.path as op
 import shutil
-import sys
 import subprocess
-import logging
-from pathlib import Path
-from typing import List, Optional, Union
-from uuid import UUID
+import sys
+from abc import ABC, abstractmethod
 from functools import lru_cache
+from pathlib import Path
+from uuid import UUID
 
 import wx
 
 import outwiker
-from outwiker.core.images import find_svg
-
-from .pagetitletester import (
-    PageTitleTester,
-    WindowsPageTitleTester,
-    LinuxPageTitleTester,
-)
-from .spellchecker.cyhunspellwrapper import CyHunspellWrapper
-
-from outwiker.gui.fileicons import BaseFileIcons, WindowsFileIcons, UnixFileIcons
 from outwiker.core.defines import (
+    DATA_FOLDER_NAME,
+    DEFAULT_CONFIG_DIR,
+    DEFAULT_CONFIG_NAME,
     ICONS_FOLDER_NAME,
     IMAGES_FOLDER_NAME,
-    STYLES_FOLDER_NAME,
+    OUTWIKER_PATH_ENV_VAR,
     PLUGINS_FOLDER_NAME,
     SPELL_FOLDER_NAME,
     STYLES_BLOCK_FOLDER_NAME,
+    STYLES_FOLDER_NAME,
     STYLES_INLINE_FOLDER_NAME,
-    DEFAULT_CONFIG_DIR,
-    DEFAULT_CONFIG_NAME,
-    DATA_FOLDER_NAME,
-    OUTWIKER_PATH_ENV_VAR,
 )
+from outwiker.core.images import find_svg
+from outwiker.gui.fileicons import BaseFileIcons, UnixFileIcons, WindowsFileIcons
 
+from .pagetitletester import (
+    LinuxPageTitleTester,
+    PageTitleTester,
+    WindowsPageTitleTester,
+)
+from .spellchecker.cyhunspellwrapper import CyHunspellWrapper
 
 # Default name for the settings folder in user profile (deprecated)
 DEFAULT_OLD_CONFIG_DIR = ".outwiker"
@@ -76,7 +72,7 @@ class System(ABC):
     def python(self) -> str: ...
 
     @abstractmethod
-    def startFile(self, path: Union[str, Path]) -> None: ...
+    def startFile(self, path: str | Path) -> None: ...
 
     @property
     @abstractmethod
@@ -96,7 +92,7 @@ class System(ABC):
 
     @property
     @abstractmethod
-    def documentsDir(self) -> Optional[str]: ...
+    def documentsDir(self) -> str | None: ...
 
     @abstractmethod
     def getHtmlRender(self, parent, application): ...
@@ -125,7 +121,7 @@ class Windows(System):
     def python(self) -> str:
         return "python"
 
-    def startFile(self, path: Union[str, Path]) -> None:
+    def startFile(self, path: str | Path) -> None:
         """
         Start the default program for path
         """
@@ -157,7 +153,7 @@ class Windows(System):
         return appdata
 
     @property
-    def documentsDir(self) -> Optional[str]:
+    def documentsDir(self) -> str | None:
         # Get from https://gist.github.com/mkropat/7550097#file-knownpaths-py
         from ctypes import windll, wintypes
 
@@ -254,7 +250,7 @@ class Unix(System):
     def python(self):
         return "python3"
 
-    def startFile(self, path: Union[str, Path]):
+    def startFile(self, path: str | Path):
         """
         Start the default program for path
         """
@@ -444,7 +440,7 @@ def getExeFile() -> str:
 
 def getPluginsDirList(
     configDirName=DEFAULT_CONFIG_DIR, configFileName=DEFAULT_CONFIG_NAME
-) -> List[str]:
+) -> list[str]:
     """
     Returns a list of directories from which plugins should be loaded
     """
@@ -453,7 +449,7 @@ def getPluginsDirList(
 
 def getIconsDirList(
     configDirName=DEFAULT_CONFIG_DIR, configFileName=DEFAULT_CONFIG_NAME
-) -> List[str]:
+) -> list[str]:
     """
     Returns a list of directories where page icons may be located
     """
@@ -462,7 +458,7 @@ def getIconsDirList(
 
 def getStylesDirList(
     configDirName=DEFAULT_CONFIG_DIR, configFileName=DEFAULT_CONFIG_NAME
-) -> List[str]:
+) -> list[str]:
     """
     Returns a list of directories from which styles should be loaded
     """
@@ -471,7 +467,7 @@ def getStylesDirList(
 
 def getSpellDirList(
     configDirName=DEFAULT_CONFIG_DIR, configFileName=DEFAULT_CONFIG_NAME
-) -> List[str]:
+) -> list[str]:
     """
     Returns a list of directories with spelling dictionaries
     """
@@ -480,7 +476,7 @@ def getSpellDirList(
 
 def getSpecialDirList(
     dirname, configDirName=DEFAULT_CONFIG_DIR, configFileName=DEFAULT_CONFIG_NAME
-) -> List[str]:
+) -> list[str]:
     """
     Returns a list of "special" directories (directories for plugins,
     styles, etc., whose location depends on the location of the settings file)

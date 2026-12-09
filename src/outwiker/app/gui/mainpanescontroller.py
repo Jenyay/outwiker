@@ -1,14 +1,12 @@
-# -*- coding: utf-8 -*-
 
 import wx
 import wx.aui
 
 from outwiker.app.actions.showhideattaches import ShowHideAttachesAction
-from outwiker.app.actions.showhidetree import ShowHideTreeAction
-from outwiker.app.actions.showhidetags import ShowHideTagsAction
 from outwiker.app.actions.showhidebookmarks import ShowHideBookmarksAction
-
-from outwiker.gui.defines import MENU_VIEW, MENU_BOOKMARKS
+from outwiker.app.actions.showhidetags import ShowHideTagsAction
+from outwiker.app.actions.showhidetree import ShowHideTreeAction
+from outwiker.gui.defines import MENU_BOOKMARKS, MENU_VIEW
 
 
 class MainPanesController:

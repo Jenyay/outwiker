@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx.aui
 
@@ -45,7 +44,7 @@ class AttachMainPane(MainPane):
         if not subdir:
             return title
 
-        caption = "{title} [{subdir}]".format(title=title, subdir=subdir)
+        caption = f"{title} [{subdir}]"
         return caption
 
     def _createPane(self):

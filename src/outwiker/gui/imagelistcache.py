@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
-from typing import Dict
+
+from outwiker.gui.images import readImage
 
 from .controls.safeimagelist import SafeImageList
-from outwiker.gui.images import readImage
 
 
 class ImageListCache:
@@ -18,7 +17,7 @@ class ImageListCache:
             self._defaultImage.Width, self._defaultImage.Height
         )
 
-        self._iconsCache: Dict[str, int] = {}
+        self._iconsCache: dict[str, int] = {}
         self._defaultId = None
         self.clear()
 

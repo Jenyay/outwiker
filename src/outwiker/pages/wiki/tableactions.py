@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import re
 
@@ -6,11 +5,11 @@ import wx
 
 from outwiker.gui.tabledialog import TableDialog
 from outwiker.gui.tablerowsdialog import TableRowsDialog
-from outwiker.pages.wiki.utils import getCommandsByPos
 from outwiker.pages.wiki.tabledialogcontroller import (
     TableDialogController,
     TableRowsDialogController,
 )
+from outwiker.pages.wiki.utils import getCommandsByPos
 
 
 def getTableByPos(text, position):
@@ -86,7 +85,7 @@ def getInsertTableCellActionFunc(application, parent, pageView):
             except ValueError:
                 suffix = ""
 
-        text = "(:cell{}:)".format(suffix)
+        text = f"(:cell{suffix}:)"
         editor.replaceText(text)
 
     return func

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import html
 
@@ -49,16 +48,13 @@ class HtmlReport:
         """
         Вернуть представление для одной страницы
         """
-        item = '<b><a href="page://{link}">{comment}</a></b>'.format(
-            link=html.escape(page.subpath, True),
-            comment=page.display_title,
-        )
+        item = f'<b><a href="page://{html.escape(page.subpath, True)}">{page.display_title}</a></b>'
         if page.parent.parent is not None:
-            item += " ({})".format(page.parent.display_title)
+            item += f" ({page.parent.display_title})"
 
         item += "<br>" + self.generatePageInfo(page) + "<p></p>"
 
-        result = "<li>{}</li>\n".format(item)
+        result = f"<li>{item}</li>\n"
 
         return result
 
@@ -66,9 +62,7 @@ class HtmlReport:
         tags = self.generatePageTags(page)
         date = self.generateDate(page)
 
-        pageinfo = "<font size='-1'>{tags}<br>{date}</font>".format(
-            tags=tags, date=date
-        )
+        pageinfo = f"<font size='-1'>{tags}<br>{date}</font>"
         return pageinfo
 
     def generateDate(self, page):
@@ -86,8 +80,7 @@ class HtmlReport:
         for tag in page.tags:
             result += self.generageTagView(tag) + ", "
 
-        if result.endswith(", "):
-            result = result[:-2]
+        result = result.removesuffix(", ")
 
         return result
 
@@ -97,6 +90,6 @@ class HtmlReport:
         """
         if tag in self.__searchTags:
             style = "font-weight: bold; background-color: rgb(255,255,36);"
-            return "<span style='{style}'>{tag}</span>".format(style=style, tag=tag)
+            return f"<span style='{style}'>{tag}</span>"
         else:
             return tag

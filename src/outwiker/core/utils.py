@@ -1,5 +1,5 @@
-from datetime import datetime
 import re
+from datetime import datetime
 
 
 def strftime_safe(date: datetime, format: str) -> str:

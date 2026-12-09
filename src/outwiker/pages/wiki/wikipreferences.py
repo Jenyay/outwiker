@@ -1,11 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.gui.preferences.configelements import BooleanElement, IntegerElement
-from .wikiconfig import WikiConfig
-from .emptycontent import EmptyContent
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
+
+from .emptycontent import EmptyContent
+from .wikiconfig import WikiConfig
 
 
 class WikiPrefGeneralPanel(BasePrefPanel):

@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import os.path
-from typing import Optional
 
 import wx
 from wx.lib.scrolledpanel import ScrolledPanel

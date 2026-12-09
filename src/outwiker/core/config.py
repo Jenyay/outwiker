@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
 
-from abc import ABCMeta, abstractmethod
 import configparser
 import datetime
 import json
-import shutil
 import logging
 import os
-from typing import List
+import shutil
+from abc import ABCMeta, abstractmethod
 
 from outwiker.gui.stcstyle import StcStyle
 
@@ -30,7 +28,7 @@ class Config:
 
         try:
             self._config.read(self.fname, encoding="utf8")
-        except (UnicodeDecodeError, IOError, configparser.Error):
+        except (OSError, UnicodeDecodeError, configparser.Error):
             backup_fname = self.fname + ".bak"
             logger.error(
                 "Invalid config file: %s. The file will be copied to %s and cleaned.",
@@ -179,7 +177,6 @@ class BaseOption(metaclass=ABCMeta):
         Exceptions can be ignored since they are caught above
         in the _loadParam method
         """
-        pass
 
     def _prepareToWrite(self, val) -> str:
         """
@@ -274,7 +271,7 @@ class DateTimeOption(BaseOption):
     formatDate = "%Y-%m-%d %H:%M:%S.%f"
 
     def __init__(self, config, section, param, defaultValue):
-        super(DateTimeOption, self).__init__(config, section, param, defaultValue)
+        super().__init__(config, section, param, defaultValue)
 
     def _loadValue(self) -> datetime.datetime:
         strdate = self.config.get(self.section, self.param)
@@ -298,14 +295,14 @@ class ListOption(BaseOption):
         self._separator = separator
         self._strip = strip
 
-    def _loadValue(self) -> List[str]:
+    def _loadValue(self) -> list[str]:
         line = self.config.get(self.section, self.param)
         items = line.split(self._separator)
         if self._strip:
             items = [item.strip() for item in items]
         return items
 
-    def _prepareToWrite(self, value: List[str]) -> str:
+    def _prepareToWrite(self, value: list[str]) -> str:
         if self._strip:
             new_value = [item.strip() for item in value]
         else:
@@ -345,7 +342,7 @@ class StringListSection:
         self._section = section
         self._paramname = "%s{number}" % paramname
 
-    def _loadValue(self) -> List[str]:
+    def _loadValue(self) -> list[str]:
         if not self._config.has_section(self._section):
             return []
 
@@ -363,14 +360,14 @@ class StringListSection:
         return result
 
     @property
-    def value(self) -> List[str]:
+    def value(self) -> list[str]:
         """
         Returns the parameter value
         """
         return self._loadValue()
 
     @value.setter
-    def value(self, val: List[str]):
+    def value(self, val: list[str]):
         """
         Sets the parameter value
         """

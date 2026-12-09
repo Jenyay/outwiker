@@ -1,38 +1,36 @@
-# -*- coding: utf-8 -*-
 
 import traceback
-from typing import Dict, List
 
+import outwiker.core.cssclasses as css
+from outwiker.core.application import Application
 from outwiker.core.hashcalculator import SimpleHashCalculator
 from outwiker.core.htmlformatter import HtmlFormatter
 from outwiker.core.thumbnails import Thumbnails
-from outwiker.core.application import Application
-import outwiker.core.cssclasses as css
 from outwiker.core.tree import WikiPage
 
 from .markup import Markup
-from .tokenfonts import FontsFactory
-from .tokennoformat import NoFormatFactory
-from .tokenpreformat import PreFormatFactory
-from .tokenthumbnail import ThumbnailFactory
-from .tokenheading import HeadingFactory
 from .tokenadhoc import AdHocFactory
-from .tokenhorline import HorLineFactory
-from .tokenlink import LinkFactory
 from .tokenalign import AlignFactory
-from .tokentable import TableFactory
-from .tokenurl import UrlFactory
-from .tokenurlimage import UrlImageFactory
 from .tokenattach import AttachFactory, AttachImagesFactory
-from .tokenlist import ListFactory
+from .tokencommand import CommandFactory
+from .tokencomment import CommentFactory
+from .tokenfonts import FontsFactory
+from .tokenheading import HeadingFactory
+from .tokenhorline import HorLineFactory
 from .tokenlinebreak import LineBreakFactory
 from .tokenlinejoin import LineJoinFactory
-from .tokencommand import CommandFactory
-from .tokentext import TextFactory
-from .tokenquote import QuoteFactory
-from .tokenwikistyle import WikiStyleInlineFactory, WikiStyleBlockFactory
-from .tokencomment import CommentFactory
+from .tokenlink import LinkFactory
+from .tokenlist import ListFactory
 from .tokenmultilineblock import MultilineBlockFactory
+from .tokennoformat import NoFormatFactory
+from .tokenpreformat import PreFormatFactory
+from .tokenquote import QuoteFactory
+from .tokentable import TableFactory
+from .tokentext import TextFactory
+from .tokenthumbnail import ThumbnailFactory
+from .tokenurl import UrlFactory
+from .tokenurlimage import UrlImageFactory
+from .tokenwikistyle import WikiStyleBlockFactory, WikiStyleInlineFactory
 
 
 class Parser:
@@ -46,11 +44,11 @@ class Parser:
         self.customProps = {}
 
         # Array of strings to add to the page header
-        self.__headers: List[str] = []
+        self.__headers: list[str] = []
 
-        self.__footers: List[str] = []
+        self.__footers: list[str] = []
 
-        self.__styles: Dict[str, str] = {}
+        self.__styles: dict[str, str] = {}
 
         # Commands processed by the parser.
         # Command format: (:name params... :) content...(:nameend:)
@@ -290,7 +288,7 @@ class Parser:
         return "".join(self.__styles.values())
 
     @property
-    def styleItems(self) -> List[str]:
+    def styleItems(self) -> list[str]:
         """
         Returns a list of styles added to the parser.
         """
@@ -357,5 +355,5 @@ class Parser:
         if commandName in self.commands:
             del self.commands[commandName]
 
-    def addWatchAttachments(self, attachments_relative: List[str]):
+    def addWatchAttachments(self, attachments_relative: list[str]):
         self._hash_calculator.addWatchAttachments(self.page, attachments_relative)

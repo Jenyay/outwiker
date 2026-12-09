@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import os
 import os.path
-from typing import List, Optional
 
 import wx
 import wx.adv
 
-from outwiker.core.events import PageDialogPageStyleChangedParams, PAGE_UPDATE_COLOR
+from outwiker.core.events import PAGE_UPDATE_COLOR, PageDialogPageStyleChangedParams
 from outwiker.core.style import Style
 from outwiker.core.styleslist import StylesList
 from outwiker.core.system import getStylesDirList
@@ -69,7 +67,7 @@ class AppearanceController(BasePageDialogController):
         self._currentPage = None
         self._stylesList = None
         self._maxTitleColorsCount = MAX_TITLE_COLORS_COUNT
-        self._oldTitleColor: Optional[wx.Colour] = None
+        self._oldTitleColor: wx.Colour | None = None
 
         self.config = PageDialogConfig(self._application.config)
         self._initTitleColorsList()
@@ -87,7 +85,7 @@ class AppearanceController(BasePageDialogController):
 
         self._appearancePanel.titleColorBox.AddColors(pageTitleColors)
 
-    def _getColorsAsStrings(self, colors: List[wx.Colour]) -> List[str]:
+    def _getColorsAsStrings(self, colors: list[wx.Colour]) -> list[str]:
         return [color.GetAsString(wx.C2S_HTML_SYNTAX) for color in colors]
 
     def saveParams(self):
@@ -119,7 +117,7 @@ class AppearanceController(BasePageDialogController):
         """
         try:
             Style().setPageStyle(page, self.style)
-        except EnvironmentError as e:
+        except OSError as e:
             MessageBox(
                 _("Can't set page style\n") + str(e), _("Error"), wx.ICON_ERROR | wx.OK
             )

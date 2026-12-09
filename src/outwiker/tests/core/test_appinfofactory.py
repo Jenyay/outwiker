@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
 
-from outwiker.core.xmlappinfo import XmlAppInfo, XmlAuthorInfo, XmlVersionInfo
 from outwiker.core.appinfofactory import AppInfoFactory
-from outwiker.core.version import Version, StatusSet
-
+from outwiker.core.version import StatusSet, Version
+from outwiker.core.xmlappinfo import XmlAppInfo, XmlAuthorInfo, XmlVersionInfo
 
 xmlexample = """<?xml version="1.1" encoding="UTF-8" ?>
 <info>

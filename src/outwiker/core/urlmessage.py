@@ -1,9 +1,8 @@
 # from urllib.parse import unquote_plus
-from typing import Optional, Dict
 
 
 class URLMessage:
-    def __init__(self, protocol: str, message_name: str, params: Dict[str, str]):
+    def __init__(self, protocol: str, message_name: str, params: dict[str, str]):
         self.protocol = protocol
         self.message_name = message_name
         self.params = params
@@ -13,8 +12,8 @@ class URLMessage:
 
 
 def parse_urlmessage(
-    url: str, expected_protocol: Optional[str] = None
-) -> Optional[URLMessage]:
+    url: str, expected_protocol: str | None = None
+) -> URLMessage | None:
     """
     Parses a message string of the format:
         <protocol>://event-name?param1=123&param2=qwerty&...
@@ -49,8 +48,7 @@ def parse_urlmessage(
     if not name_part:
         return None
 
-    if name_part.endswith("/"):
-        name_part = name_part[:-1]
+    name_part = name_part.removesuffix("/")
 
     params = {}
     if params_part:

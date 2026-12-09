@@ -1,13 +1,12 @@
-# -*- coding: utf-8 -*-
 
-from outwiker.core.tree import PageAdapter
+from outwiker.core.config import IntegerOption, StringOption
+from outwiker.core.events import PAGE_UPDATE_CONTENT
+from outwiker.core.exceptions import ReadonlyException
+from outwiker.core.factory import PageFactory
 from outwiker.core.search import AllTagsSearchStrategy, AnyTagSearchStrategy
 from outwiker.core.system import getBuiltinImagePath
-from outwiker.core.factory import PageFactory
-from outwiker.core.exceptions import ReadonlyException
-from outwiker.core.config import StringOption, IntegerOption
-from outwiker.core.tagscommands import parseTagsList, getTagsString
-from outwiker.core.events import PAGE_UPDATE_CONTENT
+from outwiker.core.tagscommands import getTagsString, parseTagsList
+from outwiker.core.tree import PageAdapter
 from outwiker.pages.search.defines import PAGE_TYPE_STRING
 
 from .searchpanel import SearchPanel

@@ -1,6 +1,4 @@
-# -*- coding: utf-8 -*-
 
-from outwiker.gui.defines import PREF_PANEL_EDITOR
 
 
 PAGE_TYPE_STRING = "wiki"

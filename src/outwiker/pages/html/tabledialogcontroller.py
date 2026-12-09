@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -23,11 +22,11 @@ class BaseTableDialogController:
 
     def _getRows(self):
         cells = self._getCells()
-        row = "\n<tr>{}\n</tr>".format(cells)
+        row = f"\n<tr>{cells}\n</tr>"
 
         if self._dialog.headerCells:
             hcells = self._getHCells()
-            hrow = "\n<tr>{}\n</tr>".format(hcells)
+            hrow = f"\n<tr>{hcells}\n</tr>"
             body = "".join([hrow] + [row] * (self._dialog.rowsCount - 1))
         else:
             body = "".join([row] * self._dialog.rowsCount)
@@ -37,7 +36,7 @@ class BaseTableDialogController:
 
 class TableDialogController(BaseTableDialogController):
     def __init__(self, dialog, config):
-        super(TableDialogController, self).__init__(dialog, config)
+        super().__init__(dialog, config)
         self._dialog.colsCount = self._config.tableColsCount.value
 
     def showDialog(self):
@@ -53,7 +52,7 @@ class TableDialogController(BaseTableDialogController):
         if params:
             params = " " + params
 
-        begin = "<table{}>".format(params)
+        begin = f"<table{params}>"
         body = self._getRows()
         end = "\n</table>"
 
@@ -73,7 +72,7 @@ class TableDialogController(BaseTableDialogController):
 
 class TableRowsDialogController(BaseTableDialogController):
     def __init__(self, dialog, config):
-        super(TableRowsDialogController, self).__init__(dialog, config)
+        super().__init__(dialog, config)
         self._dialog.colsCount = self._config.tableColsCount.value
 
     def showDialog(self):

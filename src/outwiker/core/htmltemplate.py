@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import re
 from string import Template
 
 import rcssmin
 
-from outwiker.gui.guiconfig import HtmlRenderConfig
 import outwiker.core.cssclasses as css
+from outwiker.gui.guiconfig import HtmlRenderConfig
 
 
 class MyTemplate(Template):

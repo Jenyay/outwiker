@@ -1,21 +1,20 @@
 import os
 
-from outwiker.gui.controls.treebook2 import Treebook2
-from outwiker.gui.images import readImage
-
 import wx
 
 from outwiker.core.system import getBuiltinImagePath, getIconsDirList
+from outwiker.gui.controls.iconlistctrl import IconListCtrl
 from outwiker.gui.controls.safeimagelist import SafeImageList
+from outwiker.gui.controls.treebook2 import Treebook2
 from outwiker.gui.defines import (
-    ICONS_WIDTH,
     ICONS_HEIGHT,
+    ICONS_WIDTH,
 )
 from outwiker.gui.dialogs.messagebox import MessageBox
-from outwiker.gui.controls.iconlistctrl import IconListCtrl
-from outwiker.gui.iconscollection import IconsCollection, DuplicateGroupError
-from outwiker.gui.testeddialog import TestedFileDialog
+from outwiker.gui.iconscollection import DuplicateGroupError, IconsCollection
+from outwiker.gui.images import readImage
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
+from outwiker.gui.testeddialog import TestedFileDialog
 from outwiker.gui.theme import Theme
 
 
@@ -233,7 +232,7 @@ class IconsetPanel(BasePrefPanel):
             collection.addGroup(newGroupName)
             self.__updateGroups()
             self.__selectGroupItem(newGroupName)
-        except (IOError, SystemError):
+        except (OSError, SystemError):
             MessageBox(
                 _("Can't create folder for icons group"),
                 _("Error"),
@@ -273,7 +272,7 @@ class IconsetPanel(BasePrefPanel):
             index = 0
             while newGroupName in groups:
                 index += 1
-                newGroupName = newGroupTemplate.format("({})".format(index))
+                newGroupName = newGroupTemplate.format(f"({index})")
         return newGroupName
 
     def __onEndLabelEdit(self, event):
@@ -290,7 +289,7 @@ class IconsetPanel(BasePrefPanel):
 
         try:
             collection.renameGroup(oldGroupName, newGroupName)
-        except (IOError, SystemError):
+        except (OSError, SystemError):
             MessageBox(
                 _("Can't rename folder for icons group"),
                 _("Error"),
@@ -349,7 +348,7 @@ class IconsetPanel(BasePrefPanel):
         ):
             try:
                 self.__getIconsCollection().removeGroup(groupname)
-            except (IOError, SystemError):
+            except (OSError, SystemError):
                 MessageBox(
                     _("Can't remove group folder"), _("Error"), wx.OK | wx.ICON_ERROR
                 )
@@ -395,7 +394,7 @@ class IconsetPanel(BasePrefPanel):
             for fname in icons:
                 try:
                     os.remove(fname)
-                except (IOError, SystemError):
+                except (OSError, SystemError):
                     pass
 
             item = self._groups.GetSelection()

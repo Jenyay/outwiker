@@ -201,7 +201,7 @@ def test_remove_error_1(
     with open(attach.getFullPath("111.txt", True), "w"):
         try:
             page.remove()
-        except IOError:
+        except OSError:
             assert os.path.exists(pagepath)
             assert wiki_with_pages["Страница 2"] is not None
             assert os.path.exists(wiki_with_pages["Страница 2"].path)
@@ -228,7 +228,7 @@ def test_remove_error_2(
     with open(attach2.getFullPath("111.txt", True), "w"):
         try:
             page1.remove()
-        except IOError:
+        except OSError:
             assert os.path.exists(pagepath)
             assert wiki_with_pages["Страница 2"] is not None
             assert os.path.exists(wiki_with_pages["Страница 2"].path)

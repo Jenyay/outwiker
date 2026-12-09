@@ -1,5 +1,4 @@
 from abc import ABCMeta, abstractmethod
-from typing import List
 
 
 class BaseSpellCheckerWrapper(metaclass=ABCMeta):
@@ -20,5 +19,5 @@ class BaseSpellCheckerWrapper(metaclass=ABCMeta):
         pass
 
     @abstractmethod
-    def getSuggest(self, word: str) -> List[str]:
+    def getSuggest(self, word: str) -> list[str]:
         pass

@@ -1,13 +1,12 @@
-# -*- coding: utf-8 -*-
 
 import os.path
-from abc import abstractmethod, ABCMeta
+from abc import ABCMeta, abstractmethod
 
 import wx
 
 from outwiker.gui.controls.safeimagelist import SafeImageList
+from outwiker.gui.defines import ICONS_HEIGHT, ICONS_WIDTH
 from outwiker.gui.images import readImage
-from outwiker.gui.defines import ICONS_WIDTH, ICONS_HEIGHT
 
 
 class BaseFileIcons(metaclass=ABCMeta):
@@ -125,7 +124,7 @@ class UnixFileIcons(BaseFileIcons):
         from outwiker.core.system import getBuiltinImagePath
 
         iconfolder = "fileicons"
-        filename = "file_extension_{}.png".format(ext)
+        filename = f"file_extension_{ext}.png"
 
         imagePath = getBuiltinImagePath(iconfolder, filename)
 
@@ -171,7 +170,7 @@ class WindowsFileIcons(BaseFileIcons):
 
         fname = nntype[1]
         index = nntype[2]
-        return self._loadFromResource("{};{}".format(fname, index))
+        return self._loadFromResource(f"{fname};{index}")
 
     def _getFileImage(self, filepath):
         """

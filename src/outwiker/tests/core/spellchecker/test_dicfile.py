@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import os
 import tempfile
 
-import outwiker.core.spellchecker.spelldict as spelldict
+from outwiker.core.spellchecker import spelldict
 
 
 class TestReadDicFile:
@@ -82,7 +81,7 @@ class TestWriteDicFile:
         spelldict.write_to_dic_file(self.tempfilename, words)
 
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == []
 
@@ -91,7 +90,7 @@ class TestWriteDicFile:
         spelldict.write_to_dic_file(self.tempfilename, words)
 
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == ["1", "пример"]
 
@@ -100,7 +99,7 @@ class TestWriteDicFile:
         spelldict.write_to_dic_file(self.tempfilename, words)
 
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == ["2", "пример", "test"]
 
@@ -108,7 +107,7 @@ class TestWriteDicFile:
         spelldict.add_word_to_dic_file(self.tempfilename, "пример")
 
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == ["1", "пример"]
 
@@ -118,6 +117,6 @@ class TestWriteDicFile:
         spelldict.add_word_to_dic_file(self.tempfilename, "OutWiker")
 
         with open(self.tempfilename, "r", encoding="utf8") as fp:
-            lines = [line.strip() for line in fp.readlines()]
+            lines = [line.strip() for line in fp]
 
         assert lines == ["3", "пример", "test", "OutWiker"]

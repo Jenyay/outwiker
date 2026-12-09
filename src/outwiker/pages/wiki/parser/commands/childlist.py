@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 
+import outwiker.core.cssclasses as css
 from outwiker.pages.wiki.parser.command import Command
 from outwiker.pages.wiki.parser.htmlelements import create_link_to_page
-import outwiker.core.cssclasses as css
 from outwiker.pages.wiki.parser.wikiparser import Parser
-
 
 CSS_ID_STYLES = css.CSS_CHILD_LIST
 CSS_STYLES = """ul.ow-child-list {
@@ -61,7 +59,7 @@ class SimpleView:
             return ""
 
         links = [
-            create_link_to_page("page://{}".format(page.title), page.display_title)
+            create_link_to_page(f"page://{page.title}", page.display_title)
             for page in children
         ]
         items = [f'<li class="{css.CSS_CHILD_LIST_ITEM}">{link}</li>' for link in links]

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -30,7 +29,7 @@ class ButtonsDialog(TestedDialog):
 
         self.ID_MIN = wx.ID_HIGHEST + 1
 
-        super(ButtonsDialog, self).__init__(parent)
+        super().__init__(parent)
 
         self.__default = default
         self.__cancel = cancel
@@ -68,9 +67,7 @@ class ButtonsDialog(TestedDialog):
         for n in range(count):
             if n <= 9:
                 entries[n].Set(0, ord("1") + n, self.ID_MIN + n)
-                text = "{n}. {title}".format(
-                    n=n + 1, title=self.__buttons[n].GetLabel()
-                )
+                text = f"{n + 1}. {self.__buttons[n].GetLabel()}"
                 self.__buttons[n].SetLabel(text)
 
         entries[count].Set(0, wx.WXK_ESCAPE, wx.ID_CANCEL)

@@ -1,19 +1,18 @@
-# -*- coding: utf-8 -*-
 
+import gettext
 import os
 import os.path
-import gettext
+
 import wx
 
 from .config import StringOption
 from .system import getMainModuleDataPath, getOS
 
-
 # Constant indicating that the language should be determined automatically
 AUTO_LANGUAGE = "Auto"
 
 
-class I18nConfig(object):
+class I18nConfig:
     """Settings related to localization"""
 
     def __init__(self, config):
@@ -43,7 +42,7 @@ def loadLanguage(language, langdir, domain):
 
     try:
         lang = gettext.translation(domain, langdir, languages=[reallanguage, "en"])
-    except IOError:
+    except OSError:
         return None
 
     return lang
@@ -101,8 +100,8 @@ def initLocale(config):
     language = getLanguageFromConfig(config)
     try:
         init_i18n(language)
-    except IOError:
-        print("Can't load language: {}".format(language))
+    except OSError:
+        print(f"Can't load language: {language}")
 
     locale = None
 
@@ -120,6 +119,6 @@ def initLocale(config):
             if wx.Locale.IsAvailable(wx_language):
                 locale = wx.Locale(wx_language)
         except AttributeError:
-            print("Unknown language: {}".format(wx_lang_name))
+            print(f"Unknown language: {wx_lang_name}")
 
     return locale

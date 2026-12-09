@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import os
-from typing import Optional
 
 import wx
 
@@ -10,27 +8,25 @@ from outwiker.app.services.messages import showError
 from outwiker.core.application import Application
 from outwiker.core.events import PostWikiOpenParams, PreWikiOpenParams
 from outwiker.core.exceptions import (
+    DuplicateTitle,
     ReadonlyException,
     RootFormatError,
-    DuplicateTitle,
     TreeException,
 )
+from outwiker.core.notestreeloader import NotesTreeLoader
 from outwiker.core.pagetitletester import (
+    LinuxPageTitleTester,
     PageTitleError,
     PageTitleWarning,
     WindowsPageTitleTester,
-    LinuxPageTitleTester,
 )
 from outwiker.core.system import getOS
 from outwiker.core.tree import WikiDocument
-from outwiker.core.treetools import getAlternativeTitle
-from outwiker.core.notestreeloader import NotesTreeLoader
-from outwiker.core.treetools import testreadonly
+from outwiker.core.treetools import getAlternativeTitle, testreadonly
 from outwiker.gui.dialogs.messagebox import MessageBox
 from outwiker.gui.longprocessrunner import LongProcessRunner
 from outwiker.gui.testeddialog import TestedFileDialog
 from outwiker.pages.wiki.wikipage import WikiPageFactory
-
 
 logger = logging.getLogger("outwiker.app.services.tree")
 
@@ -58,7 +54,7 @@ def removePage(page: "outwiker.core.tree.WikiPage"):
     ):
         try:
             page.remove()
-        except IOError:
+        except OSError:
             showError(wx.GetApp().getMainWindow(), _("Can't remove page"))
 
 
@@ -84,7 +80,7 @@ def openWikiWithDialog(parent, application: Application, readonly=False):
 
 def openWiki(
     path: str, application: Application, readonly: bool = False
-) -> Optional[WikiDocument]:
+) -> WikiDocument | None:
     def threadFunc(path, readonly):
         try:
             return NotesTreeLoader().loadNotesTree(path, readonly)
@@ -161,7 +157,7 @@ def _rootFormatErrorHandle(path, application, readonly):
         # Загрузить вики
         wikiroot = NotesTreeLoader().loadNotesTree(os.path.realpath(path), readonly)
         application.wikiroot = wikiroot
-    except IOError:
+    except OSError:
         _canNotLoadWikiMessage(path)
 
     except RootFormatError:
@@ -280,7 +276,7 @@ def movePage(page, newParent):
         # Невозможно переместить по другой причине
         showError(
             wx.GetApp().getMainWindow(),
-            _("Can't move page: {}".format(page.display_title)),
+            _(f"Can't move page: {page.display_title}"),
         )
 
 
@@ -308,7 +304,7 @@ This is the first page. You can use a text formatting: '''bold''', ''italic'', {
 
                 application.wikiroot = newwiki
                 application.wikiroot.selectedPage = firstPage
-            except (IOError, OSError) as e:
+            except OSError as e:
                 # TODO: проверить под Windows
                 showError(
                     wx.GetApp().getMainWindow(), _("Can't create wiki\n") + e.filename

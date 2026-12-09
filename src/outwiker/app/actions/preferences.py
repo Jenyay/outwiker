@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.gui.baseaction import BaseAction
 from outwiker.gui.preferences.prefdialog import PrefDialog

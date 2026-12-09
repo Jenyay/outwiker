@@ -1,18 +1,16 @@
-# -*- coding: utf-8 -*-
 
 """
 Helper functions for tests
 """
 
+import gc
 import logging
 import os
+import re
 import shutil
 import time
-import gc
-import re
 from pathlib import Path
 from tempfile import mkdtemp
-from typing import List
 
 import wx
 
@@ -103,7 +101,7 @@ def remove_notes_tree(wikiroot):
     removeDir(wikiroot.path)
 
 
-def attach_files(page: WikiPage, files: List[str], subdir: str = "."):
+def attach_files(page: WikiPage, files: list[str], subdir: str = "."):
     attach = Attachment(page)
     if subdir != ".":
         attach.createSubdir(subdir)
@@ -113,7 +111,7 @@ def attach_files(page: WikiPage, files: List[str], subdir: str = "."):
     attach.attach(attaches, subdir)
 
 
-def copy_test_files_to_attachments(wikipage: WikiPage, files: List[str]) -> List[str]:
+def copy_test_files_to_attachments(wikipage: WikiPage, files: list[str]) -> list[str]:
     """Copy files but not change edit datetime"""
     src_dir = os.path.join("testdata", "samplefiles")
 

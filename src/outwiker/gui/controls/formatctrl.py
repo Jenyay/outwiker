@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -60,7 +59,7 @@ class FormatCtrl(wx.Panel):
         self._menuItemsId = {}
 
         for hint in self._hints:
-            text = "{0} - {1}".format(hint[0], hint[1])
+            text = f"{hint[0]} - {hint[1]}"
             newid = self._menu.Append(wx.ID_ANY, text).GetId()
             self._menuItemsId[newid] = hint
 

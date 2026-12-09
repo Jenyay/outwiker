@@ -1,31 +1,26 @@
-# coding: utf-8
 
 import logging
 import os.path
 import re
-from typing import List
-
 from pathlib import Path
-from typing import Union
 
 import wx
 
 from outwiker.app.services.messages import showError
 from outwiker.core.application import Application
 from outwiker.core.defines import PAGE_RESULT_HTML
-from outwiker.core.tree import BasePage, WikiDocument
-from outwiker.core.notestreeloader import NotesTreeLoader
 from outwiker.core.exceptions import ReadonlyException
-
+from outwiker.core.notestreeloader import NotesTreeLoader
+from outwiker.core.tree import BasePage, WikiDocument
 
 logger = logging.getLogger("treetools")
 
 
-def loadNotesTree(path: Union[str, Path], readonly: bool = False) -> WikiDocument:
+def loadNotesTree(path: str | Path, readonly: bool = False) -> WikiDocument:
     return NotesTreeLoader().loadNotesTree(str(path), readonly)
 
 
-def createNotesTree(path: Union[str, Path]) -> WikiDocument:
+def createNotesTree(path: str | Path) -> WikiDocument:
     return WikiDocument.create(str(path))
 
 
@@ -70,7 +65,7 @@ def generateLink(application: Application, page: BasePage):
     Создать ссылку на страницу по UID
     """
     uid = page.getUid(generate=True)
-    return "page://{}".format(uid)
+    return f"page://{uid}"
 
 
 def findPage(application, page_id):
@@ -97,7 +92,7 @@ def getPageHtmlPath(page):
 
 def getAlternativeTitle(
     title: str,
-    siblings: List[str],
+    siblings: list[str],
     substitution: str = "_",
     template: str = "{title} ({number})",
 ) -> str:

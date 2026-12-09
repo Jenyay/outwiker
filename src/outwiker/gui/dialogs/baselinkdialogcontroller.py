@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from abc import ABCMeta, abstractproperty, abstractmethod
+from abc import ABCMeta, abstractmethod, abstractproperty
 from pathlib import Path
 
 import wx
@@ -63,14 +62,12 @@ class BaseLinkDialogController(metaclass=ABCMeta):
         Возвращает строку, представляющую собой оформленную ссылку
         в нужном представлении (HTML, wiki и т.п.)
         """
-        pass
 
     @abstractmethod
     def createFileLink(self, fname: str) -> str:
         """
         Создать ссылку на прикрепленный файл
         """
-        pass
 
     def prepareAttachLink(self, text: str) -> str:
         return text

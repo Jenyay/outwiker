@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -7,7 +6,7 @@ from outwiker.gui.testeddialog import TestedDialog
 
 class TableDialog(TestedDialog):
     def __init__(self, parent):
-        super(TableDialog, self).__init__(parent)
+        super().__init__(parent)
         self._SPIN_SIZE = 150
         self._createGui()
 

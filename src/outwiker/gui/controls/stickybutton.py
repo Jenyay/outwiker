@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -10,13 +9,13 @@ class StickyButton(ToggleButton):
         if self.GetToggle():
             event.Skip()
         else:
-            super(StickyButton, self).OnLeftDown(event)
+            super().OnLeftDown(event)
 
     def OnKeyUp(self, event):
         if self.GetToggle():
             event.Skip()
         else:
-            super(StickyButton, self).OnKeyUp(event)
+            super().OnKeyUp(event)
 
 
 class MyTestFrame(wx.Frame):

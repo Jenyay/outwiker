@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.app.services.application import printCurrentPage
 from outwiker.gui.baseaction import BaseAction

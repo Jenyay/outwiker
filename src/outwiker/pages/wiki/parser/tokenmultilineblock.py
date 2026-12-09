@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from pyparsing import QuotedString
 
@@ -6,7 +5,7 @@ from pyparsing import QuotedString
 # from .tokenlinebreak import LineBreakToken
 
 
-class MultilineBlockFactory(object):
+class MultilineBlockFactory:
     """
     The fabric to create multiline block.
     """

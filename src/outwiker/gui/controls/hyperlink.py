@@ -122,12 +122,11 @@ Version 0.7
 
 """
 
-import wx
-from wx.lib.stattext import GenStaticText as StaticText
-
 # Import the useful webbrowser module for platform-independent results
 import webbrowser
 
+import wx
+from wx.lib.stattext import GenStaticText as StaticText
 
 # To show a popup that copies the hyperlinks on the clipboard
 wxHYPERLINKS_POPUP_COPY = 1000

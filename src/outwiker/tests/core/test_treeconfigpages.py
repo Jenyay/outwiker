@@ -2,10 +2,11 @@
 
 import os.path
 
+import pytest
+
 from outwiker.api.core.tree import WikiDocument, createNotesTree, loadNotesTree
 from outwiker.core.config import StringOption
 from outwiker.pages.text.textpage import TextPageFactory
-import pytest
 
 
 @pytest.fixture

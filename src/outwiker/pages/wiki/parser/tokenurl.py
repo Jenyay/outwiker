@@ -1,13 +1,13 @@
-# -*- coding: utf-8 -*-
 
 import re
 from urllib.parse import quote
 
 from pyparsing import Regex
 
-from outwiker.utilites.urls import is_url
 import outwiker.core.cssclasses as css
-from .htmlelements import create_link_to_page, create_invalid_link_to_page
+from outwiker.utilites.urls import is_url
+
+from .htmlelements import create_invalid_link_to_page, create_link_to_page
 
 
 class UrlFactory:
@@ -42,8 +42,7 @@ class UrlToken:
     def __getUrlTag(self, url, comment):
         if url.startswith(self.page_protocol):
             page_uid = url[len(self.page_protocol) :]
-            if page_uid.endswith("/"):
-                page_uid = page_uid[:-1]
+            page_uid = page_uid.removesuffix("/")
             return self._generateLinkToPage(page_uid)
 
         return f'<a class="{css.CSS_WIKI}" href="{url}">{comment}</a>'

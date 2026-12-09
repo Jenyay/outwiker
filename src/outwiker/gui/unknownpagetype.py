@@ -1,10 +1,8 @@
-# coding: utf-8
 
 import wx
 
 from outwiker.core.factory import PageFactory
-from outwiker.core.tree import PageAdapter, WikiPage
-
+from outwiker.core.tree import PageAdapter
 from outwiker.gui.basepagepanel import BasePagePanel
 
 

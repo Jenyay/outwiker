@@ -1,16 +1,15 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 
 import wx
 
-from outwiker.core.system import getSpellDirList
 from outwiker.core.spellchecker.defines import CUSTOM_DICT_FILE_NAME
 from outwiker.core.spellchecker.dictsfinder import DictsFinder
 from outwiker.core.spellchecker.spelldict import (
     get_words_from_dic_file,
     write_to_dic_file,
 )
+from outwiker.core.system import getSpellDirList
 from outwiker.gui.guiconfig import EditorConfig
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
@@ -70,7 +69,7 @@ class SpellPanel(BasePrefPanel):
             words = get_words_from_dic_file(self._getCustomDictFileName())
             text = "\n".join(words)
             self.customDict.SetValue(text)
-        except (IOError, SystemError):
+        except (OSError, SystemError):
             pass
 
     def _saveCustomDict(self):
@@ -82,7 +81,7 @@ class SpellPanel(BasePrefPanel):
 
         try:
             write_to_dic_file(self._getCustomDictFileName(), words)
-        except (IOError, SystemError):
+        except (OSError, SystemError):
             pass
 
     def _getCustomDictFileName(self):

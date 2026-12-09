@@ -1,4 +1,3 @@
-# -*- coding=utf-8 -*-
 
 from outwiker.app.services.attachment import createSubdir
 from outwiker.core.treetools import testreadonly

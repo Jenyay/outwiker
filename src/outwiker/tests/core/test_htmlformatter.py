@@ -1,7 +1,6 @@
-# -*- coding=utf-8 -*-
 
-from outwiker.core.htmlformatter import HtmlFormatter
 from outwiker.core.cssclasses import CSS_ERROR, CSS_IMAGE
+from outwiker.core.htmlformatter import HtmlFormatter
 
 
 def test_image_no_common_classes():

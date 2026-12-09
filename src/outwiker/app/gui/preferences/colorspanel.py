@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from typing import Dict, Optional, List
+
 import wx
 
 from outwiker.core.application import Application
@@ -8,8 +7,8 @@ from outwiker.core.config import StringOption
 from outwiker.gui.controls.colorcombobox import ColorComboBox
 from outwiker.gui.guiconfig import (
     EditorConfig,
-    MainWindowConfig,
     GeneralGuiConfig,
+    MainWindowConfig,
     TabsConfig,
     TagsConfig,
 )
@@ -20,7 +19,7 @@ class ColorElement:
     def __init__(self, title: str, config_param: StringOption) -> None:
         self._title = title
         self._config_param = config_param
-        self._ctrl: Optional[ColorComboBox] = None
+        self._ctrl: ColorComboBox | None = None
 
     @property
     def title(self) -> str:
@@ -31,11 +30,11 @@ class ColorElement:
         return self._config_param
 
     @property
-    def ctrl(self) -> Optional[ColorComboBox]:
+    def ctrl(self) -> ColorComboBox | None:
         return self._ctrl
 
     @ctrl.setter
-    def ctrl(self, value: Optional[ColorComboBox]) -> None:
+    def ctrl(self, value: ColorComboBox | None) -> None:
         self._ctrl = value
 
 
@@ -48,7 +47,7 @@ class ColorsPanel(BasePrefPanel):
         self._tabsConfig = TabsConfig(application.config)
         self._tagsConfig = TagsConfig(application.config)
 
-        self._color_sections: Dict[str, List[ColorElement]] = {}
+        self._color_sections: dict[str, list[ColorElement]] = {}
         self._fillParams()
 
         self._recentGuiColors = [

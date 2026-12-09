@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.gui.controls.pagelist import (
-    PageList,
     BaseColumn,
+    PageList,
     PageListChangeHeadersMixin,
 )
 from outwiker.gui.controls.popupwindow import ResizablePopupWindow

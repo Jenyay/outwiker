@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 
 class LinkCreator:
@@ -18,10 +17,10 @@ class LinkCreator:
         return self._createForStyle0(link, comment)
 
     def _createCompactStyle(self, link):
-        return "[[{link}]]".format(link=link)
+        return f"[[{link}]]"
 
     def _createForStyle0(self, link, comment):
-        return "[[{comment} -> {link}]]".format(comment=comment, link=link)
+        return f"[[{comment} -> {link}]]"
 
     def _createForStyle1(self, link, comment):
-        return "[[{link} | {comment}]]".format(comment=comment, link=link)
+        return f"[[{link} | {comment}]]"

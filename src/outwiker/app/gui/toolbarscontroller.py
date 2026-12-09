@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 import wx.aui
@@ -24,9 +23,7 @@ class ToolBarInfo:
         self.order = order
 
     def __str__(self):
-        return "{title}: order={order}".format(
-            title=self.menu_item.GetText(), order=self.order
-        )
+        return f"{self.menu_item.GetText()}: order={self.order}"
 
 
 class ToolBarsController:

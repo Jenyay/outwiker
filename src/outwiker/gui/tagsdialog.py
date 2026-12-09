@@ -1,11 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.core.application import Application
 from outwiker.core.tagslist import TagsList
-from outwiker.gui.defines import CONTROLS_HGAP, CONTROLS_MARGIN, CONTROLS_VGAP
 from outwiker.gui.controls.marginsizer import MarginSizer
+from outwiker.gui.defines import CONTROLS_HGAP, CONTROLS_MARGIN, CONTROLS_VGAP
+
 from .tagsselector import TagsSelector
 
 

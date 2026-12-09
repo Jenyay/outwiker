@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
-from typing import Any, Dict
+from typing import Any
 
 
-def dictToStr(paramsDict: Dict[str, Any]) -> str:
+def dictToStr(paramsDict: dict[str, Any]) -> str:
     """
     Return string like param_1="value1" param_2='value "" with double quotes'...
     """
@@ -22,9 +21,7 @@ def dictToStr(paramsDict: Dict[str, Any]) -> str:
         else:
             quote = '"'
 
-        paramStr = "{name}={quote}{value}{quote}".format(
-            name=name, quote=quote, value=valueStr
-        )
+        paramStr = f"{name}={quote}{valueStr}{quote}"
 
         items.append(paramStr)
 

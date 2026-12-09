@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.app.gui.mainwindowtools import showHideNotesTreePanel
 from outwiker.gui.baseaction import BaseAction

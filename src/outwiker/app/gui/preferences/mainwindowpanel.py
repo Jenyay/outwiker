@@ -1,14 +1,13 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.core.system import getBuiltinImagePath
-from outwiker.gui.preferences import configelements
-from outwiker.gui.guiconfig import MainWindowConfig
 from outwiker.gui.controls.formatctrl import FormatCtrl
-from outwiker.gui.preferences.prefpanel import BasePrefPanel
+from outwiker.gui.defines import BUTTON_ICON_HEIGHT, BUTTON_ICON_WIDTH
+from outwiker.gui.guiconfig import MainWindowConfig
 from outwiker.gui.images import readImage
-from outwiker.gui.defines import BUTTON_ICON_WIDTH, BUTTON_ICON_HEIGHT
+from outwiker.gui.preferences import configelements
+from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
 
 class MainWindowPanel(BasePrefPanel):

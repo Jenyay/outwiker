@@ -1,9 +1,9 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.core.defines import REGISTRY_PAGE_CURSOR_POSITION
 from outwiker.gui.basetextpanel import BaseTextPanel
+
 from .textpageeditor import TextPageEditor
 
 

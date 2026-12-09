@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
 
 from pathlib import Path
-from typing import Optional
 
 import wx
 
-from outwiker.core.images import isImage
 from outwiker.app.services.messages import showError
 from outwiker.core.attachment import Attachment
+from outwiker.core.images import isImage
 from outwiker.gui.windowssizesaver import WindowSizeSaver
 
 from .thumbdialog import ThumbDialog
@@ -45,7 +43,7 @@ class ThumbDialogController:
     def selectedFile(self):
         return self._selected_file
 
-    def _get_selected_file(self, selected_text: str) -> Optional[str]:
+    def _get_selected_file(self, selected_text: str) -> str | None:
         prefix = "Attach:"
         selected_file = None
         selected_text = selected_text.replace("\\", "/")
@@ -100,19 +98,19 @@ class ThumbDialogController:
         if size == 0:
             scaleText = ""
         elif scaleType == ThumbDialog.WIDTH:
-            scaleText = " width={size}".format(size=size)
+            scaleText = f" width={size}"
         elif scaleType == ThumbDialog.HEIGHT:
-            scaleText = " height={size}".format(size=size)
+            scaleText = f" height={size}"
         elif scaleType == ThumbDialog.MAX_SIZE:
-            scaleText = " maxsize={size}".format(size=size)
+            scaleText = f" maxsize={size}"
         else:
             raise NotImplementedError
 
         fname = fname.replace("\\", "/")
         if len(fname) > 0:
-            fileText = "Attach:{fname}".format(fname=fname)
+            fileText = f"Attach:{fname}"
         else:
             fileText = ""
 
-        result = "%thumb{scale}%{fname}%%".format(scale=scaleText, fname=fileText)
+        result = f"%thumb{scaleText}%{fileText}%%"
         return result

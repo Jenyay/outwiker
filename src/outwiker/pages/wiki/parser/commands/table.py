@@ -44,7 +44,7 @@ class TableCommand(Command):
         """
         parser - parser instance
         """
-        super(TableCommand, self).__init__(parser)
+        super().__init__(parser)
         self._suffix = suffix
 
         # For using by others commands (row, cell)
@@ -62,7 +62,7 @@ class TableCommand(Command):
         return "table" + self.suffix
 
     def execute(self, params, content):
-        start = "<table>" if not params.strip() else "<table {}>".format(params.strip())
+        start = "<table>" if not params.strip() else f"<table {params.strip()}>"
         end = "</table>"
 
         rowCommand = RowCommand(self.parser, self)
@@ -77,7 +77,7 @@ class TableCommand(Command):
             body = self.parser.parseWikiMarkup(content)
 
             if self.lastCellTag is not None:
-                body += "</{}>".format(self.lastCellTag)
+                body += f"</{self.lastCellTag}>"
 
             if not self.firstRow:
                 body += "</tr>"
@@ -103,7 +103,7 @@ class TableCommand(Command):
 
 class RowCommand(Command):
     def __init__(self, parser, table):
-        super(RowCommand, self).__init__(parser)
+        super().__init__(parser)
         self._table = table
 
     @property
@@ -114,12 +114,12 @@ class RowCommand(Command):
         tag = ""
 
         if self._table.lastCellTag is not None:
-            tag = "</{}>".format(self._table.lastCellTag)
+            tag = f"</{self._table.lastCellTag}>"
 
         if not self._table.firstRow:
             tag = tag + "</tr>"
 
-        tag += "<tr>" if not params.strip() else "<tr {}>".format(params.strip())
+        tag += "<tr>" if not params.strip() else f"<tr {params.strip()}>"
 
         self._table.firstRow = False
         self._table.lastCellTag = None
@@ -131,7 +131,7 @@ class RowCommand(Command):
 
 class BaseCellCommand(Command):
     def __init__(self, parser, table):
-        super(BaseCellCommand, self).__init__(parser)
+        super().__init__(parser)
         self._table = table
 
     @abstractmethod
@@ -142,9 +142,9 @@ class BaseCellCommand(Command):
         currentTag = self._getTag()
 
         tag = (
-            "<{}>".format(currentTag)
+            f"<{currentTag}>"
             if not params.strip()
-            else "<{} {}>".format(currentTag, params.strip())
+            else f"<{currentTag} {params.strip()}>"
         )
 
         if self._table.firstRow:
@@ -152,7 +152,7 @@ class BaseCellCommand(Command):
             self._table.firstRow = False
 
         if self._table.lastCellTag is not None:
-            tag = "</{}>".format(self._table.lastCellTag) + tag
+            tag = f"</{self._table.lastCellTag}>" + tag
 
         self._table.lastCellTag = currentTag
 

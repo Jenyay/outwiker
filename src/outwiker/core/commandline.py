@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import argparse
 
@@ -17,13 +16,11 @@ class _SilentParser(argparse.ArgumentParser):
         raise CommandLineException
 
 
-class CommandLine(object):
+class CommandLine:
     """Класс для хранения разобранных параметров командной строки"""
 
     def __init__(self):
-        self._description = "OutWiker {ver}. Crossplatform program to keep your notes in a tree.".format(
-            ver=outwiker.getVersionStr()
-        )
+        self._description = f"OutWiker {outwiker.getVersionStr()}. Crossplatform program to keep your notes in a tree."
 
         self._parser = self._createParser()
         self._namespace = None

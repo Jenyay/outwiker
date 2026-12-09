@@ -1,15 +1,23 @@
-# -*- coding: utf-8 -*-
 
+import datetime
 import logging
 import os
 import os.path
 import shutil
-import datetime
-from abc import ABCMeta
-from typing import Any, Callable, final, List, Optional, Union, Dict
 import uuid
+from abc import ABCMeta
+from collections.abc import Callable
+from typing import Any, Optional, Union, final
 
+from outwiker.utilites.textfile import readTextFile, writeTextFile
+
+from . import events
 from .config import PageConfig
+from .defines import (
+    PAGE_CONTENT_FILE,
+    PAGE_OPT_FILE,
+    REGISTRY_FILE,
+)
 from .event import Event
 from .exceptions import (
     ClearConfigError,
@@ -17,17 +25,9 @@ from .exceptions import (
     ReadonlyException,
     TreeException,
 )
-from .defines import (
-    PAGE_CONTENT_FILE,
-    PAGE_OPT_FILE,
-    REGISTRY_FILE,
-)
 from .iconcontroller import IconController
-from .system import getIconsDirList
 from .registrynotestree import NotesTreeRegistry, PickleSaver
-from . import events
-from outwiker.utilites.textfile import readTextFile, writeTextFile
-
+from .system import getIconsDirList
 
 logger = logging.getLogger("core")
 
@@ -40,12 +40,12 @@ class BasePage(metaclass=ABCMeta):
     def __init__(self, path: str, readonly: bool = False):
         # Path to page
         self._path = path
-        self._parent: Optional[BasePage] = None
-        self._children: List[WikiPage] = []
+        self._parent: BasePage | None = None
+        self._children: list[WikiPage] = []
         self.readonly = readonly
         self._typeString = None
 
-        self._expanded: Optional[bool] = None
+        self._expanded: bool | None = None
         # Option name for registry about expand state
         self._expanded_option_name = "Expand"
 
@@ -60,7 +60,7 @@ class BasePage(metaclass=ABCMeta):
         self._params = BasePage.readParams(self.path, self.readonly)
         self._datetime = self._getDateTime()
 
-    def getTypeString(self) -> Optional[str]:
+    def getTypeString(self) -> str | None:
         if self._typeString is None:
             self._typeString = self._params.typeOption.value
 
@@ -87,11 +87,11 @@ class BasePage(metaclass=ABCMeta):
         return self._parent
 
     @property
-    def children(self) -> List["WikiPage"]:
+    def children(self) -> list["WikiPage"]:
         return self._children[:]
 
     @children.setter
-    def children(self, children: List["WikiPage"]):
+    def children(self, children: list["WikiPage"]):
         self._children = children
 
     @property
@@ -131,7 +131,7 @@ class BasePage(metaclass=ABCMeta):
     def __len__(self) -> int:
         return len(self._children)
 
-    def __getitem__(self, path: str) -> Optional[Union["BasePage", "WikiPage"]]:
+    def __getitem__(self, path: str) -> Union["BasePage", "WikiPage"] | None:
         """
         Get page by relative path in tree
         """
@@ -206,8 +206,7 @@ class BasePage(metaclass=ABCMeta):
 
         realorder = neworder
 
-        if realorder < 0:
-            realorder = 0
+        realorder = max(realorder, 0)
 
         if realorder >= len(self.children):
             realorder = len(self.children) - 1
@@ -296,7 +295,7 @@ class BasePage(metaclass=ABCMeta):
         The method can raise EnvironmentError.
         """
 
-    def getUid(self, generate: bool = True) -> Optional[str]:
+    def getUid(self, generate: bool = True) -> str | None:
         return ""
 
     def setUid(self, new_uid: str) -> None:
@@ -407,7 +406,7 @@ class WikiDocument(BasePage):
         try:
             fp = open(realpath, "w", encoding="utf8")
             fp.close()
-        except IOError:
+        except OSError:
             raise ClearConfigError
 
     def save(self):
@@ -460,7 +459,7 @@ class WikiDocument(BasePage):
     def registry(self):
         return self._registry
 
-    def getPageByUid(self, uid: str) -> Optional[BasePage]:
+    def getPageByUid(self, uid: str) -> BasePage | None:
         return self._pageUidDepot[uid]
 
 
@@ -845,7 +844,7 @@ class WikiPage(BasePage, metaclass=ABCMeta):
             os.renames(oldpath, tempname)
             shutil.rmtree(tempname)
         except (OSError, shutil.Error):
-            raise IOError
+            raise OSError
 
         self.root.onStartTreeUpdate(self.root)
         self._removePageFromTree(self)
@@ -883,7 +882,7 @@ class WikiPage(BasePage, metaclass=ABCMeta):
         """
         return self not in self.parent.children
 
-    def getUid(self, generate: bool = False) -> Optional[str]:
+    def getUid(self, generate: bool = False) -> str | None:
         uid = None
         if self._uid:
             uid = self._uid
@@ -938,7 +937,7 @@ class PageAdapter:
     def page(self):
         return self._page
 
-    def getTypeString(self) -> Optional[str]:
+    def getTypeString(self) -> str | None:
         return self._page.getTypeString()
 
     @property
@@ -950,15 +949,15 @@ class PageAdapter:
         return self._page.path
 
     @property
-    def parent(self) -> Optional[BasePage]:
+    def parent(self) -> BasePage | None:
         return self._page.parent
 
     @property
-    def children(self) -> List[WikiPage]:
+    def children(self) -> list[WikiPage]:
         return self._page.children
 
     @children.setter
-    def children(self, children: List[WikiPage]):
+    def children(self, children: list[WikiPage]):
         self._page.children = children
 
     @property
@@ -971,7 +970,7 @@ class PageAdapter:
     def __len__(self) -> int:
         return len(self._page)
 
-    def __getitem__(self, path: str) -> Optional[Union[BasePage, WikiPage]]:
+    def __getitem__(self, path: str) -> BasePage | WikiPage | None:
         return self._page[path]
 
     def sortChildren(
@@ -1125,9 +1124,9 @@ class PageUidDepot:
         """
         # Dictionary of identifiers.
         # Key - unique identifier, value - pointer to page
-        self.__uids: Dict[str, BasePage] = {}
+        self.__uids: dict[str, BasePage] = {}
 
-    def load(self, wikiroot: Optional[WikiDocument]) -> None:
+    def load(self, wikiroot: WikiDocument | None) -> None:
         self.__uids.clear()
 
         if wikiroot is not None:
@@ -1144,7 +1143,7 @@ class PageUidDepot:
 
         [self.__load(child) for child in root.children]
 
-    def __getitem__(self, uid: str) -> Optional[BasePage]:
+    def __getitem__(self, uid: str) -> BasePage | None:
         uid = uid.lower()
 
         page = self.__uids.get(uid, None)
@@ -1161,7 +1160,7 @@ class PageUidDepot:
 
         return uid
 
-    def removePageUid(self, uid: Optional[str]) -> None:
+    def removePageUid(self, uid: str | None) -> None:
         if uid in self.__uids:
             del self.__uids[uid]
 

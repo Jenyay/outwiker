@@ -3,7 +3,7 @@
 import wx
 
 
-class FontSizeSelector(object):
+class FontSizeSelector:
     """
     Класс для выбора размера шрифта
     """

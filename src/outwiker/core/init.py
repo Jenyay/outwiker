@@ -1,4 +1,4 @@
-from outwiker.core.factoryselector import addPageFactory, FactorySelector
+from outwiker.core.factoryselector import FactorySelector, addPageFactory
 from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.pages.search.searchpage import SearchPageFactory
 from outwiker.pages.text.textpage import TextPageFactory

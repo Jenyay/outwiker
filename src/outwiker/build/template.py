@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 
 def substitute_in_file(filename, **kwargs):

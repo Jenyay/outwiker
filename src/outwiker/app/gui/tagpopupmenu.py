@@ -1,7 +1,7 @@
 import wx
 
+from outwiker.core.tagscommands import removeTagsFromBranch, renameTag
 from outwiker.core.treetools import testreadonly
-from outwiker.core.tagscommands import renameTag, removeTagsFromBranch
 from outwiker.gui.dialogs.messagebox import MessageBox
 
 

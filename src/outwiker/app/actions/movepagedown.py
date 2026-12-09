@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
-from outwiker.core.treetools import testreadonly
 from outwiker.app.services.messages import showError
+from outwiker.core.treetools import testreadonly
 from outwiker.gui.baseaction import BaseAction
 
 

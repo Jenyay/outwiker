@@ -1,11 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import logging
+
 import wx
 
-from outwiker.core.treetools import getPageHtmlPath
 from outwiker.app.services.messages import showError
-from outwiker.core.defines import PAGE_MODE_TEXT, PAGE_MODE_PREVIEW, PAGE_MODE_HTML
+from outwiker.core.defines import PAGE_MODE_HTML, PAGE_MODE_PREVIEW, PAGE_MODE_TEXT
+from outwiker.core.treetools import getPageHtmlPath
 from outwiker.gui.defines import TOOLBAR_ORDER_TEXT
 from outwiker.pages.html.actions.switchcoderesult import SwitchCodeResultAction
 from outwiker.pages.html.basehtmlpanel import BaseHtmlPanel
@@ -15,7 +15,6 @@ from outwiker.utilites.textfile import readTextFile
 from .actions.openhtmlcode import WikiOpenHtmlCodeAction
 from .actions.updatehtml import WikiUpdateHtmlAction
 
-
 logger = logging.getLogger("outwiker.pages.wiki.basewikipageview")
 
 
@@ -24,7 +23,7 @@ class BaseWikiPageView(BaseHtmlPanel):
 
     def __init__(self, parent, application):
         logger.debug("BaseWikiPageView creation started")
-        super(BaseWikiPageView, self).__init__(parent, application)
+        super().__init__(parent, application)
 
         # Редактор с просмотром получившегося HTML (если есть)
         self.htmlCodeWindow = None
@@ -80,46 +79,39 @@ class BaseWikiPageView(BaseHtmlPanel):
         Метод должен возвращать строку, показываемую на вкладке
         страницы с кодом
         """
-        pass
 
     def _getMenuTitle(self):
         """
         Метод должен возвращать заголовок меню
         """
-        pass
 
     def _getMenuId(self):
         """
         Метод должен возвращать идентификатор меню
         """
-        pass
 
     def _getToolbarsInfo(self, mainWindow):
         """
         Метод должен возвращать список кортежей: (id панели, заголовок панели)
         """
-        pass
 
     def _getPolyActions(self):
         """
         Метод должен возвращать список используемых полиморфных actions
         (или пустой список)
         """
-        pass
 
     def _getSpecificActions(self):
         """
         Метод должен возвращать список actions, которые нужно дизаблить при
         переходе на страницу просмотра (или пустой список)
         """
-        pass
 
     def _isHtmlCodeShown(self):
         """
         Возвращает True, если нужно показывать вкладку с кодом HTML,
         и False в противном случае
         """
-        pass
 
     # Конец методов, которые необходимо переопределить в производном классе
 
@@ -158,7 +150,7 @@ class BaseWikiPageView(BaseHtmlPanel):
         logger.debug("GUI destroying ended")
 
     def onPreferencesDialogClose(self, prefDialog):
-        super(BaseWikiPageView, self).onPreferencesDialogClose(prefDialog)
+        super().onPreferencesDialogClose(prefDialog)
         if self.htmlCodeWindow is not None:
             self.htmlCodeWindow.setDefaultSettings()
 
@@ -206,7 +198,7 @@ class BaseWikiPageView(BaseHtmlPanel):
         if self._selectedPageIndex == self.htmlcodePageIndex:
             self.htmlCodeWindow.SetFocus()
         else:
-            super(BaseWikiPageView, self).SetFocus()
+            super().SetFocus()
 
     def GetSearchPanel(self):
         if self._selectedPageIndex == self.CODE_PAGE_INDEX:
@@ -264,7 +256,7 @@ class BaseWikiPageView(BaseHtmlPanel):
             self.htmlCodeWindow.SetReadOnly(False)
             self.htmlCodeWindow.SetText(html)
             self.htmlCodeWindow.SetReadOnly(True)
-        except IOError as e:
+        except OSError as e:
             showError(
                 self._application.mainWindow,
                 _("Can't load file %s") % (unicode(e.filename)),
@@ -295,7 +287,7 @@ class BaseWikiPageView(BaseHtmlPanel):
         self._application.mainWindow.menuController.removeMenu(self._getMenuId())
 
     def removeGui(self):
-        super(BaseWikiPageView, self).removeGui()
+        super().removeGui()
         self.removeMenu()
 
     def updateHtml(self):

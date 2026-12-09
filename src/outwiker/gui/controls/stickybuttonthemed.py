@@ -1,6 +1,6 @@
-# -*- coding=utf-8 -*-
 
 from outwiker.gui.theme import Theme
+
 from .stickybutton import StickyButton
 
 

@@ -1,16 +1,14 @@
-# -*- coding: utf-8 -*-
 
-from typing import Collection
+from collections.abc import Collection
 
 import wx
 
-from outwiker.app.gui.tagspanelcontroller import TagsPanelController
 from outwiker.app.gui.pagelistpopup import PageListPopup
-
+from outwiker.app.gui.tagspanelcontroller import TagsPanelController
 from outwiker.core.application import Application
+from outwiker.gui.controls.pagelist_columns import ColumnsFactory
 from outwiker.gui.guiconfig import TagsConfig
 from outwiker.gui.tagscloud import TagsCloud
-from outwiker.gui.controls.pagelist_columns import ColumnsFactory
 
 
 class TagsCloudPanel(wx.Panel):

@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.core.application import Application
 from outwiker.core.tagslist import TagsList
-from outwiker.gui.singletagselector import SingleTagSelector
 from outwiker.gui.dialogs.messagebox import MessageBox
+from outwiker.gui.singletagselector import SingleTagSelector
 
 
 class RenameTagDialog(wx.Dialog):

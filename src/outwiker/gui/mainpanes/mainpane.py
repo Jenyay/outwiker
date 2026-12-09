@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 
 from abc import ABCMeta, abstractmethod
 
 import wx.aui
 
 from outwiker.core.application import Application
+
 # from line_profiler import profile
 
 

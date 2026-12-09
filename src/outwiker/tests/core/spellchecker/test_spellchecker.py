@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from outwiker.core.spellchecker.dictsfinder import DictsFinder
-from outwiker.core.spellchecker.spellchecker import SpellChecker
 from outwiker.core.spellchecker.spellcheckersfactory import SpellCheckersFactory
 
 

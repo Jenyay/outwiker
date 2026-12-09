@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
 
 import wx.aui
 
 from outwiker.app.gui.tagscloudpanel import TagsCloudPanel
-
 from outwiker.gui.guiconfig import TagsCloudConfig
 from outwiker.gui.mainpanes.mainpane import MainPane
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 
 class TagsList:
@@ -17,7 +16,7 @@ class TagsList:
         """
         Returns the list of tags
         """
-        return list(sorted(self._tags.keys()))
+        return sorted(self._tags.keys())
 
     def _findTags(self, page):
         """

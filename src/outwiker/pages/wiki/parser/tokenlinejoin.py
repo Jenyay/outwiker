@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
 
 from pyparsing import Regex
 
 
-class LineJoinFactory(object):
+class LineJoinFactory:
     @staticmethod
     def make(parser):
         return LineJoinToken().getToken()
 
 
-class LineJoinToken(object):
+class LineJoinToken:
     """
     Токен для горизонтальной линии
     """

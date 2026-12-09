@@ -1,16 +1,15 @@
-# -*- coding: utf-8 -*-
 
-import idna
 import logging
 
+import idna
 import wx
 
 import outwiker.core
-from outwiker.core.defines import URL_MESSAGE_SCROLLED
-from outwiker.core.urlmessage import URLMessage
 from outwiker.app.services.messages import showError
+from outwiker.core.defines import URL_MESSAGE_SCROLLED
 from outwiker.core.events import LinkClickParams, PreviewScrolledParams
 from outwiker.core.system import getOS
+from outwiker.core.urlmessage import URLMessage
 from outwiker.gui.controls.searchreplacepanel import SearchReplacePanel
 from outwiker.gui.defines import ID_KEY_CTRL, ID_KEY_SHIFT
 
@@ -113,7 +112,7 @@ class HtmlRenderBase(wx.Panel):
         if protocol is not None:
             url = link[len(protocol) :]
             try:
-                link = "{}{}".format(protocol, idna.decode(url))
+                link = f"{protocol}{idna.decode(url)}"
             except UnicodeError:
                 # Под IE ссылки не преобразуются в кодировку IDNA
                 pass

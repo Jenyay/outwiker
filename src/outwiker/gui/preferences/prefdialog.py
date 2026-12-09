@@ -1,17 +1,15 @@
-# -*- coding: utf-8 -*-
 """
 Модуль с классом диалога настроек
 """
 
-from typing import List, Optional
 
 import wx
 
 from outwiker.core.application import Application
 from outwiker.core.system import getBuiltinImagePath
-from outwiker.gui.testeddialog import TestedDialog
-from outwiker.gui.preferences.prefpanel import BasePrefPanel
 from outwiker.gui.controls.treebook2 import Treebook2
+from outwiker.gui.preferences.prefpanel import BasePrefPanel
+from outwiker.gui.testeddialog import TestedDialog
 
 
 class PrefDialog(TestedDialog):
@@ -54,8 +52,8 @@ class PrefDialog(TestedDialog):
         self,
         groupname,
         prefPanelsInfoList,
-        parent_page_tag: Optional[str] = None,
-        icon_fname: Optional[str] = None,
+        parent_page_tag: str | None = None,
+        icon_fname: str | None = None,
     ):
         """
         Добавить группу настроек
@@ -83,9 +81,9 @@ class PrefDialog(TestedDialog):
         self,
         page: BasePrefPanel,
         label: str,
-        parent_page_tag: Optional[str] = None,
+        parent_page_tag: str | None = None,
         icon_fname=None,
-        tag: Optional[str] = None,
+        tag: str | None = None,
     ):
         self._treeBook.AddPage(page, label, parent_page_tag, icon_fname, tag)
 
@@ -95,7 +93,7 @@ class PrefDialog(TestedDialog):
     def setSelection(self, tag: str):
         self._treeBook.SetSelection(tag)
 
-    def getPages(self) -> List[BasePrefPanel]:
+    def getPages(self) -> list[BasePrefPanel]:
         return self._treeBook.GetPages()
 
     def _do_layout(self):

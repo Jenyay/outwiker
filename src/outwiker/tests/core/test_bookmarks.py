@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from outwiker.api.core.tree import WikiDocument, WikiPage
+from outwiker.api.core.tree import WikiDocument
 from outwiker.core.application import Application
 from outwiker.core.bookmarks import Bookmarks
 from outwiker.core.config import StringListSection

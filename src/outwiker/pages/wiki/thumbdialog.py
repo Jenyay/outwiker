@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 
 from pathlib import Path
 
 import wx
 
-from outwiker.core.attachment import Attachment
 from outwiker.core.attachfilters import getNotHiddenImageRecursiveFilter
+from outwiker.core.attachment import Attachment
 from outwiker.gui.controls.filestreecombobox import FilesTreeComboBox
 from outwiker.gui.controls.validators.selectedfilevalidator import SelectedFileValidator
 from outwiker.gui.testeddialog import TestedDialog

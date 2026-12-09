@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import List, Optional
 
 from .dataforlanguage import DataForLanguage
 from .version_xmlrequirements import XmlRequirements
@@ -11,7 +10,7 @@ class XmlChangeItem:
 
 
 class XmlDownload:
-    def __init__(self, href: str, requirements: Optional[XmlRequirements] = None):
+    def __init__(self, href: str, requirements: XmlRequirements | None = None):
         self.href = href
         self.requirements = requirements
 
@@ -22,7 +21,7 @@ class XmlChangeLog:
 
 
 class XmlChangeLogVersionInfo:
-    def __init__(self, number: str, status: str = "", date: Optional[datetime] = None):
+    def __init__(self, number: str, status: str = "", date: datetime | None = None):
         self.number = number  # type: str
         self.status = status  # type: str
         self.date = date  # type: Optional[datetime]

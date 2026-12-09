@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.gui.baseaction import BaseAction
 from outwiker.pages.wiki.parser.tokenmultilineblock import MultilineBlockToken

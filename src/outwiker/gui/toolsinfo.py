@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 
 
-class ToolsInfo(object):
+class ToolsInfo:
     """
     Класс, описываемый инструмент, добавляемый на панель и/или в главное меню
     """

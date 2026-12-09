@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 
-from outwiker.gui.dialogs.baselinkdialogcontroller import BaseLinkDialogController
 from outwiker.core.defines import PAGE_ATTACH_DIR
+from outwiker.gui.dialogs.baselinkdialogcontroller import BaseLinkDialogController
 
 
 class HtmlLinkDialogController(BaseLinkDialogController):
@@ -21,9 +20,7 @@ class HtmlLinkDialogController(BaseLinkDialogController):
         Возвращает строку, представляющую собой оформленную ссылку
         в нужном представлении (HTMl, wiki и т.п.)
         """
-        return '<a href="{link}">{comment}</a>'.format(
-            comment=self.comment, link=self.link
-        )
+        return f'<a href="{self.link}">{self.comment}</a>'
 
     def createFileLink(self, fname):
         """

@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 
-from abc import ABCMeta, abstractmethod
 import datetime
+from abc import ABCMeta, abstractmethod
 from typing import Any
 
 from outwiker.app.services.messages import showError

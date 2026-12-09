@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
 
 from pyparsing import Literal
 
 
-class LineBreakFactory(object):
+class LineBreakFactory:
     @staticmethod
     def make(parser):
         return LineBreakToken().getToken()
 
 
-class LineBreakToken(object):
+class LineBreakToken:
     """
     Токен для горизонтальной линии
     """

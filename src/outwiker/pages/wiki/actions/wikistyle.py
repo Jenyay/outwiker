@@ -1,32 +1,31 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
-from outwiker.gui.baseaction import BaseAction
-from outwiker.gui.defines import RECENT_COLORS_COUNT
-from outwiker.gui.guiconfig import GeneralGuiConfig
-from outwiker.gui.testeddialog import TestedSingleChoiceDialog
 from outwiker.core.defines import (
     STYLES_BLOCK_FOLDER_NAME,
     STYLES_INLINE_FOLDER_NAME,
 )
 from outwiker.core.standardcolors import StandardColors
 from outwiker.core.system import getSpecialDirList
+from outwiker.gui.baseaction import BaseAction
+from outwiker.gui.defines import RECENT_COLORS_COUNT
+from outwiker.gui.guiconfig import GeneralGuiConfig
+from outwiker.gui.testeddialog import TestedSingleChoiceDialog
 from outwiker.utilites.collections import update_recent
 
-from ..wikistyleutils import (
-    turnBlockOrInline,
-    isSelectedBlock,
-    getCustomStylesNames,
-    loadCustomStyles,
-    loadCustomStylesFromConfig,
+from ..defines import (
+    CONFIG_STYLES_BLOCK_OPTION,
+    CONFIG_STYLES_INLINE_OPTION,
+    CONFIG_STYLES_SECTION,
 )
 from ..gui.styledialog import StyleDialog
 from ..wikiconfig import WikiConfig
-from ..defines import (
-    CONFIG_STYLES_SECTION,
-    CONFIG_STYLES_INLINE_OPTION,
-    CONFIG_STYLES_BLOCK_OPTION,
+from ..wikistyleutils import (
+    getCustomStylesNames,
+    isSelectedBlock,
+    loadCustomStyles,
+    loadCustomStylesFromConfig,
+    turnBlockOrInline,
 )
 
 
@@ -92,7 +91,7 @@ class WikiStyleOnlyAction(BaseAction):
             if dlg.ShowModal() == wx.ID_OK:
                 style = dlg.GetStringSelection()
                 config.recentStyleName.value = style
-                text_begin = "%{style}%".format(style=style)
+                text_begin = f"%{style}%"
                 text_end = "%%"
                 turnBlockOrInline(editor, text_begin, text_end)
 
@@ -175,14 +174,14 @@ class WikiStyleAdvancedAction(BaseAction):
 
                 begin = ""
                 if custom_style_name:
-                    begin += " {}".format(custom_style_name)
+                    begin += f" {custom_style_name}"
 
                 if color:
                     color_str = self._color2str(color)
                     if color_str.startswith("#") or color_str.startswith("rgb("):
-                        begin += ' color="{}"'.format(color_str)
+                        begin += f' color="{color_str}"'
                     else:
-                        begin += " {}".format(color_str)
+                        begin += f" {color_str}"
 
                     recent_text_colors = update_recent(
                         recent_text_colors,
@@ -196,9 +195,9 @@ class WikiStyleAdvancedAction(BaseAction):
                     if background_color_str.startswith(
                         "#"
                     ) or background_color_str.startswith("rgb("):
-                        begin += ' bgcolor="{}"'.format(background_color_str)
+                        begin += f' bgcolor="{background_color_str}"'
                     else:
-                        begin += " bg-{}".format(background_color_str)
+                        begin += f" bg-{background_color_str}"
 
                     recent_background_colors = update_recent(
                         recent_background_colors,

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 StandardColors = {
     "#f0f8ff": "aliceblue",

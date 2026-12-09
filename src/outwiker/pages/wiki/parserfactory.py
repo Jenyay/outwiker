@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 
-from .parser.wikiparser import Parser
-from .parser.commands.include import IncludeCommand
-from .parser.commands.childlist import ChildListCommand
 from .parser.commands.attachlist import AttachListCommand
+from .parser.commands.childlist import ChildListCommand
 from .parser.commands.dates import CommandDateCreation, CommandDateEdition
+from .parser.commands.include import IncludeCommand
 from .parser.commands.table import TableCommand
+from .parser.wikiparser import Parser
 
 
 class ParserFactory:

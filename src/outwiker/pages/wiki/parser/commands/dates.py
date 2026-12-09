@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
 
 from abc import ABCMeta, abstractmethod
 from datetime import datetime
-import re
 
 from outwiker.core.utils import strftime_safe
 from outwiker.gui.guiconfig import GeneralGuiConfig
@@ -20,7 +18,7 @@ class CommandDateBase(Command, metaclass=ABCMeta):
         """
         parser - экземпляр парсера
         """
-        super(CommandDateBase, self).__init__(parser)
+        super().__init__(parser)
         self.FORMAT_PARAM = "format"
 
     @abstractmethod
@@ -28,7 +26,6 @@ class CommandDateBase(Command, metaclass=ABCMeta):
         """
         Метод должен возвращать дату (datetime), которую нужно вставить на страницу
         """
-        pass
 
     def execute(self, params: str, content: str) -> str:
         """

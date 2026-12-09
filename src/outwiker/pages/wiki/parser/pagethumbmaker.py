@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 
+from outwiker.core.attachment import Attachment
 from outwiker.core.thumbmakerpil import ThumbmakerPil
 from outwiker.core.thumbnails import Thumbnails
-from outwiker.core.attachment import Attachment
 
 
 class PageThumbmaker:

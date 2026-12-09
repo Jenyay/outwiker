@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
 
-from typing import List, Optional
 
 import wx
 
+from outwiker.app.gui.basepagedialog import BasePageDialog
 from outwiker.app.services.messages import showError
 from outwiker.app.services.tree import renamePage
-from outwiker.app.gui.basepagedialog import BasePageDialog
 from outwiker.core.application import Application
 from outwiker.core.exceptions import ReadonlyException
 from outwiker.core.tree import BasePage, WikiPage
@@ -34,7 +32,7 @@ def editPage(parentWnd, currentPage, application):
         if dlg.ShowModal() == wx.ID_OK:
             renamePage(currentPage, dlg.pageTitle)
             if not dlg.setPageProperties(currentPage):
-                return None
+                return
 
 
 @testreadonly
@@ -42,8 +40,8 @@ def createPageWithDialog(
     parentwnd: wx.Window,
     parentpage: BasePage,
     application: Application,
-    content: Optional[str] = None,
-) -> Optional[WikiPage]:
+    content: str | None = None,
+) -> WikiPage | None:
     """
     Показать диалог настроек и создать страницу
     """
@@ -60,7 +58,7 @@ def createPageWithDialog(
             factory = dlg.selectedFactory
             alias = dlg.pageTitle
             order_calculator = dlg.orderCalculator
-            tags: List[str] = []
+            tags: list[str] = []
 
             try:
                 page = factory.create(parentpage, alias, tags, order_calculator)
@@ -83,7 +81,7 @@ def createPageWithDialog(
     return page
 
 
-def createSiblingPage(parentwnd, page: Optional[WikiPage], application: Application):
+def createSiblingPage(parentwnd, page: WikiPage | None, application: Application):
     """
     Создать страницу, находящуюся на том же уровне, что и текущая страница
     parentwnd - окно, которое будет родителем для диалога создания страницы
@@ -100,7 +98,7 @@ def createSiblingPage(parentwnd, page: Optional[WikiPage], application: Applicat
     createPageWithDialog(parentwnd, parentpage, application, content=selectet_text)
 
 
-def createChildPage(parentwnd, page: Optional[BasePage], application: Application):
+def createChildPage(parentwnd, page: BasePage | None, application: Application):
     """
     Создать страницу, которая будет дочерней к текущей странице
     parentwnd - окно, которое будет родителем для диалога создания страницы

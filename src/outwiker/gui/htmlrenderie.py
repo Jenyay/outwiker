@@ -1,27 +1,24 @@
-# -*- coding: utf-8 -*-
 
-from abc import abstractmethod
 import logging
 import os
 import urllib.parse
+from abc import abstractmethod
 
 import wx
 
 import outwiker.core.system
-
 from outwiker.app.services.messages import showError
 from outwiker.core.defines import APP_DATA_KEY_ANCHOR, URL_PROTOCOL
 from outwiker.core.urlmessage import parse_urlmessage
 from outwiker.gui.defines import ID_KEY_CTRL, ID_MOUSE_LEFT
 from outwiker.utilites.textfile import readTextFile
 
-
 from .htmlrender import HtmlRenderBase, HTMLRenderForPageMixin
 from .urirecognizers import (
-    URLRecognizer,
     AnchorRecognizerIE,
     FileRecognizerIE,
     PageRecognizerIE,
+    URLRecognizer,
 )
 
 logger = logging.getLogger("outwiker.gui.htmlrenderie")
@@ -282,7 +279,7 @@ class HtmlRenderIEGeneral(HtmlRenderIEBase):
 
         try:
             html = readTextFile(fname)
-        except IOError:
+        except OSError:
             text = _("Can't read file %s") % (fname)
             self.canOpenUrl.add(fname.lower())
             self.SetPage(text, os.path.dirname(fname))

@@ -1,19 +1,17 @@
-# -*- coding: utf-8 -*-
 
-from typing import List
 
 import wx
 
-from outwiker.app.gui.pagedialogpanels.generalpanel import (
-    GeneralPanel,
-    GeneralController,
-)
 from outwiker.app.gui.pagedialogpanels.appearancepanel import (
-    AppearancePanel,
     AppearanceController,
+    AppearancePanel,
+)
+from outwiker.app.gui.pagedialogpanels.generalpanel import (
+    GeneralController,
+    GeneralPanel,
 )
 from outwiker.core.application import Application
-from outwiker.core.events import PageDialogInitParams, PageDialogDestroyParams
+from outwiker.core.events import PageDialogDestroyParams, PageDialogInitParams
 from outwiker.core.tree import BasePage, WikiPage
 from outwiker.gui.defines import CONTROLS_MARGIN
 from outwiker.gui.guiconfig import PageDialogConfig
@@ -38,8 +36,8 @@ class BasePageDialog(TestedDialog):
 
         self._application = application
         self._theme = self._application.theme
-        self._panels: List[wx.Window] = []
-        self._controllers: List[BasePageDialogController] = []
+        self._panels: list[wx.Window] = []
+        self._controllers: list[BasePageDialogController] = []
 
         self._config = PageDialogConfig(self._application.config)
 
@@ -92,7 +90,7 @@ class BasePageDialog(TestedDialog):
         self._application.onPageDialogDestroy(
             self._application.selectedPage, PageDialogDestroyParams(self)
         )
-        super(BasePageDialog, self).Destroy()
+        super().Destroy()
 
     def getPanelsParent(self):
         return self._notebook

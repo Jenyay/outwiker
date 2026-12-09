@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from .defines import REGISTRY_PAGE_HASH
 from .hashcalculator import BaseHashCalculator

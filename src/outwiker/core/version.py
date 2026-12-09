@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Classes for working with program version
 """
@@ -7,7 +6,7 @@ import re
 from functools import reduce
 
 
-class Status(object):
+class Status:
     def __init__(self, name, number):
         """
         Class for non-numeric version designations (alpha, beta, etc.)
@@ -37,7 +36,7 @@ class Status(object):
         return self.__gt__(other) or self.__eq__(other)
 
 
-class StatusSet(object):
+class StatusSet:
     """
     Set of standard statuses
     """
@@ -72,7 +71,7 @@ class StatusSet(object):
         pass
 
 
-class Version(object):
+class Version:
     def __init__(self, major, *args, **kwargs):
         self.version = [major] + [int(arg) for arg in args]
         self.status = kwargs["status"] if "status" in kwargs else StatusSet.RELEASE

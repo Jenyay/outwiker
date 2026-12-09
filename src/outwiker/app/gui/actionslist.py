@@ -1,10 +1,31 @@
-# -*- coding: utf-8 -*-
 
+import outwiker.actions.polyactionsid as polyactions
+from outwiker.app.actions.about import AboutAction
 from outwiker.app.actions.addbookmark import AddBookmarkAction
-from outwiker.app.actions.showhidebookmarks import ShowHideBookmarksAction
 from outwiker.app.actions.addchildpage import AddChildPageAction
 from outwiker.app.actions.addsiblingpage import AddSiblingPageAction
 from outwiker.app.actions.applystyle import SetStyleToBranchAction
+from outwiker.app.actions.attachcreatesubdir import (
+    AttachCreateSubdirAction,
+    AttachCreateSubdirActionForAttachPanel,
+)
+from outwiker.app.actions.attachexecute import AttachExecuteFilesAction
+from outwiker.app.actions.attachfiles import (
+    AttachFilesAction,
+    AttachFilesActionForAttachPanel,
+)
+from outwiker.app.actions.attachfolder import (
+    AttachFolderAction,
+    AttachFolderActionForAttachPanel,
+)
+from outwiker.app.actions.attachopenfolder import (
+    OpenAttachFolderAction,
+    OpenAttachFolderActionForAttachPanel,
+)
+from outwiker.app.actions.attachpastelink import AttachPasteLinkActionForAttachPanel
+from outwiker.app.actions.attachremove import RemoveAttachesActionForAttachPanel
+from outwiker.app.actions.attachrename import RenameAttachActionForAttachPanel
+from outwiker.app.actions.attachselectall import AttachSelectAllAction
 from outwiker.app.actions.clipboard import (
     CopyAttachPathAction,
     CopyPageLinkAction,
@@ -43,6 +64,7 @@ from outwiker.app.actions.search import (
     SearchPrevAction,
 )
 from outwiker.app.actions.showhideattaches import ShowHideAttachesAction
+from outwiker.app.actions.showhidebookmarks import ShowHideBookmarksAction
 from outwiker.app.actions.showhidetags import ShowHideTagsAction
 from outwiker.app.actions.showhidetree import ShowHideTreeAction
 from outwiker.app.actions.sortchild import (
@@ -76,34 +98,9 @@ from outwiker.app.actions.tags import (
     RemoveTagsFromBranchAction,
     RenameTagAction,
 )
-import outwiker.actions.polyactionsid as polyactions
-
-from outwiker.app.actions.about import AboutAction
-from outwiker.app.actions.attachexecute import AttachExecuteFilesAction
-from outwiker.app.actions.attachfiles import (
-    AttachFilesAction,
-    AttachFilesActionForAttachPanel,
-)
-from outwiker.app.actions.attachopenfolder import (
-    OpenAttachFolderAction,
-    OpenAttachFolderActionForAttachPanel,
-)
-from outwiker.app.actions.attachpastelink import AttachPasteLinkActionForAttachPanel
-from outwiker.app.actions.attachremove import RemoveAttachesActionForAttachPanel
-from outwiker.app.actions.attachrename import RenameAttachActionForAttachPanel
-from outwiker.app.actions.attachselectall import AttachSelectAllAction
-from outwiker.app.actions.attachcreatesubdir import (
-    AttachCreateSubdirAction,
-    AttachCreateSubdirActionForAttachPanel,
-)
-from outwiker.app.actions.attachfolder import (
-    AttachFolderAction,
-    AttachFolderActionForAttachPanel,
-)
-
 from outwiker.gui.actioninfo import ActionInfo, PolyactionInfo
-from outwiker.gui.hotkey import HotKey
 from outwiker.gui.defines import ATTACH_ACTIONS_AREA
+from outwiker.gui.hotkey import HotKey
 
 actionsList = [
     ActionInfo(OpenAction, HotKey("O", ctrl=True)),

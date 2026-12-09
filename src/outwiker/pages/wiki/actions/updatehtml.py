@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.core.events import PageUpdateNeededParams
 from outwiker.gui.baseaction import BaseAction

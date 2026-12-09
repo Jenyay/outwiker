@@ -1,15 +1,13 @@
-# coding: utf-8
 
 import wx
 
+from outwiker.app.gui.pagedialog import createChildPage
 from outwiker.core.application import Application
+from outwiker.gui.guiconfig import GeneralGuiConfig
 
 from .basepagepanel import BasePagePanel
-from .controls.pagelist import PageList, EVT_PAGE_CLICK
+from .controls.pagelist import EVT_PAGE_CLICK, PageList
 from .controls.pagelist_columns import ColumnsFactory
-
-from outwiker.app.gui.pagedialog import createChildPage
-from outwiker.gui.guiconfig import GeneralGuiConfig
 
 
 class RootPagePanel(BasePagePanel):

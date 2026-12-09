@@ -5,8 +5,8 @@ from tempfile import mkdtemp
 
 import pytest
 
-from outwiker.tests.utils import removeDir
 from outwiker.core.spellchecker.spellcheckersfactory import SpellCheckersFactory
+from outwiker.tests.utils import removeDir
 
 
 @pytest.fixture

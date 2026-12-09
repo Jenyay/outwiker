@@ -1,18 +1,16 @@
-# -*- coding: utf-8 -*-
 
 import logging
-from typing import Optional
 
 from outwiker.core.bookmarks import Bookmarks
 from outwiker.core.config import Config
-from outwiker.core.event import Event, CustomEvents
+from outwiker.core.event import CustomEvents, Event
 from outwiker.core.events import (
     PostWikiCloseParams,
     PreWikiCloseParams,
     RequestSelectedTextResult,
 )
-from outwiker.core.recent import RecentWiki
 from outwiker.core.pluginsloader import PluginsLoader
+from outwiker.core.recent import RecentWiki
 from outwiker.core.spellchecker.spellcheckersfactory import SpellCheckersFactory
 from outwiker.core.system import getSpellDirList
 from outwiker.core.tree import WikiDocument
@@ -24,7 +22,7 @@ logger = logging.getLogger("outwiker.core.application")
 class Application:
     def __init__(self):
         # Opened wiki
-        self.__wikiroot: Optional[WikiDocument] = None
+        self.__wikiroot: WikiDocument | None = None
 
         # Application's main window
         self.__mainWindow = None
@@ -434,7 +432,7 @@ class Application:
         return self._bookmarks
 
     @property
-    def wikiroot(self) -> Optional[WikiDocument]:
+    def wikiroot(self) -> WikiDocument | None:
         """
         Return the root of the wiki opened in the current time or None if
         no wiki opened
@@ -442,7 +440,7 @@ class Application:
         return self.__wikiroot
 
     @wikiroot.setter
-    def wikiroot(self, value: Optional[WikiDocument]):
+    def wikiroot(self, value: WikiDocument | None):
         """
         Set wiki as current
         """
@@ -551,7 +549,7 @@ class Application:
         return self.customEvents.get(name)
 
     @property
-    def selectedText(self) -> Optional[str]:
+    def selectedText(self) -> str | None:
         if self.selectedPage is None:
             return None
 

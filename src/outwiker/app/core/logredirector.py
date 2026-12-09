@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 
-import sys
 import logging
+import sys
 import time
 
 
@@ -32,7 +31,7 @@ class LogRedirector:
 
         with open(self._fname, "a", encoding="utf8") as fp:
             if self._firstWrite:
-                fp.write("\n\n{} - START\n".format(self._runTime))
+                fp.write(f"\n\n{self._runTime} - START\n")
                 self._firstWrite = False
             fp.write(message)
 

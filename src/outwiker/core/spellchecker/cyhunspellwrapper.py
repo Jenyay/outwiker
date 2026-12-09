@@ -1,18 +1,16 @@
-# -*- coding: utf-8 -*-
 
-import os.path
 import logging
-from typing import List, Optional
+import os.path
 
 import hunspell
 
-from .dictsfinder import DictsFinder
 from .basespellcheckerwrapper import BaseSpellCheckerWrapper
+from .dictsfinder import DictsFinder
 from .spelldict import (
-    create_new_dic_file,
-    create_new_aff_file,
-    fix_dic_file,
     add_word_to_dic_file,
+    create_new_aff_file,
+    create_new_dic_file,
+    fix_dic_file,
 )
 
 logger = logging.getLogger("outwiker.core.spellchecker.cyhunspell")
@@ -23,11 +21,11 @@ class CyHunspellWrapper(BaseSpellCheckerWrapper):
     Wrapper around the Cyhunspell library
     """
 
-    def __init__(self, dict_folders: List[str]):
+    def __init__(self, dict_folders: list[str]):
         self._dict_folers = dict_folders
-        self._checker: Optional[hunspell.Hunspell] = None
-        self._customDictChecker: Optional[hunspell.Hunspell] = None
-        self._customDictPath: Optional[str] = None
+        self._checker: hunspell.Hunspell | None = None
+        self._customDictChecker: hunspell.Hunspell | None = None
+        self._customDictPath: str | None = None
 
     def setLanguage(self, lang: str):
         logger.debug("Add dictionary to HunspellWrapper spell checker: %s", lang)
@@ -57,7 +55,7 @@ class CyHunspellWrapper(BaseSpellCheckerWrapper):
 
     def addToCustomDict(self, word: str):
         if self._customDictChecker is None:
-            logger.warn("Custom dictionary is not set")
+            logger.warning("Custom dictionary is not set")
             return
 
         assert self._customDictPath is not None, "Custom dictionary path is not set"
@@ -83,7 +81,7 @@ class CyHunspellWrapper(BaseSpellCheckerWrapper):
             )
             self._customDictChecker = checker
             self._customDictPath = customDictPath
-        except IOError:
+        except OSError:
             logger.error("Can't create custom dictionary: %s", customDictPath)
             return
 
@@ -98,7 +96,7 @@ class CyHunspellWrapper(BaseSpellCheckerWrapper):
 
         return False
 
-    def _getCheckers(self) -> List[hunspell.Hunspell]:
+    def _getCheckers(self) -> list[hunspell.Hunspell]:
         checkers = []
         if self._checker is not None:
             checkers.append(self._checker)
@@ -108,7 +106,7 @@ class CyHunspellWrapper(BaseSpellCheckerWrapper):
 
         return checkers
 
-    def getSuggest(self, word: str) -> List[str]:
+    def getSuggest(self, word: str) -> list[str]:
         suggest_set = set()
         checkers = self._getCheckers()
         for checker in checkers:

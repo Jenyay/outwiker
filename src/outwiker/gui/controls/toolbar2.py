@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -199,10 +198,10 @@ class ToolBar2Container(wx.Panel):
 
     def createToolBar(self, toolbar_id, order=0):
         if not toolbar_id:
-            raise KeyError('Invalid toolbar ID: "{}"'.format(toolbar_id))
+            raise KeyError(f'Invalid toolbar ID: "{toolbar_id}"')
 
         if toolbar_id in self._toolbars:
-            raise KeyError('Duplicate toolbars ID: "{}"'.format(toolbar_id))
+            raise KeyError(f'Duplicate toolbars ID: "{toolbar_id}"')
 
         toolbar = ToolBar2(self, order=order)
         self._toolbars[toolbar_id] = toolbar

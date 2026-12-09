@@ -5,10 +5,10 @@ import os.path
 from functools import cmp_to_key
 
 from outwiker.core.exceptions import RootFormatError
-from outwiker.core.tree import WikiDocument, WikiPage
 from outwiker.core.sortfunctions import sortOrderFunction
-from .defines import PAGE_OPT_FILE
+from outwiker.core.tree import WikiDocument, WikiPage
 
+from .defines import PAGE_OPT_FILE
 
 logger = logging.getLogger("notesTreeLoader")
 
@@ -41,7 +41,7 @@ class NotesTreeLoader:
         try:
             entries = os.listdir(parentPage.path)
         except OSError:
-            raise IOError
+            raise OSError
 
         children = []
 
@@ -59,7 +59,7 @@ class NotesTreeLoader:
                         fullpath, parentPage, parentPage.root.readonly
                     )
                 except Exception as e:
-                    text = "Error reading page {}".format(fullpath)
+                    text = f"Error reading page {fullpath}"
                     logging.error(text)
                     logging.error("    " + str(e))
                     continue

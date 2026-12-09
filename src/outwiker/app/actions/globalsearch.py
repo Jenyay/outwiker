@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.app.services.messages import showError
 from outwiker.core.treetools import testreadonly
@@ -32,5 +31,5 @@ class GlobalSearchAction(BaseAction):
         if self._application.wikiroot is not None:
             try:
                 GlobalSearch.create(self._application.wikiroot)
-            except IOError:
+            except OSError:
                 showError(self._application.mainWindow, _("Can't create page"))

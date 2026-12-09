@@ -1,17 +1,16 @@
-# -*- coding: utf-8 -*-
 
 import re
 
 from pyparsing import Regex
 
 
-class AlignFactory(object):
+class AlignFactory:
     @staticmethod
     def make(parser):
         return AlignToken(parser).getToken()
 
 
-class AlignToken(object):
+class AlignToken:
     """
     Токен для выравнивания
     """
@@ -27,7 +26,7 @@ class AlignToken(object):
         )
 
     def getToken(self):
-        start = Regex("%\\s*(?P<align>left|right|center|justify)\\s*%", re.I | re.U)
+        start = Regex("%\\s*(?P<align>left|right|center|justify)\\s*%", re.IGNORECASE | re.UNICODE)
 
         text = Regex(
             r"""(?P<text>
@@ -36,7 +35,7 @@ class AlignToken(object):
         (.*?                           # Контент между (:name:) и (:nameend:)
         \(:\s*(?P=name)end\s*:\))?.*?)*?)
         (?P<end>(\n\n)|\Z)""",
-            re.M | re.S | re.I | re.U | re.X,
+            re.MULTILINE | re.DOTALL | re.IGNORECASE | re.UNICODE | re.VERBOSE,
         )
 
         alignText = start + text

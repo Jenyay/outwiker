@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
 
 from xml.etree import ElementTree
 
 from .dataforlanguage import DataForLanguage
-from .xmlappinfo import XmlAppInfo, XmlAuthorInfo, XmlVersionInfo
 from .version_xmlrequirements_factory import XmlRequirementsFactory
+from .xmlappinfo import XmlAppInfo, XmlAuthorInfo, XmlVersionInfo
 
 
 class XmlAppInfoParser:

@@ -1,22 +1,22 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 
+from outwiker.app.gui.dropfiles import PageItemsDropFilesTarget
 from outwiker.app.gui.pagedialog import editPage
 from outwiker.app.gui.pagepopupmenu import PagePopupMenu
-from outwiker.app.gui.dropfiles import PageItemsDropFilesTarget
 from outwiker.app.services.messages import showError
 from outwiker.core.application import Application
-from outwiker.core.config import StringListSection, IntegerOption
+from outwiker.core.config import IntegerOption, StringListSection
 from outwiker.core.defines import CONFIG_GENERAL_SECTION
 from outwiker.gui.theme import Theme, ThemeChangedParams
+
 from .tabsctrl import (
-    EVT_TABSCTRL_CONTEXT_MENU,
-    EVT_TABSCTRL_PAGE_CHANGED,
     EVT_TABSCTRL_ADD_NEW_TAB,
-    EVT_TABSCTRL_END_DRAG_TAB,
     EVT_TABSCTRL_CLOSED_TAB,
+    EVT_TABSCTRL_CONTEXT_MENU,
     EVT_TABSCTRL_DOUBLE_CLICK_TAB,
+    EVT_TABSCTRL_END_DRAG_TAB,
+    EVT_TABSCTRL_PAGE_CHANGED,
     TabsCtrl,
 )
 
@@ -257,7 +257,7 @@ class TabsController:
                 self._application.wikiroot.params.set(
                     self._tabSelectedSection, self._tabSelectedOption, str(selectedTab)
                 )
-            except IOError as e:
+            except OSError as e:
                 showError(
                     self._application.mainWindow,
                     _("Can't save file %s") % (str(e.filename)),

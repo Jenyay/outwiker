@@ -1,14 +1,12 @@
-# -*- coding: utf-8 -*-
 
-from typing import List
 
 import wx
 
-from outwiker.core.attachment import Attachment
 from outwiker.core.attachfilters import getNotHiddenDirOnlyFilter
+from outwiker.core.attachment import Attachment
 from outwiker.gui.baseaction import BaseAction
-from outwiker.gui.testeddialog import TestedDialog
 from outwiker.gui.controls.filestreecombobox import FilesTreeComboBox
+from outwiker.gui.testeddialog import TestedDialog
 
 
 class WikiAttachListAction(BaseAction):
@@ -72,28 +70,28 @@ class AttachListDialogController:
             return self._getCommand()
 
     def _getCommand(self):
-        return "(:attachlist {}:)".format(self._getParams())
+        return f"(:attachlist {self._getParams()}:)"
 
     def _getParams(self) -> str:
         """
         Возвращает строку, описывающую параметры согласно настройкам в диалоге
         """
-        params: List[str] = []
+        params: list[str] = []
         sortname = self._sortStrings[self._dialog.selectedSort]
         if self._dialog.isDescend:
             sortname = "descend" + sortname
 
-        params.append("sort={}".format(sortname))
+        params.append(f"sort={sortname}")
 
         if self._dialog.subdir != ".":
-            params.append('subdir="{}"'.format(self._dialog.subdir))
+            params.append(f'subdir="{self._dialog.subdir}"')
 
         return " ".join(params)
 
 
 class AttachListDialog(TestedDialog):
     def __init__(self, parent, page):
-        super(AttachListDialog, self).__init__(parent)
+        super().__init__(parent)
         self._page = page
 
         self.SetTitle(_("Insert (:attachlist:) command"))

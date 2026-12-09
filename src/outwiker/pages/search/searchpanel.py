@@ -1,16 +1,15 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.core.application import Application
-from outwiker.core.treetools import pageExists
-from outwiker.core.search import Searcher, AllTagsSearchStrategy, AnyTagSearchStrategy
-from outwiker.core.tagslist import TagsList
 from outwiker.core.config import IntegerOption
+from outwiker.core.search import AllTagsSearchStrategy, AnyTagSearchStrategy, Searcher
+from outwiker.core.tagslist import TagsList
+from outwiker.core.treetools import pageExists
 from outwiker.gui.basepagepanel import BasePagePanel
-from outwiker.gui.tagscloud import TagsCloud
-from outwiker.gui.tagscloud import EVT_TAG_LEFT_DOWN
 from outwiker.gui.longprocessrunner import LongProcessRunner
+from outwiker.gui.tagscloud import EVT_TAG_LEFT_DOWN, TagsCloud
+
 from .htmlreport import HtmlReport
 from .sortstrategies import getSortStrategies
 

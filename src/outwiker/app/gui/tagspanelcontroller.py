@@ -1,19 +1,16 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.app.gui.tagpopupmenu import TagPopupMenu
 from outwiker.app.services.messages import showError
-
+from outwiker.core.tagscommands import appendTag, removeTag
 from outwiker.core.tagslist import TagsList
-from outwiker.core.tagscommands import removeTag, appendTag
-
 from outwiker.gui.controls.pagelist import EVT_PAGE_CLICK
 from outwiker.gui.tagscloud import (
-    EVT_TAG_LEFT_DOWN,
-    EVT_TAG_RIGHT_UP,
     EVT_TAG_ADD,
+    EVT_TAG_LEFT_DOWN,
     EVT_TAG_REMOVE,
+    EVT_TAG_RIGHT_UP,
 )
 
 

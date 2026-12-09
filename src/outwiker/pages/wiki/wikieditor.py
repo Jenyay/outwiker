@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 
 from functools import reduce
-from typing import Dict
 
 import wx.stc
 
 from outwiker.gui.texteditor import TextEditor
+
 from .wikiconfig import WikiConfig
 
 
@@ -14,8 +13,8 @@ class WikiEditor(TextEditor):
         super().__init__(parent, application)
         self._colorizeSyntax = True
 
-    def __createStyles(self, config) -> Dict[int, str]:
-        styles: Dict[int, str] = {}
+    def __createStyles(self, config) -> dict[int, str]:
+        styles: dict[int, str] = {}
 
         # Константы для стилей
         self.STYLE_BOLD_ID = 1 << 0

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -6,17 +5,15 @@ from outwiker.app.actions.addchildpage import AddChildPageAction
 from outwiker.app.actions.addsiblingpage import AddSiblingPageAction
 from outwiker.app.actions.attachopenfolder import OpenAttachFolderAction
 from outwiker.app.actions.clipboard import (
-    CopyPageTitleAction,
-    CopyPagePathAction,
     CopyAttachPathAction,
     CopyPageLinkAction,
+    CopyPagePathAction,
+    CopyPageTitleAction,
 )
 from outwiker.app.actions.editpageprop import EditPagePropertiesAction
 from outwiker.app.actions.removepage import RemovePageAction
 from outwiker.app.actions.renamepage import RenamePageAction
-
-from outwiker.app.gui.pagedialog import createSiblingPage, createChildPage, editPage
-
+from outwiker.app.gui.pagedialog import createChildPage, createSiblingPage, editPage
 from outwiker.app.services.tree import removePage
 
 

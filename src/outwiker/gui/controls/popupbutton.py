@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
 
 import wx
 from wx.lib.newevent import NewEvent
-
 
 PopupButtonMenuClick, EVT_POPUP_BUTTON_MENU_CLICK = NewEvent()
 

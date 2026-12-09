@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 
 from outwiker.core.event import pagetype
@@ -89,7 +88,7 @@ class HtmlPageController:
 
         try:
             tpl = HtmlTemplate(self._application, readTextFile(stylepath))
-        except EnvironmentError:
+        except OSError:
             tpl = HtmlTemplate(self._application, readTextFile(style.getDefaultStyle()))
 
         content = self._changeContentByEvent(

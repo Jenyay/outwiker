@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
 
 import os
-from typing import Dict
 
 import wx
 
@@ -80,14 +78,14 @@ def loadCustomStyles(dir_list):
                 try:
                     css = readTextFile(os.path.join(folder, fname))
                     styles[name] = css
-                except IOError:
+                except OSError:
                     pass
     return styles
 
 
 def loadCustomStylesFromConfig(
     config: Config, section_name: str, option_name: str
-) -> Dict[str, str]:
+) -> dict[str, str]:
     """
     Load saved styles from page config in JSON format.
     Return dictionary: key - style name, value - CSS style.
@@ -107,7 +105,7 @@ def loadCustomStylesFromConfig(
 
 
 def saveCustomStylesToConfig(
-    config: Config, section_name: str, option_name: str, styles: Dict[str, str]
+    config: Config, section_name: str, option_name: str, styles: dict[str, str]
 ) -> None:
     """
     Save custom styles to config in JSON format

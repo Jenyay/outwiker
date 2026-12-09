@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import re
 
@@ -14,7 +13,7 @@ class HotKeyParser:
     # Регулярное выражение для получения горячей клавиши по строке
     _regex = re.compile(
         r"((?P<ctrl>\s*ctrl\s*\+)|(?P<shift>\s*shift\s*\+)|(?P<alt>\s*alt\s*\+))*(?P<key>.*)",
-        re.I | re.U,
+        re.IGNORECASE | re.UNICODE,
     )
 
     @staticmethod
@@ -26,9 +25,7 @@ class HotKeyParser:
         shiftStr = "Shift+" if hotkey.shift else ""
         altStr = "Alt+" if hotkey.alt else ""
 
-        return "{ctrl}{shift}{alt}{key}".format(
-            ctrl=ctrlStr, shift=shiftStr, alt=altStr, key=hotkey.key
-        )
+        return f"{ctrlStr}{shiftStr}{altStr}{hotkey.key}"
 
     @staticmethod
     def fromString(hotkeyStr):

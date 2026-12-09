@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 
 
 import os
 import os.path
-from os.path import join
 import shutil
-from typing import Dict, Union
+from os.path import join
 
 from outwiker.core.defines import ICONS_EXTENSIONS, ICONS_STD_PREFIX, PAGE_ICON_NAME
 from outwiker.core.events import PAGE_UPDATE_ICON
@@ -21,7 +19,7 @@ class IconController:
         self._builtin_icons_path = builtin_icons_path
 
         # Used to move builtin icons to other file name
-        self._redirect: Dict[str, str] = dict(
+        self._redirect: dict[str, str] = dict(
             [
                 ("__std_attach.png", join("office", "__std_clip.svg")),
                 ("__std_calculator.png", join("office", "__std_calculator.png")),
@@ -219,7 +217,7 @@ class IconController:
 
         page.params.iconOption.value = ""
 
-    def set_icon(self, page, icon_fname: Union[str, None]) -> Union[str, None]:
+    def set_icon(self, page, icon_fname: str | None) -> str | None:
         """
         Set icon (icon_fname - icon file name) for a page.
         If icon_fname is built-in icon then link to icon will be added to page
@@ -272,7 +270,7 @@ class IconController:
         rel_icon_path = os.path.relpath(icon_fname, self._builtin_icons_path)
         page.params.iconOption.value = rel_icon_path
 
-    def get_icon(self, page) -> Union[str, None]:
+    def get_icon(self, page) -> str | None:
         """
         Return path to a page icon or None if icon is not installed.
         """
@@ -327,7 +325,6 @@ class IconController:
         if dotPos != -1:
             text = text[:dotPos]
 
-        if text.startswith(ICONS_STD_PREFIX):
-            text = text[len(ICONS_STD_PREFIX) :]
+        text = text.removeprefix(ICONS_STD_PREFIX)
 
         return text

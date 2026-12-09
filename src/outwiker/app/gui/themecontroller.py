@@ -1,18 +1,17 @@
-from typing import Optional
 
 import wx
 
 from outwiker.core.application import Application
 from outwiker.core.event import EVENT_PRIORITY_MAX_CORE
 from outwiker.gui.colors import sanitize_color
-from outwiker.gui.guiconfig import MainWindowConfig, TabsConfig, TreeConfig, TagsConfig
+from outwiker.gui.guiconfig import MainWindowConfig, TabsConfig, TagsConfig, TreeConfig
 from outwiker.gui.theme import Theme
 
 
 class ThemeController:
     def __init__(self, application: Application) -> None:
         self._application = application
-        self._theme: Optional[Theme] = None
+        self._theme: Theme | None = None
         self._first_load = True
         self._application.onPreferencesDialogClose.bind(
             self._onPreferences, EVENT_PRIORITY_MAX_CORE

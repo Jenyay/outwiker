@@ -1,39 +1,35 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.app.actions.openhelp import OpenHelpAction, OpenHelpParams
-
-from outwiker.app.gui.preferences.generalpanel import GeneralPanel
-from outwiker.app.gui.preferences.mainwindowpanel import MainWindowPanel
-from outwiker.app.gui.preferences.traypanel import TrayPanel
-from outwiker.app.gui.preferences.editorpanel import EditorPanel
-from outwiker.app.gui.preferences.spellpanel import SpellPanel
-from outwiker.app.gui.preferences.htmlrenderpanel import HtmlRenderPanel
-from outwiker.app.gui.preferences.textprintpanel import TextPrintPanel
-from outwiker.app.gui.preferences.pluginspanel import PluginsPanel
-from outwiker.app.gui.preferences.hotkeyspanel import HotKeysPanel
-from outwiker.app.gui.preferences.htmleditorpanel import HtmlEditorPanel
-from outwiker.app.gui.preferences.wikieditorpanel import WikiEditorPanel
-from outwiker.app.gui.preferences.iconsetpanel import IconsetPanel
-from outwiker.app.gui.preferences.tagspanel import TagsPanel
 from outwiker.app.gui.preferences.attachpanel import AttachPanel
 from outwiker.app.gui.preferences.colorspanel import ColorsPanel
+from outwiker.app.gui.preferences.editorpanel import EditorPanel
 from outwiker.app.gui.preferences.formatspanel import FormatsPanel
+from outwiker.app.gui.preferences.generalpanel import GeneralPanel
+from outwiker.app.gui.preferences.hotkeyspanel import HotKeysPanel
+from outwiker.app.gui.preferences.htmleditorpanel import HtmlEditorPanel
+from outwiker.app.gui.preferences.htmlrenderpanel import HtmlRenderPanel
+from outwiker.app.gui.preferences.iconsetpanel import IconsetPanel
+from outwiker.app.gui.preferences.mainwindowpanel import MainWindowPanel
 from outwiker.app.gui.preferences.notestreepanel import NotesTreePanel
+from outwiker.app.gui.preferences.pluginspanel import PluginsPanel
+from outwiker.app.gui.preferences.spellpanel import SpellPanel
 from outwiker.app.gui.preferences.tabspanel import TabsPanel
-
+from outwiker.app.gui.preferences.tagspanel import TagsPanel
+from outwiker.app.gui.preferences.textprintpanel import TextPrintPanel
+from outwiker.app.gui.preferences.traypanel import TrayPanel
+from outwiker.app.gui.preferences.wikieditorpanel import WikiEditorPanel
 from outwiker.core.event import EVENT_PRIORITY_MAX_CORE, EVENT_PRIORITY_MIN_CORE
 from outwiker.core.exceptions import PreferencesException
 from outwiker.core.system import getBuiltinImagePath
-
-from outwiker.gui.guiconfig import PrefDialogConfig
-from outwiker.gui.preferences.preferencepanelinfo import PreferencePanelInfo
 from outwiker.gui.defines import (
     PREF_PANEL_EDITOR,
-    PREF_PANEL_PLUGINS,
     PREF_PANEL_INTERFACE,
+    PREF_PANEL_PLUGINS,
 )
+from outwiker.gui.guiconfig import PrefDialogConfig
+from outwiker.gui.preferences.preferencepanelinfo import PreferencePanelInfo
 
 
 class PrefController:

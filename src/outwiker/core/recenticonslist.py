@@ -1,13 +1,12 @@
-# -*- coding=utf-8 -*-
 
 import os.path
 
 from outwiker.core.config import StringListSection
+from outwiker.core.defines import RECENT_ICONS_PARAM_NAME, RECENT_ICONS_SECTION
 from outwiker.core.iconcontroller import IconController
-from outwiker.core.defines import RECENT_ICONS_SECTION, RECENT_ICONS_PARAM_NAME
 
 
-class RecentIconsList(object):
+class RecentIconsList:
     """
     Class to keep recent used icons in the config file.
     """

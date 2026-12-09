@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
-from outwiker.pages.html.htmllinkdialogcontroller import HtmlLinkDialogController
 from outwiker.gui.dialogs.linkdialog import LinkDialog
+from outwiker.pages.html.htmllinkdialogcontroller import HtmlLinkDialogController
 
 
 # TODO: Move to other module

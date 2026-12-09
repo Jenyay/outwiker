@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 """
 Various names and constants
 """
 
 import os.path
-
 
 # Files for pages
 # Page content

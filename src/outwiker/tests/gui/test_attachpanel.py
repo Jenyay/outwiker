@@ -1,6 +1,5 @@
 """Tests for the attachments panel."""
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest

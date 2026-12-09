@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import locale
 import logging
@@ -6,11 +5,10 @@ import os
 import os.path
 import sys
 from gettext import NullTranslations
-from typing import Optional
 
 import wx
-# from line_profiler import profile
 
+# from line_profiler import profile
 from outwiker.app.core.logredirector import LogRedirector
 from outwiker.app.core.spellcontroller import SpellCheckersController
 from outwiker.app.gui.mainwindow import MainWindow
@@ -18,7 +16,7 @@ from outwiker.app.gui.themecontroller import ThemeController
 from outwiker.core.application import Application
 from outwiker.core.i18n import initLocale
 from outwiker.core.init import init_page_factories
-from outwiker.core.system import getPluginsDirList, getIconsDirList, getSpellDirList
+from outwiker.core.system import getIconsDirList, getPluginsDirList, getSpellDirList
 from outwiker.gui.actioncontroller import ActionController
 from outwiker.gui.guiconfig import TrayConfig
 from outwiker.gui.polyaction import PolyAction
@@ -103,7 +101,7 @@ class OutWikerApplication(wx.App):
         self.Unbind(wx.EVT_QUERY_END_SESSION, handler=self._onEndSession)
         self._mainWindow.Destroy()
 
-    def getMainWindow(self) -> Optional[MainWindow]:
+    def getMainWindow(self) -> MainWindow | None:
         return self._mainWindow
 
     # @profile

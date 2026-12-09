@@ -1,17 +1,16 @@
-# -*- coding: utf-8 -*-
 
 import re
 
 from pyparsing import Regex
 
 
-class CommandFactory(object):
+class CommandFactory:
     @staticmethod
     def make(parser):
         return CommandToken(parser).getToken()
 
 
-class CommandToken(object):
+class CommandToken:
     """
     Токен для обработки команд вида (:commandname params... :) content (:commandnameend:)
     Команда может состоять только из первой скобки (:commandname params... :)

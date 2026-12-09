@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
 
 import os.path
-from typing import Optional
 
 
 def getMainWindowTitle(application):
@@ -26,7 +24,7 @@ def getMainWindowTitle(application):
 
 
 def addStatusBarItem(
-    mainWindow, name: str, width: int = -1, position: Optional[int] = None
+    mainWindow, name: str, width: int = -1, position: int | None = None
 ) -> None:
     if mainWindow:
         mainWindow.statusbar.addItem(name, width, position)

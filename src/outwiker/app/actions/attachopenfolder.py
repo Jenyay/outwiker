@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.app.services.messages import showError
-from outwiker.gui.baseaction import BaseAction
 from outwiker.core.attachment import Attachment
 from outwiker.core.system import getOS
+from outwiker.gui.baseaction import BaseAction
 
 
 class OpenAttachFolderAction(BaseAction):
@@ -36,7 +35,7 @@ class OpenAttachFolderAction(BaseAction):
             try:
                 getOS().startFile(folder)
             except OSError:
-                text = _("Can't open folder '{}'".format(folder))
+                text = _(f"Can't open folder '{folder}'")
                 showError(self._application.mainWindow, text)
 
 

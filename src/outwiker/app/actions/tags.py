@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 
-from typing import Union
 
 import wx
 
 from outwiker.app.gui.dialogs.renametagdialog import RenameTagDialog
-from outwiker.core.tagscommands import tagBranch, removeTagsFromBranch, renameTag
+from outwiker.core.tagscommands import removeTagsFromBranch, renameTag, tagBranch
 from outwiker.core.tagslist import TagsList
 from outwiker.core.treetools import testreadonly
 from outwiker.gui.baseaction import BaseAction
@@ -13,7 +11,7 @@ from outwiker.gui.guiconfig import TagsConfig
 from outwiker.gui.tagsdialog import TagsDialog
 
 
-def _set_tags_cloud_settings(application, dlg: Union[RenameTagDialog, TagsDialog]):
+def _set_tags_cloud_settings(application, dlg: RenameTagDialog | TagsDialog):
     config = TagsConfig(application.config)
     minFontSize: int = config.minFontSize.value
     maxFontSize: int = config.maxFontSize.value

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import outwiker
 from outwiker.app.gui.dialogs.about import AboutDialog

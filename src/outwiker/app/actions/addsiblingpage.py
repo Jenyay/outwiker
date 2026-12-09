@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 
-from outwiker.gui.baseaction import BaseAction
 from outwiker.app.gui.pagedialog import createSiblingPage
+from outwiker.gui.baseaction import BaseAction
 
 
 class AddSiblingPageAction(BaseAction):

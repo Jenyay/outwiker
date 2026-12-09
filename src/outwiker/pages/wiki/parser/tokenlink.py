@@ -1,24 +1,22 @@
-# -*- coding: utf-8 -*-
 
 import html
-from typing import Optional, Tuple
 from urllib.parse import quote
 
 from pyparsing import QuotedString
 
+import outwiker.core.cssclasses as css
 from outwiker.core.attachment import Attachment
 from outwiker.core.defines import PAGE_ATTACH_DIR
 from outwiker.core.htmlformatter import HtmlFormatter
 from outwiker.utilites.urls import is_url
 
-from .tokenattach import AttachToken
 from .htmlelements import (
-    create_link_to_page,
-    create_link_to_attached_file,
     create_invalid_attached_file,
     create_invalid_link_to_page,
+    create_link_to_attached_file,
+    create_link_to_page,
 )
-import outwiker.core.cssclasses as css
+from .tokenattach import AttachToken
 
 
 class LinkFactory:
@@ -65,7 +63,7 @@ class LinkToken:
 
         return self._convertToLinkWithComment(url, comment)
 
-    def _splitArrow(self, text: str) -> Tuple[str, str]:
+    def _splitArrow(self, text: str) -> tuple[str, str]:
         """
         Преобразовать ссылки в виде [[comment -> url]]
         """
@@ -75,7 +73,7 @@ class LinkToken:
 
         return url_result, comment_result
 
-    def _splitPipe(self, text: str) -> Tuple[str, str]:
+    def _splitPipe(self, text: str) -> tuple[str, str]:
         """
         Преобразовать ссылки в виде [[url | comment]]
         """
@@ -116,7 +114,7 @@ class LinkToken:
 
         return text
 
-    def _generateLinkToAttach(self, url: str, comment: Optional[str]) -> str:
+    def _generateLinkToAttach(self, url: str, comment: str | None) -> str:
         # Ссылка на прикрепление
         attach_name = self._removeQuotes(url[len(AttachToken.attachString) :])
 
@@ -130,7 +128,7 @@ class LinkToken:
     def _generateAnchor(self, url: str) -> str:
         return HtmlFormatter().anchor(url[1:])
 
-    def _convertToLinkWithComment(self, url: str, comment: Optional[str]) -> str:
+    def _convertToLinkWithComment(self, url: str, comment: str | None) -> str:
         url = url.strip()
 
         if url.startswith(AttachToken.attachString):
@@ -168,11 +166,9 @@ class LinkToken:
 
         return HtmlFormatter().link(url, comment, [css.CSS_WIKI])
 
-    def _generateLinkToPage(self, href: str, comment: Optional[str] = None) -> str:
+    def _generateLinkToPage(self, href: str, comment: str | None = None) -> str:
         page_uid_src = (
-            href[len(self.page_protocol) :]
-            if href.startswith(self.page_protocol)
-            else href
+            href.removeprefix(self.page_protocol)
         )
         params_pos = page_uid_src.rfind("/#") or page_uid_src.rfind("/?")
         page_uid = page_uid_src[:params_pos] if params_pos != -1 else page_uid_src

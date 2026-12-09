@@ -1,4 +1,3 @@
-# -*- coding=utf-8 -*-
 
 from outwiker.app.services.messages import showError
 from outwiker.gui.baseaction import BaseAction

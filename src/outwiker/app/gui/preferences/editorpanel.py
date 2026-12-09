@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
-from outwiker.gui.preferences.prefpanel import BasePrefPanel
-from outwiker.gui.preferences import configelements
-from outwiker.gui.guiconfig import EditorConfig
 from outwiker.core.config import FontOption
+from outwiker.gui.guiconfig import EditorConfig
+from outwiker.gui.preferences import configelements
+from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
 
 class EditorPanel(BasePrefPanel):

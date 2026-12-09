@@ -1,15 +1,12 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 from pathlib import Path
-from typing import List, Tuple
 
+import outwiker.core.cssclasses as css
 from outwiker.core.attachment import Attachment
 from outwiker.core.defines import PAGE_ATTACH_DIR
 from outwiker.pages.wiki.parser.command import Command
-import outwiker.core.cssclasses as css
 from outwiker.pages.wiki.parser.wikiparser import Parser
-
 
 CSS_ID_STYLES = css.CSS_ATTACH_LIST
 CSS_STYLES = """ul.ow-attach-list {
@@ -46,7 +43,7 @@ class SimpleView:
         self._list_template = '<ul class="ow-attach-list">{title}<ul class="ow-attach-list">{content}</ul></ul>'
         self._item_template = '<li class="{css_class}"><a class="ow-link-attach {css_class}" href="{link}">{title}</a></li>'
 
-    def make(self, parser: Parser, dirnames: List[str], fnames: List[str], subdir: str):
+    def make(self, parser: Parser, dirnames: list[str], fnames: list[str], subdir: str):
         """
         fnames - имена файлов, которые нужно вывести (относительный путь)
         attach_path - путь до прикрепленных файлов (полный)
@@ -125,8 +122,8 @@ class AttachListCommand(Command):
         return view.make(self.parser, dirs, files, subdir)
 
     def separateDirFiles(
-        self, attachlist: List[str], attachpath: Path
-    ) -> Tuple[List[str], List[str]]:
+        self, attachlist: list[str], attachpath: Path
+    ) -> tuple[list[str], list[str]]:
         """
         Разделить файлы и директории, заодно отбросить директории, начинающиеся с "__"
         """

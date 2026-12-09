@@ -1,4 +1,3 @@
-# -*- coding=utf-8 -*-
 
 from outwiker.core.events import BeginAttachRenamingParams
 from outwiker.gui.baseaction import BaseAction

@@ -1,4 +1,3 @@
-# -*- coding=utf-8 -*-
 
 
 class ActionInfo:
@@ -9,9 +8,7 @@ class ActionInfo:
         self.hidden = hidden
 
     def __str__(self):
-        return "{} (hotkey: {}, area: {}, hidden: {})".format(
-            self.action_type.stringId, str(self.hotkey), self.area, self.hidden
-        )
+        return f"{self.action_type.stringId} (hotkey: {self.hotkey!s}, area: {self.area}, hidden: {self.hidden})"
 
 
 class PolyactionInfo:
@@ -30,6 +27,4 @@ class PolyactionInfo:
         self.hidden = hidden
 
     def __str__(self):
-        return "{} (hotkey: {}, area: {}, hidden: {})".format(
-            self.stringId, str(self.hotkey), self.area, self.hidden
-        )
+        return f"{self.stringId} (hotkey: {self.hotkey!s}, area: {self.area}, hidden: {self.hidden})"

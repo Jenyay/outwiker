@@ -1,17 +1,14 @@
-# -*- coding: utf-8 -*-
 """
 Classes to recognize href URI for HtmlRenders
 """
 
-from abc import ABCMeta, abstractmethod
-from pathlib import Path
-from typing import Optional
-from urllib.parse import unquote
 import logging
 import os
+from abc import ABCMeta, abstractmethod
+from pathlib import Path
+from urllib.parse import unquote
 
 import idna
-
 
 logger = logging.getLogger("outwiker.gui.urirecognizers")
 
@@ -39,7 +36,7 @@ class Recognizer(metaclass=ABCMeta):
 
         return basepath
 
-    def recognize(self, href: Optional[str]) -> Optional[str]:
+    def recognize(self, href: str | None) -> str | None:
         if href is None:
             return None
 
@@ -63,7 +60,7 @@ class Recognizer(metaclass=ABCMeta):
         return href
 
     @abstractmethod
-    def _recognize(self, href: str) -> Optional[str]:
+    def _recognize(self, href: str) -> str | None:
         pass
 
 
@@ -76,7 +73,7 @@ class URLRecognizer(Recognizer):
     def _prepareHref(self, href: str) -> str:
         return href
 
-    def _recognize(self, href: str) -> Optional[str]:
+    def _recognize(self, href: str) -> str | None:
         isUrl = (
             href.lower().startswith("http:")
             or href.lower().startswith("https:")
@@ -91,7 +88,7 @@ class URLRecognizer(Recognizer):
 
 
 class AnchorRecognizerBase(Recognizer, metaclass=ABCMeta):
-    def _recognizeAnchor(self, href: str, basepath: str) -> Optional[str]:
+    def _recognizeAnchor(self, href: str, basepath: str) -> str | None:
         anchor = None
         logger.debug(
             "AnchorRecognizerBase. href= '%s'; basepath = '%s'", href, basepath
@@ -116,16 +113,14 @@ class AnchorRecognizerIE(AnchorRecognizerBase):
     For Internet Explorer engine.
     """
 
-    def _recognize(self, href: str) -> Optional[str]:
+    def _recognize(self, href: str) -> str | None:
         logger.debug(
             "AnchorRecognizerIE. href= '%s'; _basepath = '%s'", href, self._basepath
         )
-        if href.startswith("/"):
-            href = href[1:]
+        href = href.removeprefix("/")
 
         basepath = self._basepath
-        if basepath.startswith("//"):
-            basepath = basepath[2:]
+        basepath = basepath.removeprefix("//")
 
         return self._recognizeAnchor(href, basepath)
 
@@ -135,7 +130,6 @@ class AnchorRecognizerEdge(AnchorRecognizerIE):
     Recognize an anchor in href.
     For Edge engine.
     '''
-    pass
 
 
 
@@ -145,7 +139,7 @@ class AnchorRecognizerWebKit(AnchorRecognizerBase):
     For WebKit engine.
     """
 
-    def _recognize(self, href: str) -> Optional[str]:
+    def _recognize(self, href: str) -> str | None:
         basepath = self._basepath
         if not basepath.endswith("/"):
             basepath += "/"
@@ -157,10 +151,10 @@ class AnchorRecognizerWebKit(AnchorRecognizerBase):
 
 
 class FileRecognizerBase(Recognizer):
-    def _recognize(self, href: str) -> Optional[str]:
+    def _recognize(self, href: str) -> str | None:
         return self._recognizeFile(href, self._basepath)
 
-    def _recognizeFile(self, href: str, basepath_str: str) -> Optional[str]:
+    def _recognizeFile(self, href: str, basepath_str: str) -> str | None:
         try:
             href_path_abs = Path(href)
             # Check absolute path
@@ -226,8 +220,7 @@ class PageRecognizerBase(Recognizer, metaclass=ABCMeta):
                 # With Internet Explorer will be thrown UnicodeError exception
                 pass
 
-            if uid.endswith("/"):
-                uid = uid[:-1]
+            uid = uid.removesuffix("/")
 
             page = (
                 self._application.wikiroot.getPageByUid(uid)
@@ -254,8 +247,7 @@ class PageRecognizerWebKit(PageRecognizerBase):
 
         if href.startswith(self._basepath):
             href = href[len(self._basepath) :]
-            if href.startswith("/"):
-                href = href[1:]
+            href = href.removeprefix("/")
 
         if len(href) == 0:
             return None
@@ -263,8 +255,7 @@ class PageRecognizerWebKit(PageRecognizerBase):
         newSelectedPage = None
 
         if href[0] == "/":
-            if href.startswith(currentPage.root.path):
-                href = href[len(currentPage.root.path) :]
+            href = href.removeprefix(currentPage.root.path)
 
             if len(href) > 1 and href.endswith("/"):
                 href = href[:-1]
@@ -298,8 +289,7 @@ class PageRecognizerIE(PageRecognizerBase):
         if anchor is not None and currentPage[anchor.replace("\\", "/")] is not None:
             return currentPage[anchor.replace("\\", "/")]
 
-        if href.startswith("/"):
-            href = href[1:]
+        href = href.removeprefix("/")
 
         href = unquote(href)
 

@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.core.config import FontOption
 from outwiker.core.htmlimproverfactory import HtmlImproverFactory
-from outwiker.gui.preferences import configelements
 from outwiker.gui.guiconfig import HtmlRenderConfig
+from outwiker.gui.preferences import configelements
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
 

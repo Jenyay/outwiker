@@ -1,7 +1,5 @@
 import os
 
-from typing import List
-
 import wx
 
 from outwiker.app.services.attachment import attachFiles
@@ -28,7 +26,7 @@ class BaseDropFilesTarget(wx.FileDropTarget):
     def targetWindow(self) -> wx.Window:
         return self._targetWindow
 
-    def correctFileNames(self, files: List[str]) -> List[str]:
+    def correctFileNames(self, files: list[str]) -> list[str]:
         if len(files) == 1 and "\n" in files[0]:
             files = files[0].split("\n")
 
@@ -39,14 +37,13 @@ class BaseDropFilesTarget(wx.FileDropTarget):
             if not fname.strip():
                 continue
 
-            if fname.startswith(file_protocol):
-                fname = fname[len(file_protocol) :]
+            fname = fname.removeprefix(file_protocol)
 
             correctedFiles.append(fname)
 
         return correctedFiles
 
-    def OnDropFiles(self, x: int, y: int, files: List[str]) -> bool:
+    def OnDropFiles(self, x: int, y: int, files: list[str]) -> bool:
         raise NotImplementedError
 
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -275,7 +274,7 @@ class SearchReplacePanelController:
         return result
 
 
-class SearchResult(object):
+class SearchResult:
     """
     Результат поиска по странице
     """
@@ -288,7 +287,7 @@ class SearchResult(object):
         self.phrase = phrase
 
 
-class LocalSearcher(object):
+class LocalSearcher:
     """
     Класс для поиска по странице
     """

@@ -1,14 +1,13 @@
-# -*- coding: utf-8 -*-
 
-from outwiker.core.xmlchangelog import (
-    XmlChangeLogVersionInfo,
-    XmlChangeItem,
-    XmlDownload,
-    XmlChangeLog,
-)
-from outwiker.core.version_xmlrequirements import XmlRequirements
 from outwiker.core.changelogfactory import ChangeLogFactory
-from outwiker.core.version import Version, StatusSet
+from outwiker.core.version import StatusSet, Version
+from outwiker.core.version_xmlrequirements import XmlRequirements
+from outwiker.core.xmlchangelog import (
+    XmlChangeItem,
+    XmlChangeLog,
+    XmlChangeLogVersionInfo,
+    XmlDownload,
+)
 
 xmlexample = """<?xml version="1.1" encoding="UTF-8" ?>
 <versions>

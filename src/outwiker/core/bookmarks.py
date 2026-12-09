@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
-from typing import List, Optional
 
 from outwiker.core.exceptions import ReadonlyException
 from outwiker.core.tree import WikiDocument, WikiPage
+
+from .config import StringListSection
 from .event import Event
 from .events import BookmarksChangedParams
-from .config import StringListSection
 
 
 class Bookmarks:
@@ -18,8 +17,8 @@ class Bookmarks:
     CONFIG_OPTION = "bookmark_"
 
     def __init__(self):
-        self._wikiroot: Optional[WikiDocument] = None
-        self._pages: List[str] = []
+        self._wikiroot: WikiDocument | None = None
+        self._pages: list[str] = []
         self._config = None
 
         # Bookmarks list change
@@ -29,7 +28,7 @@ class Bookmarks:
     def clear(self):
         self.setWikiRoot(None)
 
-    def setWikiRoot(self, wikiroot: Optional[WikiDocument]):
+    def setWikiRoot(self, wikiroot: WikiDocument | None):
         self._wikiroot = wikiroot
         self._pages.clear()
         self._config = None
@@ -40,7 +39,7 @@ class Bookmarks:
             )
             self._pages = self._config.value
 
-    def setBookmarks(self, pages: List[WikiPage]):
+    def setBookmarks(self, pages: list[WikiPage]):
         """
         Set the bookmarks to the provided list of pages
         """
@@ -66,21 +65,21 @@ class Bookmarks:
     def __len__(self) -> int:
         return len(self._pages)
 
-    def __getitem__(self, index) -> Optional[WikiPage]:
+    def __getitem__(self, index) -> WikiPage | None:
         if self._wikiroot is None:
             raise IndexError()
 
         page_id = self._pages[index]
         return self._getPage(page_id)
 
-    def _getPage(self, page_id: str) -> Optional[WikiPage]:
+    def _getPage(self, page_id: str) -> WikiPage | None:
         """Get page by subpath or page UID"""
         if self._wikiroot is None:
             return None
 
         return self._wikiroot.getPageByUid(page_id) or self._wikiroot[page_id]
 
-    def _getPageId(self, page: WikiPage) -> Optional[str]:
+    def _getPageId(self, page: WikiPage) -> str | None:
         if page.subpath in self._pages:
             return page.subpath
 

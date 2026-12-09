@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 """
 Классы для взаимодействия конфига и GUI
 """
 
 from abc import ABCMeta, abstractmethod
-from typing import List
 
 import wx
 
@@ -33,7 +31,6 @@ class BaseElement(metaclass=ABCMeta):
         Получить значение из интерфейстного элемента
         В производных классах этот метод переопределяется
         """
-        pass
 
     @abstractmethod
     def _setGUIValue(self):
@@ -41,7 +38,6 @@ class BaseElement(metaclass=ABCMeta):
         Обновить интерфейсный элемент.
         В производных классах этот метод переопределяется
         """
-        pass
 
 
 class StringElement(BaseElement):
@@ -134,7 +130,7 @@ class ComboBoxListElement(BaseElement):
     Элемент управления - wx.ComboBox
     """
 
-    def __init__(self, option, control: wx.ComboBox, items: List[str]):
+    def __init__(self, option, control: wx.ComboBox, items: list[str]):
         super().__init__(option, control)
         self.control.Clear()
         self.control.Append(items)
@@ -147,7 +143,7 @@ class ComboBoxListElement(BaseElement):
         self.control.SetSelection(self.option.value)
 
 
-class FontElement(object):
+class FontElement:
     """
     Настройка для выбора шрифта
     Элемент управления - wx.FontPickerCtrl

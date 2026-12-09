@@ -1,19 +1,16 @@
-# -*- coding: utf-8 -*-
 
 import logging
-from typing import List, Optional, Tuple, Dict
 
 import wx
-from outwiker.core.system import getBuiltinImagePath
 
+from outwiker.core.system import getBuiltinImagePath
 from outwiker.gui.baseaction import BaseAction
-from outwiker.gui.images import readImage
 from outwiker.gui.controls.toolbar2 import ToolBar2
 from outwiker.gui.hotkey import HotKey
 from outwiker.gui.hotkeyoption import HotKeyOption
 from outwiker.gui.hotkeyparser import HotKeyParser
+from outwiker.gui.images import readImage
 from outwiker.gui.theme import Theme
-
 
 logger = logging.getLogger("outwiker.gui.actioncontroller")
 
@@ -27,8 +24,8 @@ class ActionInfoInternal:
     def __init__(
         self,
         action,
-        hotkey: Optional[HotKey],
-        area: Optional[str],
+        hotkey: HotKey | None,
+        area: str | None,
         hidden: bool = False,
     ):
         """
@@ -64,10 +61,10 @@ class ActionController:
         # Словарь для хранения информации о действиях
         # Ключ - строковый идентификатор действия,
         # значение - экземпляр класса ActionInfoInternal
-        self._actionsInfo: Dict[str, ActionInfoInternal] = {}
+        self._actionsInfo: dict[str, ActionInfoInternal] = {}
 
         # Used for the Edge HTML engine in Windows
-        self._hotkeysActionsInfo: Dict[HotKey, ActionInfoInternal] = {}
+        self._hotkeysActionsInfo: dict[HotKey, ActionInfoInternal] = {}
 
         self._configSection = "HotKeys"
         self._enabledGui = True
@@ -94,7 +91,7 @@ class ActionController:
     def getAction(self, strid) -> BaseAction:
         return self._actionsInfo[strid].action
 
-    def getActionByHotkey(self, hotkey: HotKey) -> Optional[BaseAction]:
+    def getActionByHotkey(self, hotkey: HotKey) -> BaseAction | None:
         action_info = self._hotkeysActionsInfo.get(hotkey)
         return None if action_info is None else action_info.action
 
@@ -108,8 +105,8 @@ class ActionController:
     def register(
         self,
         action,
-        hotkey: Optional[HotKey] = None,
-        area: Optional[str] = None,
+        hotkey: HotKey | None = None,
+        area: str | None = None,
         hidden: bool = False,
     ):
         """
@@ -137,7 +134,7 @@ class ActionController:
 
         logging.debug('Action registered: "%s" (%s) [%s]', action.title, str(hotkey), area)
 
-    def _getHotKeyForAction(self, action, defaultHotKey: Optional[HotKey]) -> HotKey:
+    def _getHotKeyForAction(self, action, defaultHotKey: HotKey | None) -> HotKey:
         """
         Получить горячую клавишу.
         Горячая клавиша берется из конфига, или defaultHotKey
@@ -218,7 +215,7 @@ class ActionController:
             )
             option.value = actionInfo.hotkey
 
-    def changeHotkeys(self, newHotkeys: List[Tuple[str, HotKey]]):
+    def changeHotkeys(self, newHotkeys: list[tuple[str, HotKey]]):
         """
         newHotkeys - list of tuples with two elements: action id and hotkey for the strid
         """
@@ -316,7 +313,7 @@ class ActionController:
 
                     entries[actionInfo.window].append(entry)
 
-        for window in entries.keys():
+        for window in entries:
             accelTable = wx.AcceleratorTable(entries[window])
             window.SetAcceleratorTable(accelTable)
 
@@ -347,9 +344,7 @@ class ActionController:
             if actionInfo.toolbar is not None:
                 toolid = actionInfo.toolItemId
                 toolbar = actionInfo.toolbar
-                if issubclass(type(toolbar), ToolBar2):
-                    toolbar.DeleteTool(toolid)
-                elif issubclass(type(toolbar), wx.ToolBar):
+                if issubclass(type(toolbar), ToolBar2) or issubclass(type(toolbar), wx.ToolBar):
                     toolbar.DeleteTool(toolid)
                 else:
                     raise ValueError("Invalid toolbar type")
@@ -468,7 +463,7 @@ class ActionController:
         """
         self._onCheck(self._actionsInfo[strid].action, checked)
 
-    def _getActionInfoByMenuItemId(self, menuItemId) -> Optional[ActionInfoInternal]:
+    def _getActionInfoByMenuItemId(self, menuItemId) -> ActionInfoInternal | None:
         for actionInfo in self._actionsInfo.values():
             if (
                 actionInfo.menuItem is not None
@@ -478,7 +473,7 @@ class ActionController:
 
         return None
 
-    def _getActionInfoByToolItemId(self, toolItemId) -> Optional[ActionInfoInternal]:
+    def _getActionInfoByToolItemId(self, toolItemId) -> ActionInfoInternal | None:
         for actionInfo in self._actionsInfo.values():
             if (
                 actionInfo.toolItemId is not None
@@ -488,7 +483,7 @@ class ActionController:
 
         return None
 
-    def _getActionInfoByHotkeyId(self, itemId) -> Optional[ActionInfoInternal]:
+    def _getActionInfoByHotkeyId(self, itemId) -> ActionInfoInternal | None:
         for actionInfo in self._actionsInfo.values():
             if actionInfo.hotkeyId is not None and actionInfo.hotkeyId == itemId:
                 return actionInfo
@@ -584,7 +579,7 @@ class ActionController:
         if hotkey is None:
             return title
 
-        return "{0}\t{1}".format(title, HotKeyParser.toString(hotkey))
+        return f"{title}\t{HotKeyParser.toString(hotkey)}"
 
     def _getToolbarItemTitle(self, strid):
         hotkey = self.getHotKey(strid)
@@ -593,4 +588,4 @@ class ActionController:
         if hotkey is None:
             return title
 
-        return "{0} ({1})".format(title, HotKeyParser.toString(hotkey))
+        return f"{title} ({HotKeyParser.toString(hotkey)})"

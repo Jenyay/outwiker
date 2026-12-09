@@ -1,11 +1,10 @@
-# -*- coding=utf-8 -*-
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional, Union
 
 import wx
 
-from .filestreectrl import FilesTreeCtrl, EVT_FILES_TREE_SEL_CHANGED
+from .filestreectrl import EVT_FILES_TREE_SEL_CHANGED, FilesTreeCtrl
 
 
 class FilesTreeComboBox(wx.Panel):
@@ -29,13 +28,13 @@ class FilesTreeComboBox(wx.Panel):
     def Clear(self):
         self._combo_popup.Clear()
 
-    def SetFilterFunc(self, filter: Optional[Callable[[Path], bool]] = None):
+    def SetFilterFunc(self, filter: Callable[[Path], bool] | None = None):
         self._combo_popup.SetFilterFunc(filter)
 
-    def SetRootDir(self, root_dir: Union[Path, str]):
+    def SetRootDir(self, root_dir: Path | str):
         self._combo_popup.SetRootDir(root_dir)
 
-    def GetRootDir(self) -> Union[Path, str]:
+    def GetRootDir(self) -> Path | str:
         return self._combo_popup.GetRootDir()
 
     def GetValue(self):
@@ -72,13 +71,13 @@ class FilesTreeComboPopup(wx.ComboPopup):
     def Clear(self):
         self._tree_ctrl.Clear()
 
-    def SetFilterFunc(self, filter: Optional[Callable[[Path], bool]] = None):
+    def SetFilterFunc(self, filter: Callable[[Path], bool] | None = None):
         self._tree_ctrl.SetFilterFunc(filter)
 
-    def SetRootDir(self, root_dir: Union[Path, str]):
+    def SetRootDir(self, root_dir: Path | str):
         self._tree_ctrl.SetRootDir(root_dir)
 
-    def GetRootDir(self) -> Union[Path, str]:
+    def GetRootDir(self) -> Path | str:
         return self._tree_ctrl.GetRootDir()
 
     def GetFilesListRelative(self):

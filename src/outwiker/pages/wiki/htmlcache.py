@@ -1,6 +1,6 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.core.pagecontentcache import PageContentCache
+
 from .hashcalculator import WikiHashCalculator
 
 

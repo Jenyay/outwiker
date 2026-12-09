@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from typing import Dict, Generic, List, Optional, TypeVar
+from typing import Generic, TypeVar
 
 T = TypeVar("T")
 
@@ -19,13 +18,13 @@ class DataForLanguage(Generic[T]):
     def __contains__(self, language: str) -> bool:
         return language in self._data
 
-    def get_languages(self) -> List[str]:
+    def get_languages(self) -> list[str]:
         return list(self._data.keys())
 
     def is_empty(self) -> bool:
         return len(self._data) == 0
 
-    def get(self, language: str, default: Optional[T] = None) -> Optional[T]:
+    def get(self, language: str, default: T | None = None) -> T | None:
         DEFAULT_LANGUAGE = ""
         # lang_list example: ['ru_RU', 'ru', '']
         lang_list = [language]

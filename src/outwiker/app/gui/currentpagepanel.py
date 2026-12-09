@@ -1,20 +1,20 @@
-# -*- coding: utf-8 -*-
 
 import wx
-# from line_profiler import profile
 
-from outwiker.app.services.messages import showError
-from outwiker.app.services.tree import openWiki
 from outwiker.app.actions.addbookmark import AddBookmarkAction
 from outwiker.app.gui.emptypageview import ClosedTreePanel
 from outwiker.app.gui.tabsctrl import TabsCtrl
+
+# from line_profiler import profile
+from outwiker.app.services.messages import showError
+from outwiker.app.services.tree import openWiki
 from outwiker.core.application import Application
-from outwiker.gui.defines import BUTTON_ICON_WIDTH, BUTTON_ICON_HEIGHT
 from outwiker.core.factoryselector import FactorySelector
-from outwiker.core.system import getOS, getBuiltinImagePath
+from outwiker.core.system import getBuiltinImagePath, getOS
 from outwiker.core.treetools import pageExists
-from outwiker.gui.rootpagepanel import RootPagePanel
+from outwiker.gui.defines import BUTTON_ICON_HEIGHT, BUTTON_ICON_WIDTH
 from outwiker.gui.images import readImage
+from outwiker.gui.rootpagepanel import RootPagePanel
 from outwiker.gui.theme import Theme, ThemeChangedParams
 
 

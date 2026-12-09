@@ -1,13 +1,12 @@
-# -*- coding: utf-8 -*-
 
-from pyparsing import Regex, Literal
+from pyparsing import Literal, Regex
 
 from .tokenfonts import (
-    SubscriptToken,
-    SuperscriptToken,
+    BoldItalicToken,
     BoldToken,
     ItalicToken,
-    BoldItalicToken,
+    SubscriptToken,
+    SuperscriptToken,
 )
 from .utils import escapeTextForRE
 

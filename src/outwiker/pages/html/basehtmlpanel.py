@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import os
@@ -8,36 +7,35 @@ import wx
 import wx.aui
 import wx.html2 as webview
 
-from outwiker.core.tree import WikiPage
-from outwiker.core.treetools import getPageHtmlPath
+import outwiker.actions.polyactionsid as polyactions
 from outwiker.app.actions.search import (
     SearchAction,
+    SearchAndReplaceAction,
     SearchNextAction,
     SearchPrevAction,
-    SearchAndReplaceAction,
 )
 from outwiker.app.gui.mainwindowtools import setStatusText
-import outwiker.actions.polyactionsid as polyactions
-from outwiker.gui.dialogs.messagebox import MessageBox
 from outwiker.core.attachment import Attachment
 from outwiker.core.defines import (
-    PAGE_MODE_TEXT,
     PAGE_MODE_PREVIEW,
+    PAGE_MODE_TEXT,
     REGISTRY_PAGE_CURSOR_POSITION,
     REGISTRY_PAGE_PREVIEW_SCROLL_POSITION_X,
     REGISTRY_PAGE_PREVIEW_SCROLL_POSITION_Y,
 )
 from outwiker.core.events import (
-    PageUpdateNeededParams,
     PageModeChangeParams,
+    PageUpdateNeededParams,
     PreviewScrolledParams,
 )
 from outwiker.core.system import getImagesDir
+from outwiker.core.tree import WikiPage
+from outwiker.core.treetools import getPageHtmlPath
 from outwiker.gui.basetextpanel import BaseTextPanel
 from outwiker.gui.defines import STATUSBAR_MESSAGE_ITEM
+from outwiker.gui.dialogs.messagebox import MessageBox
 from outwiker.gui.guiconfig import GeneralGuiConfig
 from outwiker.utilites.textfile import readTextFile
-
 
 logger = logging.getLogger("outwiker.pages.basehtmlpanel")
 
@@ -360,7 +358,7 @@ class BaseHtmlPanel(BaseTextPanel):
                 self.htmlWindow.LoadPage(path)
                 self._oldHtmlResult = html
                 self._oldPage = self._currentpage
-        except EnvironmentError as e:
+        except OSError as e:
             logger.error(str(e))
             MessageBox(
                 _("Page loading error: {}").format(self._currentpage.title),

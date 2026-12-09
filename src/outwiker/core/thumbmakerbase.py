@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
-from abc import ABCMeta, abstractmethod
 import os.path
+from abc import ABCMeta, abstractmethod
 
 from .thumbexception import ThumbException
 
 
-class ThumbmakerBase(object, metaclass=ABCMeta):
+class ThumbmakerBase(metaclass=ABCMeta):
     @abstractmethod
     def _rescale(self, image, width_new, height_new, fname_out):
         pass

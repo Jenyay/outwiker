@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
 
 from pyparsing import Regex
 
 
-class TextFactory(object):
+class TextFactory:
     @staticmethod
     def make(parser):
         return TextToken().getToken()
 
 
-class TextToken(object):
+class TextToken:
     """
     Токен для обычного текста
     """

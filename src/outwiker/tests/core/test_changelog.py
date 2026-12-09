@@ -1,5 +1,5 @@
-from outwiker.core.version import Version
 from outwiker.core.changelog import ChangeLog, VersionInfo
+from outwiker.core.version import Version
 
 
 def test_changelog_latestVersion_empty():

@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
 
 from PIL import Image
 
-from outwiker.gui.defines import ICONS_WIDTH, ICONS_HEIGHT
+from outwiker.gui.defines import ICONS_HEIGHT, ICONS_WIDTH
 
 
 class IconMaker:

@@ -1,8 +1,7 @@
-from typing import Any, Dict, Set, Tuple
 import logging
+from typing import Any
 
 from outwiker.core.event import Event
-
 
 logger = logging.getLogger("outwiker.gui.theme")
 
@@ -90,9 +89,9 @@ class Theme:
     TAGS_HOVER_REMOVE_BUTTON_COLOR = "HoverRemoveButtonColor"
 
     def __init__(self):
-        self._data: Dict[str, Tuple[Any, Any]] = {}
+        self._data: dict[str, tuple[Any, Any]] = {}
         self._initDefaults()
-        self._changed_sections: Set[str] = set()
+        self._changed_sections: set[str] = set()
 
         # Event occurs after theme changing
         # Parameters:
@@ -224,7 +223,7 @@ class Theme:
         return len(self._changed_sections) != 0
 
     @property
-    def changed_sections(self) -> Set[str]:
+    def changed_sections(self) -> set[str]:
         return self._changed_sections
 
     def addParam(self, section: str, param: str, defaultValue: Any):
@@ -274,6 +273,6 @@ class ThemeChangedParams:
     Parameters for onThemeChanged event
     """
 
-    def __init__(self, theme: Theme, changed_sections: Set[str]) -> None:
+    def __init__(self, theme: Theme, changed_sections: set[str]) -> None:
         self.theme = theme
         self.changed_sections = changed_sections

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import os
 import shutil
@@ -6,17 +5,17 @@ from string import Template
 
 from invoke import Context
 
-from .base import BuilderBase
-from .binarybuilders import CxFreezeBuilder
 from outwiker.build.defines import (
-    WINDOWS_BUILD_DIR,
-    PLUGINS_LIST,
     NEED_FOR_BUILD_DIR,
+    PLUGINS_LIST,
+    WINDOWS_BUILD_DIR,
     WINDOWS_EXECUTABLE_DIR,
 )
 from outwiker.build.utilites import print_info
-
 from outwiker.utilites.textfile import readTextFile, writeTextFile
+
+from .base import BuilderBase
+from .binarybuilders import CxFreezeBuilder
 
 
 class BuilderWindowsBinary(BuilderBase):
@@ -68,9 +67,9 @@ class BuilderWindowsBinary(BuilderBase):
             self._remove(fname)
 
     def _build(self):
-        print_info("Is stable: {}".format(self.is_stable))
-        print_info("Create installer: {}".format(self._create_installer))
-        print_info("Create archives: {}".format(self._create_archives))
+        print_info(f"Is stable: {self.is_stable}")
+        print_info(f"Create installer: {self._create_installer}")
+        print_info(f"Create archives: {self._create_archives}")
 
         self._create_plugins_dir()
         self._create_binary()
@@ -157,8 +156,8 @@ class BuilderWindowsBinary(BuilderBase):
                 os.path.join(self.build_dir, self._resultBaseName + ".7z")
             )
 
-            self.context.run(r'7z a "{}" .\* .\plugins -r -aoa'.format(path_zip))
-            self.context.run(r'7z a "{}" .\* .\plugins -r -aoa'.format(path_7z))
+            self.context.run(rf'7z a "{path_zip}" .\* .\plugins -r -aoa')
+            self.context.run(rf'7z a "{path_7z}" .\* .\plugins -r -aoa')
 
     def _create_archives_with_plugins(self):
         if not self._create_archives:
@@ -175,16 +174,12 @@ class BuilderWindowsBinary(BuilderBase):
             )
 
             self.context.run(
-                r'7z a "{}" .\* .\plugins -r -aoa -xr!__pycache__ -xr!.ruff_cache -xr!.ropeproject'.format(
-                    path_zip
-                )
+                rf'7z a "{path_zip}" .\* .\plugins -r -aoa -xr!__pycache__ -xr!.ruff_cache -xr!.ropeproject'
             )
             self.context.run(
-                r'7z a "{}" .\* .\plugins -r -aoa -xr!__pycache__ -xr!.ruff_cache -xr!.ropeproject'.format(
-                    path_7z
-                )
+                rf'7z a "{path_7z}" .\* .\plugins -r -aoa -xr!__pycache__ -xr!.ruff_cache -xr!.ropeproject'
             )
 
     def _move_executable_dir(self):
-        print_info("Move result directory to {}...".format(self.build_dir))
+        print_info(f"Move result directory to {self.build_dir}...")
         shutil.move(self._executable_dir, self.build_dir)

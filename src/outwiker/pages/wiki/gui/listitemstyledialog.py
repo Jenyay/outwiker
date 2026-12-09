@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
 
 from pathlib import Path
-from typing import Optional
 
 import wx
 
 from outwiker.core.system import getImagesDir
-from outwiker.gui.testeddialog import TestedDialog
 from outwiker.gui.controls.safeimagelist import SafeImageList
+from outwiker.gui.testeddialog import TestedDialog
 
 
 class ListItemStyleDialog(TestedDialog):
@@ -31,7 +29,7 @@ class ListItemStyleDialog(TestedDialog):
     def SetImageList(self, image_list):
         self._styles_list.SetImageList(image_list, wx.IMAGE_LIST_SMALL)
 
-    def AddItem(self, title: str, image_index: Optional[int]):
+    def AddItem(self, title: str, image_index: int | None):
         count = self._styles_list.GetItemCount()
         self._styles_list.InsertItem(count, title, image_index)
 

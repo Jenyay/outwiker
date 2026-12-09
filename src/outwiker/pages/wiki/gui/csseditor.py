@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.gui.controls.texteditorbase import TextEditorBase
 

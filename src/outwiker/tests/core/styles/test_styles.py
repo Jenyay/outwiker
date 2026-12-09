@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import os
 import shutil
@@ -15,7 +14,6 @@ from outwiker.pages.html.htmlpage import HtmlPageFactory
 from outwiker.pages.wiki.htmlgenerator import HtmlGenerator
 from outwiker.pages.wiki.wikipage import WikiPageFactory
 from outwiker.tests.utils import removeDir
-
 
 WIKI_PAGE_TITLE = "Викистраница 1"
 HTML_PAGE_TITLE = "Html-страница 2"

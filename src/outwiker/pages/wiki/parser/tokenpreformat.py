@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 
 import html
 
 from pyparsing import QuotedString
 
 
-class PreFormatFactory(object):
+class PreFormatFactory:
     """
     Фабрика для создания токена "без форматирования"ы
     """
@@ -15,7 +14,7 @@ class PreFormatFactory(object):
         return PreFormatToken(parser).getToken()
 
 
-class PreFormatToken(object):
+class PreFormatToken:
     preFormatStart = "[@"
     preFormatEnd = "@]"
 

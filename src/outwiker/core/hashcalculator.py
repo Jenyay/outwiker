@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
+import hashlib
 import os
 import os.path
-import hashlib
-from typing import Callable, List
+from collections.abc import Callable
 
 from outwiker.core.application import Application
 from outwiker.core.attachment import Attachment
@@ -13,19 +12,19 @@ from outwiker.core.tree import WikiPage
 class BaseHashCalculator:
     def __init__(self, application: Application):
         self._application = application
-        self._content_functions: List[Callable[[WikiPage, List[str]], None]] = []
+        self._content_functions: list[Callable[[WikiPage, list[str]], None]] = []
 
-    def getFullContent(self, page: WikiPage) -> List[str]:
+    def getFullContent(self, page: WikiPage) -> list[str]:
         """
         Get the content for calculating the checksum, which determines
         whether the page needs to be updated
         """
-        content: List[str] = []
+        content: list[str] = []
         for func in self._content_functions:
             func(page, content)
         return content
 
-    def addContentFunction(self, func: Callable[[WikiPage, List[str]], None]):
+    def addContentFunction(self, func: Callable[[WikiPage, list[str]], None]):
         self._content_functions.append(func)
 
     @property
@@ -52,7 +51,7 @@ class SimpleHashCalculator(BaseHashCalculator):
         registry = page.root.registry.get_page_registry(page)
         registry.set(self._WATCHED_ATTACHMENTS_PARAM, "")
 
-    def getWatchAttachments(self, page: WikiPage) -> List[str]:
+    def getWatchAttachments(self, page: WikiPage) -> list[str]:
         registry = page.root.registry.get_page_registry(page)
         return [
             item
@@ -62,7 +61,7 @@ class SimpleHashCalculator(BaseHashCalculator):
             if len(item) != 0
         ]
 
-    def addWatchAttachments(self, page: WikiPage, attachments_relative: List[str]):
+    def addWatchAttachments(self, page: WikiPage, attachments_relative: list[str]):
         if not attachments_relative:
             return
 
@@ -76,14 +75,14 @@ class SimpleHashCalculator(BaseHashCalculator):
         )
         registry.set(self._WATCHED_ATTACHMENTS_PARAM, new_str_items)
 
-    def _getPageModDateContent(self, page: WikiPage, content: List[str]) -> None:
+    def _getPageModDateContent(self, page: WikiPage, content: list[str]) -> None:
         content.append(str(page.datetime))
 
-    def _getPageChildrenContent(self, page: WikiPage, content: List[str]) -> None:
+    def _getPageChildrenContent(self, page: WikiPage, content: list[str]) -> None:
         for child in page.children:
             content.append(child.display_title)
 
-    def _getPluginsListContent(self, page: WikiPage, content: List[str]) -> None:
+    def _getPluginsListContent(self, page: WikiPage, content: list[str]) -> None:
         """
         Create a list of plugins with version numbers
         Returns a string
@@ -97,7 +96,7 @@ class SimpleHashCalculator(BaseHashCalculator):
         for item in items:
             content.append(item)
 
-    def _getAttachContent(self, page: WikiPage, content: List[str]) -> None:
+    def _getAttachContent(self, page: WikiPage, content: list[str]) -> None:
         """
         Form a list of string elements for hash calculation based on data in the nested
         subdirectory dirname (path relative to __attach)

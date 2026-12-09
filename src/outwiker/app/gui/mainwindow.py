@@ -1,12 +1,12 @@
-# -*- coding: utf-8 -*-
 
 import logging
 
 import wx
 import wx.aui
 
-# from line_profiler import profile
+from outwiker.app.actions import switchto, tags
 
+# from line_profiler import profile
 from outwiker.app.actions.about import AboutAction
 from outwiker.app.actions.addbookmark import AddBookmarkAction
 from outwiker.app.actions.addchildpage import AddChildPageAction
@@ -16,13 +16,13 @@ from outwiker.app.actions.attachcreatesubdir import AttachCreateSubdirAction
 from outwiker.app.actions.attachfiles import AttachFilesAction
 from outwiker.app.actions.attachfolder import AttachFolderAction
 from outwiker.app.actions.attachopenfolder import OpenAttachFolderAction
-from outwiker.app.actions.close import CloseAction
 from outwiker.app.actions.clipboard import (
     CopyAttachPathAction,
     CopyPageLinkAction,
     CopyPagePathAction,
     CopyPageTitleAction,
 )
+from outwiker.app.actions.close import CloseAction
 from outwiker.app.actions.editpageprop import EditPagePropertiesAction
 from outwiker.app.actions.exit import ExitAction
 from outwiker.app.actions.fullscreen import FullScreenAction
@@ -31,9 +31,9 @@ from outwiker.app.actions.history import HistoryBackAction, HistoryForwardAction
 from outwiker.app.actions.movepagedown import MovePageDownAction
 from outwiker.app.actions.movepageup import MovePageUpAction
 from outwiker.app.actions.moving import (
-    GoToParentAction,
     GoToFirstChildAction,
     GoToNextSiblingAction,
+    GoToParentAction,
     GoToPrevSiblingAction,
 )
 from outwiker.app.actions.new import NewAction
@@ -64,43 +64,36 @@ from outwiker.app.actions.sortsiblings import (
 from outwiker.app.actions.tabs import (
     AddTabAction,
     CloseTabAction,
-    PreviousTabAction,
     NextTabAction,
+    PreviousTabAction,
 )
-import outwiker.app.actions.switchto as switchto
-import outwiker.app.actions.tags as tags
-
 from outwiker.app.gui.bookmarkscontroller import BookmarksController
-from outwiker.app.gui.mainwndcontroller import MainWndController
-from outwiker.app.gui.mainpanes.tagscloudmainpane import TagsCloudMainPane
 from outwiker.app.gui.mainpanes.attachmainpane import AttachMainPane
-from outwiker.app.gui.mainpanes.treemainpane import TreeMainPane
-from outwiker.app.gui.mainpanes.pagemainpane import PageMainPane
 from outwiker.app.gui.mainpanes.bookmarksmainpane import BookmarksMainPane
+from outwiker.app.gui.mainpanes.pagemainpane import PageMainPane
+from outwiker.app.gui.mainpanes.tagscloudmainpane import TagsCloudMainPane
+from outwiker.app.gui.mainpanes.treemainpane import TreeMainPane
 from outwiker.app.gui.mainpanescontroller import MainPanesController
+from outwiker.app.gui.mainwndcontroller import MainWndController
 from outwiker.app.gui.menucontroller import MenuController
 from outwiker.app.gui.preferences.prefcontroller import PrefController
 from outwiker.app.gui.tabscontroller import TabsController
 from outwiker.app.gui.toolbarscontroller import ToolBarsController
 from outwiker.app.gui.trayicon import getTrayIconController
-
 from outwiker.app.services.messages import showError
-
+from outwiker.core import defines
 from outwiker.core.application import Application
 from outwiker.core.attachwatcher import AttachWatcher
-from outwiker.core.system import getOS, getBuiltinImagePath
-
+from outwiker.core.system import getBuiltinImagePath, getOS
 from outwiker.gui import defines as guidefines
-from outwiker.gui.guiconfig import MainWindowConfig
-from outwiker.gui.controls.toolbar2 import ToolBar2Container
 from outwiker.gui.controls.toastercontroller import ToasterController
+from outwiker.gui.controls.toolbar2 import ToolBar2Container
+from outwiker.gui.guiconfig import MainWindowConfig
 from outwiker.gui.statusbar import StatusBarController
-
-from outwiker.pages.wiki.wikipagecontroller import WikiPageController
 from outwiker.pages.html.htmlpagecontroller import HtmlPageController
-from outwiker.pages.text.textpagecontroller import TextPageController
 from outwiker.pages.search.searchpagecontroller import SearchPageController
-import outwiker.core.defines as defines
+from outwiker.pages.text.textpagecontroller import TextPageController
+from outwiker.pages.wiki.wikipagecontroller import WikiPageController
 
 logger = logging.getLogger("outwiker.app.gui.mainwindow")
 

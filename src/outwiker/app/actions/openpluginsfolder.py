@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.app.services.messages import showError
-from outwiker.gui.baseaction import BaseAction
 from outwiker.core.system import getOS, getPluginsDirList
+from outwiker.gui.baseaction import BaseAction
 
 
 class OpenPluginsFolderAction(BaseAction):
@@ -30,5 +29,5 @@ class OpenPluginsFolderAction(BaseAction):
         try:
             getOS().startFile(pluginsDir)
         except OSError:
-            text = _("Can't open folder '{}'".format(pluginsDir))
+            text = _(f"Can't open folder '{pluginsDir}'")
             showError(self._application.mainWindow, text)

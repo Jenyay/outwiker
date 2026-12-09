@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import html
 
@@ -7,10 +6,10 @@ import wx.stc
 from wx.stc import StyledTextCtrl
 
 from outwiker.core.textprinter import TextPrinter
+from outwiker.gui.controls.searchreplacepanel import SearchReplacePanel
 from outwiker.gui.controls.searchreplacepanelcontroller import (
     SearchReplacePanelController,
 )
-from outwiker.gui.controls.searchreplacepanel import SearchReplacePanel
 from outwiker.gui.texteditorhelper import TextEditorHelper
 
 
@@ -531,8 +530,7 @@ class TextEditorBase(wx.Panel):
         if line >= maxlines:
             delta = min(10, maxlines // 3)
             line -= delta
-            if line < 0:
-                line = 0
+            line = max(line, 0)
             self.ScrollToLine(line)
 
     def WordStartPosition(self, pos):

@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import os
 import os.path
 import shutil
 
+from . import events
 from .exceptions import ReadonlyException
 from .system import getTemplatesDir
-from . import events
 
 
 def getPageStyle(page) -> str:

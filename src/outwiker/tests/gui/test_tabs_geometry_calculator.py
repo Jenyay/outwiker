@@ -1,8 +1,7 @@
-from typing import List
-from outwiker.app.gui.tabsctrl import TabsGeometryCalculator, TabInfo
 
 import pytest
 
+from outwiker.app.gui.tabsctrl import TabInfo, TabsGeometryCalculator
 from outwiker.gui.theme import Theme
 
 
@@ -24,7 +23,7 @@ def test_empty(calculator: TabsGeometryCalculator, theme: Theme):
     text_height = 12
     parent_width = 5 * theme.get(Theme.SECTION_TABS, Theme.TABS_MAX_WIDTH)
     parent_height = 10
-    tabs: List[TabInfo] = []
+    tabs: list[TabInfo] = []
     result = calculator.calc(tabs, parent_width, parent_height, text_height)
 
     assert len(result) == 0
@@ -42,7 +41,7 @@ def test_single_line_max_width(
         + theme.get(Theme.SECTION_TABS, Theme.TABS_ADD_BUTTON_SIZE)
     )
     parent_height = 10
-    tabs: List[TabInfo] = []
+    tabs: list[TabInfo] = []
     for _ in range(tabs_count):
         tabs.append(TabInfo(None, "title"))
 
@@ -60,7 +59,7 @@ def test_single_line_small_width(calculator: TabsGeometryCalculator, theme: Them
     theme_max_width = theme.get(Theme.SECTION_TABS, Theme.TABS_MAX_WIDTH)
     parent_width = (tabs_count - 1) * theme_max_width
     parent_height = 10
-    tabs: List[TabInfo] = []
+    tabs: list[TabInfo] = []
     for _ in range(tabs_count):
         tabs.append(TabInfo(None, "title"))
 
@@ -76,7 +75,7 @@ def test_right_border(calculator: TabsGeometryCalculator, theme: Theme):
     text_height = 12
     parent_width = 7 * theme.get(Theme.SECTION_TABS, Theme.TABS_MAX_WIDTH)
     parent_height = 10
-    tabs: List[TabInfo] = []
+    tabs: list[TabInfo] = []
     for _ in range(tabs_count):
         tabs.append(TabInfo(None, "title"))
 
@@ -95,7 +94,7 @@ def test_two_rows(calculator: TabsGeometryCalculator, theme: Theme):
         + theme.get(Theme.SECTION_TABS, Theme.TABS_ADD_BUTTON_SIZE)
     )
     parent_height = 10
-    tabs: List[TabInfo] = []
+    tabs: list[TabInfo] = []
     for _ in range(tabs_count):
         tabs.append(TabInfo(None, "title"))
 
@@ -116,7 +115,7 @@ def test_single_line_full_height(calculator: TabsGeometryCalculator, theme: Them
         + theme.get(Theme.SECTION_TABS, Theme.TABS_ADD_BUTTON_SIZE)
     )
     parent_height = 10
-    tabs: List[TabInfo] = []
+    tabs: list[TabInfo] = []
     tabs.append(TabInfo(None, "title"))
 
     result = calculator.calc(tabs, parent_width, parent_height, text_height)
@@ -131,7 +130,7 @@ def test_single_line_bottom_align(calculator: TabsGeometryCalculator, theme: The
         + theme.get(Theme.SECTION_TABS, Theme.TABS_ADD_BUTTON_SIZE)
     )
     parent_height = 10
-    tabs: List[TabInfo] = []
+    tabs: list[TabInfo] = []
     tabs.append(TabInfo(None, "title"))
 
     result = calculator.calc(tabs, parent_width, parent_height, text_height)

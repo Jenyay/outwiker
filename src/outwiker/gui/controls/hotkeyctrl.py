@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import wx
 from wx.lib.newevent import NewEvent
 
 from outwiker.gui.hotkey import HotKey
-
 
 HotkeyEditEvent, EVT_HOTKEY_EDIT = NewEvent()
 
@@ -113,7 +111,7 @@ class HotkeyCtrl(wx.TextCtrl):
         return HotKey(key, ctrl, alt, shift)
 
     def GetText(self):
-        return super(HotkeyCtrl, self).GetValue()
+        return super().GetValue()
 
     def _key2str(self, hotkey):
         if hotkey is None:

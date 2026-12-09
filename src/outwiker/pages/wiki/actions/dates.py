@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from abc import ABCMeta, abstractmethod
 
@@ -27,8 +26,8 @@ class WikiDateBaseAction(BaseAction, metaclass=ABCMeta):
             "",
         ) as dlg:
             if dlg.ShowModal() == wx.ID_OK:
-                params = ' format="{}"'.format(dlg.Value) if len(dlg.Value) != 0 else ""
-                text = "(:{}{}:)".format(self.getCommandName(), params)
+                params = f' format="{dlg.Value}"' if len(dlg.Value) != 0 else ""
+                text = f"(:{self.getCommandName()}{params}:)"
 
                 self._application.mainWindow.pagePanel.pageView.codeEditor.replaceText(
                     text

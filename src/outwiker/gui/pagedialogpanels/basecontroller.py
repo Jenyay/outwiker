@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from abc import ABCMeta
 
@@ -20,14 +19,12 @@ class BasePageDialogController(metaclass=ABCMeta):
         Initialize the panel before new page creation
         parentPage - the parent page for new page
         """
-        pass
 
     def initBeforeEditing(self, currentPage: WikiPage):
         """
         Initialize the panel before new page editing.
         page - page for editing
         """
-        pass
 
     def validateBeforeCreation(self, parentPage):
         return True

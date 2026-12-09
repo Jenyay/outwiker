@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import os
@@ -76,7 +75,6 @@ class Plugin(metaclass=ABCMeta):
         """
         The property should return the plugin's name
         """
-        pass
 
     @property
     @abstractmethod
@@ -84,7 +82,6 @@ class Plugin(metaclass=ABCMeta):
         """
         The property should return the plugin's description
         """
-        pass
 
     @property
     def url(self):
@@ -96,11 +93,9 @@ class Plugin(metaclass=ABCMeta):
         The method is called if plugin has been successfully loaded
         Generally the plugin starts to work with an application here.
         """
-        pass
 
     @abstractmethod
     def destroy(self):
         """
         The method is called if plugin is disabled.
         """
-        pass

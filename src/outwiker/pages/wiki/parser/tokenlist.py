@@ -1,14 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import re
-from typing import List, Tuple
 
-from pyparsing import Regex, OneOrMore, Combine
+from pyparsing import Combine, OneOrMore, Regex
 
-from outwiker.pages.wiki.parser.utils import noConvert
-from outwiker.pages.wiki.parser.tokenmultilineblock import MultilineBlockFactory
 import outwiker.core.cssclasses as css
-
+from outwiker.pages.wiki.parser.tokenmultilineblock import MultilineBlockFactory
+from outwiker.pages.wiki.parser.utils import noConvert
 
 CSS_ID_STYLE_UNORDER_LIST = "ul.ow-wiki"
 CSS_STYLE_UNORDER_LIST = """ul.ow-wiki {
@@ -145,8 +142,7 @@ class ListToken:
                 continue
 
             level = self._getListLevel(item, self.allListsParams)
-            if level > self._maxDepthLevel:
-                level = self._maxDepthLevel
+            level = min(level, self._maxDepthLevel)
 
             if level == currLevel and len(currItem) > 0 and item[0] == currItem[-1]:
                 # Новый элемент в текущем списке
@@ -238,9 +234,9 @@ class ListToken:
             text=itemText, css_class=" ".join(css_classes)
         )
 
-    def _processUnorderClasses(self, text) -> Tuple[str, List[str]]:
+    def _processUnorderClasses(self, text) -> tuple[str, list[str]]:
         result_text = text
-        classes: List[str] = []
+        classes: list[str] = []
 
         for prefix, css_class, css_style in self.unorderListCSS:
             if text.startswith(prefix):

@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
+from outwiker.app.actions import clipboard, tags
 from outwiker.app.actions.addbookmark import AddBookmarkAction
-from outwiker.app.actions.showhidebookmarks import ShowHideBookmarksAction
 from outwiker.app.actions.addchildpage import AddChildPageAction
 from outwiker.app.actions.addsiblingpage import AddSiblingPageAction
 from outwiker.app.actions.applystyle import SetStyleToBranchAction
@@ -17,9 +16,9 @@ from outwiker.app.actions.globalsearch import GlobalSearchAction
 from outwiker.app.actions.movepagedown import MovePageDownAction
 from outwiker.app.actions.movepageup import MovePageUpAction
 from outwiker.app.actions.moving import (
-    GoToParentAction,
     GoToFirstChildAction,
     GoToNextSiblingAction,
+    GoToParentAction,
     GoToPrevSiblingAction,
 )
 from outwiker.app.actions.printaction import PrintAction
@@ -27,6 +26,7 @@ from outwiker.app.actions.reloadwiki import ReloadWikiAction
 from outwiker.app.actions.removepage import RemovePageAction
 from outwiker.app.actions.renamepage import RenamePageAction
 from outwiker.app.actions.save import SaveAction
+from outwiker.app.actions.showhidebookmarks import ShowHideBookmarksAction
 from outwiker.app.actions.sortchild import (
     SortChildAlphabeticalAction,
     SortChildByCreationDateAscAction,
@@ -44,29 +44,23 @@ from outwiker.app.actions.sortsiblings import (
 from outwiker.app.actions.tabs import (
     AddTabAction,
     CloseTabAction,
-    PreviousTabAction,
     NextTabAction,
+    PreviousTabAction,
 )
-import outwiker.app.actions.clipboard as clipboard
-import outwiker.app.actions.tags as tags
-
 from outwiker.app.gui.mainwindowtools import getMainWindowTitle, setStatusText
-
 from outwiker.app.services.messages import showError
 from outwiker.app.services.tree import openWiki
-
 from outwiker.core.events import PAGE_UPDATE_TITLE
 from outwiker.core.utils import strftime_safe
-
 from outwiker.gui.autosavetimer import AutosaveTimer
-from outwiker.gui.guiconfig import TrayConfig, GeneralGuiConfig, MainWindowConfig
 from outwiker.gui.defines import (
-    MENU_FILE,
     CLOSE_BUTTON_ACTION_CLOSE,
-    CLOSE_BUTTON_ACTION_MINIMIZE,
     CLOSE_BUTTON_ACTION_HIDE_TO_TRAY,
+    CLOSE_BUTTON_ACTION_MINIMIZE,
+    MENU_FILE,
     STATUSBAR_PAGE_DATETIME_ITEM,
 )
+from outwiker.gui.guiconfig import GeneralGuiConfig, MainWindowConfig, TrayConfig
 
 
 class MainWndController:
@@ -238,7 +232,7 @@ class MainWndController:
             try:
                 self._application.recentWiki.add(wikiroot.path)
                 self.updateRecentMenu()
-            except IOError as e:
+            except OSError as e:
                 showError(
                     self._application.mainWindow,
                     _("Can't add wiki to recent list.\nCan't save config.\n%s")
@@ -372,7 +366,7 @@ class MainWndController:
             path = self._application.recentWiki[n]
             self._recentId[id] = path
 
-            title = path if n + 1 > 9 else "&{n}. {path}".format(n=n + 1, path=path)
+            title = path if n + 1 > 9 else f"&{n + 1}. {path}"
 
             menu_file.Append(id, title, "", wx.ITEM_NORMAL)
 

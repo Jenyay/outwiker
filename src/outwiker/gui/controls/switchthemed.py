@@ -1,19 +1,17 @@
-# -*- coding=utf-8 -*-
 
 import wx
 from wx.lib.newevent import NewCommandEvent
 from wx.lib.scrolledpanel import ScrolledPanel
 
-from .stickybuttonthemed import StickyButtonThemed
 from .staticlinethemed import StaticLineThemed
-
+from .stickybuttonthemed import StickyButtonThemed
 
 SwitchEvent, EVT_SWITCH = NewCommandEvent()
 
 
 class SwitchThemed(ScrolledPanel):
     def __init__(self, parent, theme=None):
-        super(SwitchThemed, self).__init__(parent)
+        super().__init__(parent)
         self._buttonsHeight = 40
 
         self._buttons = []
@@ -44,8 +42,7 @@ class SwitchThemed(ScrolledPanel):
         scrollWidth = wx.SystemSettings.GetMetric(wx.SYS_VSCROLL_X)
         for button in self._buttons:
             w, h = button.GetMinSize()
-            if w > minWidth:
-                minWidth = w
+            minWidth = max(minWidth, w)
 
         self.SetMinSize((minWidth + scrollWidth, -1))
 
@@ -120,7 +117,7 @@ class MyFrame(wx.Frame):
         self.switch.Bind(EVT_SWITCH, self._onSwitch)
 
         for n in range(20):
-            self.switch.Append("Кнопка {}".format(n))
+            self.switch.Append(f"Кнопка {n}")
 
         self.switch.SetSelection(4)
 

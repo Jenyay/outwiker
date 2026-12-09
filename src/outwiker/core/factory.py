@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 from abc import ABCMeta, abstractmethod
-from typing import Callable, List
+from collections.abc import Callable
 
 from .exceptions import ReadonlyException
 from .tree import BasePage, WikiPage
@@ -11,18 +10,18 @@ from .treetools import getAlternativeTitle
 # Functions to calculate new page order
 
 
-def orderCalculatorTop(_parent: BasePage, _alias: str, _tags: List[str]) -> int:
+def orderCalculatorTop(_parent: BasePage, _alias: str, _tags: list[str]) -> int:
     """Add a page to top of the siblings"""
     return 0
 
 
-def orderCalculatorBottom(parent: BasePage, _alias: str, _tags: List[str]) -> int:
+def orderCalculatorBottom(parent: BasePage, _alias: str, _tags: list[str]) -> int:
     """Add a page to bottom of the siblings"""
     return len(parent.children)
 
 
 def orderCalculatorAlphabetically(
-    parent: BasePage, alias: str, _tags: List[str]
+    parent: BasePage, alias: str, _tags: list[str]
 ) -> int:
     """Sort a page alias alphabetically"""
     order = len(parent.children)
@@ -44,9 +43,9 @@ class PageFactory(metaclass=ABCMeta):
         self,
         parent: BasePage,
         alias: str,
-        tags: List[str],
+        tags: list[str],
         order_calculator: Callable[
-            [BasePage, str, List[str]], int
+            [BasePage, str, list[str]], int
         ] = orderCalculatorBottom,
     ) -> WikiPage:
         """

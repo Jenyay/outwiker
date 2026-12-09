@@ -1,19 +1,18 @@
-# -*- coding: utf-8 -*-
 
 import html
 import re
 from pathlib import Path
 
-from outwiker.core.images import isImage
 from outwiker.core.attachment import Attachment
+from outwiker.core.cssclasses import CSS_WIKI, CSS_WIKI_INCLUDE
 from outwiker.core.defines import PAGE_ATTACH_DIR
 from outwiker.core.htmlformatter import HtmlFormatter
-from outwiker.core.cssclasses import CSS_WIKI, CSS_WIKI_INCLUDE
-from outwiker.pages.wiki.parser.command import Command
+from outwiker.core.images import isImage
 from outwiker.pages.wiki.parser.attachregex import (
     attach_regex_no_spaces,
     attach_regex_with_spaces,
 )
+from outwiker.pages.wiki.parser.command import Command
 
 
 class IncludeCommand(Command):
@@ -32,10 +31,10 @@ class IncludeCommand(Command):
         """
         super().__init__(parser)
         self._attach_regex_no_spaces = re.compile(
-            "Attach:(?P<fname>{})".format(attach_regex_no_spaces)
+            f"Attach:(?P<fname>{attach_regex_no_spaces})"
         )
         self._attach_regex_with_spaces = re.compile(
-            "Attach:(['\"])(?P<fname>{})\\1".format(attach_regex_with_spaces)
+            f"Attach:(['\"])(?P<fname>{attach_regex_with_spaces})\\1"
         )
         self._html_formatter = HtmlFormatter(classes=[CSS_WIKI, CSS_WIKI_INCLUDE])
 
@@ -76,7 +75,7 @@ class IncludeCommand(Command):
             with open(fname_full_path, encoding=encoding) as fp:
                 # There's always a newline at the end for some reason
                 text = fp.read().rstrip()
-        except IOError:
+        except OSError:
             error_message = _("Can't open file '{}'").format(fname)
             return self._html_formatter.error(error_message)
         except Exception:

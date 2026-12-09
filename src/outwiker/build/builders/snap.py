@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import glob
 import os
@@ -6,10 +5,11 @@ import shutil
 
 from invoke import Context
 
-from .base import BuilderBase
-from outwiker.build.defines import SNAP_BUILD_DIR, PLUGINS_DIR
+from outwiker.build.defines import PLUGINS_DIR, SNAP_BUILD_DIR
 from outwiker.build.template import substitute_in_file
 from outwiker.build.utilites import print_info
+
+from .base import BuilderBase
 
 
 class BuilderSnap(BuilderBase):
@@ -48,7 +48,7 @@ class BuilderSnap(BuilderBase):
         print_info('Build snap')
         with self.context.cd(self.facts.temp_dir):
             snap_params = ' '.join(self._snap_params)
-            self.context.run('snapcraft pack {params}'.format(params=snap_params))
+            self.context.run(f'snapcraft pack {snap_params}')
             # self.context.run('snapcraft pack {params}'.format(params=snap_params))
             # self.context.run('sudo snapcraft snap {params}'.format(params=snap_params))
 

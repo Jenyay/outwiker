@@ -1,15 +1,13 @@
 import logging
 import os.path
-from typing import Union
 
 # from line_profiler import profile
-
 import wx
 from wx.lib.newevent import NewEvent
 
 from outwiker.core.defines import ICON_DEFAULT
-from outwiker.core.system import getBuiltinImagePath
 from outwiker.core.iconcontroller import IconController
+from outwiker.core.system import getBuiltinImagePath
 from outwiker.gui.images import readImage
 from outwiker.gui.theme import Theme
 
@@ -202,7 +200,7 @@ class IconListCtrl(wx.ScrolledWindow):
 
         self.Bind(wx.EVT_SIZE, self.__onSize)
 
-    def _findButtonByFileName(self, fname: str) -> Union[IconButton, None]:
+    def _findButtonByFileName(self, fname: str) -> IconButton | None:
         fname = os.path.abspath(fname)
         for button in self.buttons:
             if os.path.abspath(button.iconFileName) == fname:

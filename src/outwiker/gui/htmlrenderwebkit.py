@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
-from abc import abstractmethod
 import logging
 import os
 import urllib.parse
+from abc import abstractmethod
 
 import wx
 
@@ -14,13 +13,12 @@ from outwiker.core.urlmessage import parse_urlmessage
 from outwiker.gui.defines import ID_KEY_CTRL, ID_MOUSE_LEFT
 from outwiker.utilites.textfile import readTextFile
 
-
 from .htmlrender import HtmlRenderBase, HTMLRenderForPageMixin
 from .urirecognizers import (
-    URLRecognizer,
     AnchorRecognizerWebKit,
     FileRecognizerWebKit,
     PageRecognizerWebKit,
+    URLRecognizer,
 )
 
 logger = logging.getLogger("outwiker.gui.htmlrenderwebkit")
@@ -173,7 +171,7 @@ class HtmlRenderWebKitForPage(HtmlRenderWebKitBase, HTMLRenderForPageMixin):
 
         try:
             html = readTextFile(fname)
-        except IOError:
+        except OSError:
             text = _("Can't read file %s") % (fname)
             self.canOpenUrl += 1
             self.SetPage(text, os.path.dirname(fname))
@@ -284,7 +282,7 @@ class HtmlRenderWebKitGeneral(HtmlRenderWebKitBase):
 
         try:
             html = readTextFile(fname)
-        except IOError:
+        except OSError:
             text = _("Can't read file %s") % (fname)
             self.canOpenUrl += 1
             self.SetPage(text, os.path.dirname(fname))

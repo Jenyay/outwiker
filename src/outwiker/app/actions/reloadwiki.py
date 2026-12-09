@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
-from outwiker.gui.dialogs.messagebox import MessageBox
-from outwiker.gui.baseaction import BaseAction
 from outwiker.app.services.tree import openWiki
+from outwiker.gui.baseaction import BaseAction
+from outwiker.gui.dialogs.messagebox import MessageBox
 
 
 class ReloadWikiAction(BaseAction):

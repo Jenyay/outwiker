@@ -1,14 +1,11 @@
-# -*- coding: utf-8 -*-
 
-from abc import abstractmethod
 import json
 import logging
-import os
-from typing import Optional
 import urllib.parse
-import wx.html2
+from abc import abstractmethod
 
 import wx
+import wx.html2
 
 import outwiker.core.system
 from outwiker.app.services.messages import showError
@@ -17,13 +14,12 @@ from outwiker.core.urlmessage import parse_urlmessage
 from outwiker.gui.defines import ID_KEY_CTRL, ID_MOUSE_LEFT
 from outwiker.gui.hotkey import HotKey
 
-
 from .htmlrender import HtmlRenderBase, HTMLRenderForPageMixin
 from .urirecognizers import (
-    URLRecognizer,
     AnchorRecognizerEdge,
     FileRecognizerEdge,
     PageRecognizerEdge,
+    URLRecognizer,
 )
 
 logger = logging.getLogger("outwiker.gui.htmlrenderedge")
@@ -37,7 +33,7 @@ class HtmlRenderEdgeBase(HtmlRenderBase):
     def __init__(self, parent, application):
         super().__init__(parent, application)
         self._basepath = None
-        self.canOpenUrl: Optional[str] = None
+        self.canOpenUrl: str | None = None
         self._navigate_id = 1
         self._history_href = []
 
@@ -153,8 +149,7 @@ class HtmlRenderEdgeBase(HtmlRenderBase):
 
     def _remove_file_prefix(self, path: str) -> str:
         prefix = "file:///"
-        if path.startswith(prefix):
-            path = path[len(prefix) :]
+        path = path.removeprefix(prefix)
 
         return path
 
@@ -219,7 +214,7 @@ class HtmlRenderEdgeBase(HtmlRenderBase):
         # Disable the Back button
         if len(self._history_href) >= 2 and href_decoded == self._history_href[-2]:
             logger.debug(
-                "_onNavigating ({nav_id}). Cancel return back.".format(nav_id=nav_id)
+                f"_onNavigating ({nav_id}). Cancel return back."
             )
             event.Veto()
             return

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.core.treetools import closeWiki
 from outwiker.gui.baseaction import BaseAction

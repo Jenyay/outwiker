@@ -1,7 +1,6 @@
-# coding: utf-8
 
-from typing import TextIO, List
 import xml.etree.ElementTree as ET
+from typing import TextIO
 
 from .baseupdater import BaseUpdater
 
@@ -16,7 +15,7 @@ class AppDataXmlUpdater(BaseUpdater):
 """
 
     def set_version(self, input_text: TextIO,
-                    version: List[int],
+                    version: list[int],
                     status: str = '') -> str:
         tree = ET.parse(input_text)
         root = tree.getroot()
@@ -30,7 +29,7 @@ class AppDataXmlUpdater(BaseUpdater):
                            xml_declaration=True).decode()
 
     def add_version(self, input_text: TextIO,
-                    version: List[int],
+                    version: list[int],
                     status: str = '') -> str:
         version_str = '.'.join([str(item) for item in version])
         new_release_tag = self._new_release_tpl.format(version=version_str)

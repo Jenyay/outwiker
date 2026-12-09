@@ -1,14 +1,14 @@
-# -*- coding: utf-8 -*-
 
-from abc import ABCMeta, abstractmethod
 import json
 import logging
 import pickle
+from abc import ABCMeta, abstractmethod
 from collections.abc import MutableMapping
 
-from .registry import Registry
-from .defines import REGISTRY_SECTION_PAGES
 from outwiker.utilites.textfile import readTextFile, writeTextFile
+
+from .defines import REGISTRY_SECTION_PAGES
+from .registry import Registry
 
 logger = logging.getLogger("outwiker.core.notestreeregistry")
 
@@ -31,7 +31,7 @@ class JSONSaver(BaseSaver):
         try:
             text = readTextFile(self._fname)
             items = json.loads(text)
-        except (IOError, json.JSONDecodeError):
+        except (OSError, json.JSONDecodeError):
             logger.error("Error reading a note tree registry")
             items = {}
 
@@ -41,7 +41,7 @@ class JSONSaver(BaseSaver):
         text = json.dumps(items)
         try:
             writeTextFile(self._fname, text)
-        except IOError:
+        except OSError:
             logger.error("Error saving a note tree registry")
 
 
@@ -53,7 +53,7 @@ class PickleSaver(BaseSaver):
         try:
             with open(self._fname, "rb") as fp:
                 items = pickle.load(fp)
-        except (IOError, pickle.PickleError):
+        except (OSError, pickle.PickleError):
             logger.error("Error reading a note tree registry")
             items = {}
 
@@ -63,7 +63,7 @@ class PickleSaver(BaseSaver):
         try:
             with open(self._fname, "wb") as fp:
                 pickle.dump(items, fp)
-        except IOError:
+        except OSError:
             logger.error("Error saving a note tree registry")
 
 

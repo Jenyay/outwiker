@@ -1,16 +1,15 @@
-# -*- coding: utf-8 -*-
 
 import os.path
 
 import wx
 
-from outwiker.gui.baseaction import BaseAction
-from outwiker.gui.testeddialog import TestedDialog
-from outwiker.gui.longprocessrunner import LongProcessRunner
 from outwiker.core.events import PageUpdateNeededParams
 from outwiker.core.style import Style
 from outwiker.core.styleslist import StylesList
 from outwiker.core.system import getStylesDirList
+from outwiker.gui.baseaction import BaseAction
+from outwiker.gui.longprocessrunner import LongProcessRunner
+from outwiker.gui.testeddialog import TestedDialog
 
 
 class SetStyleToBranchAction(BaseAction):
@@ -79,7 +78,7 @@ class SetStyleToBranchAction(BaseAction):
 
 class AddStyleDialog(TestedDialog):
     def __init__(self, parent):
-        super(AddStyleDialog, self).__init__(
+        super().__init__(
             parent, style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER
         )
 

@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 """
 Необходимые классы для создания страниц с HTML
 """
 
 from outwiker.core.factory import PageFactory
 from outwiker.core.tree import PageAdapter
-from outwiker.gui.hotkey import HotKey
 from outwiker.gui.actioninfo import ActionInfo
+from outwiker.gui.hotkey import HotKey
 
 from .actions.attachlist import WikiAttachListAction
 from .actions.childlist import WikiChildListAction
@@ -14,17 +13,15 @@ from .actions.dates import WikiDateCreationAction, WikiDateEditionAction
 from .actions.fontsizebig import WikiFontSizeBigAction
 from .actions.fontsizesmall import WikiFontSizeSmallAction
 from .actions.include import WikiIncludeAction
+from .actions.listitemstyle import ListItemStyleAction
 from .actions.multilineblock import MultilineBlockAction
 from .actions.nonparsed import WikiNonParsedAction
 from .actions.openhtmlcode import WikiOpenHtmlCodeAction
 from .actions.thumb import WikiThumbAction
 from .actions.updatehtml import WikiUpdateHtmlAction
 from .actions.wikistyle import WikiStyleAdvancedAction, WikiStyleOnlyAction
-from .actions.listitemstyle import ListItemStyleAction
-from .wikipageview import WikiPageView
-
 from .defines import PAGE_TYPE_STRING
-
+from .wikipageview import WikiPageView
 
 wiki_actions = [
     ActionInfo(WikiFontSizeBigAction, HotKey(".", ctrl=True)),

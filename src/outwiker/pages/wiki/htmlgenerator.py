@@ -1,17 +1,16 @@
-# -*- coding: utf-8 -*-
 
+from outwiker.core.events import (
+    PostprocessingParams,
+    PreHtmlImprovingParams,
+    PreprocessingParams,
+)
 from outwiker.core.htmlimproverfactory import HtmlImproverFactory
 from outwiker.core.htmltemplate import HtmlTemplate
-from outwiker.utilites.textfile import readTextFile
-from outwiker.core.events import (
-    PreprocessingParams,
-    PreHtmlImprovingParams,
-    PostprocessingParams,
-)
 from outwiker.gui.guiconfig import HtmlRenderConfig
+from outwiker.utilites.textfile import readTextFile
 
-from .parserfactory import ParserFactory
 from .emptycontent import EmptyContent
+from .parserfactory import ParserFactory
 
 
 class HtmlGenerator:

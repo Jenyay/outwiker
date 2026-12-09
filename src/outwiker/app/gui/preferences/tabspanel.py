@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 from outwiker.core.application import Application
-from outwiker.gui.defines import TABS_MIN_FONT_SIZE, TABS_MAX_FONT_SIZE
+from outwiker.gui.defines import TABS_MAX_FONT_SIZE, TABS_MIN_FONT_SIZE
 from outwiker.gui.guiconfig import TabsConfig
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
@@ -90,8 +89,7 @@ class TabsPanel(BasePrefPanel):
     def Save(self):
         min_tab_width = self._minTabWidthCtrl.GetValue()
         max_tab_width = self._maxTabWidthCtrl.GetValue()
-        if min_tab_width > max_tab_width:
-            min_tab_width = max_tab_width
+        min_tab_width = min(min_tab_width, max_tab_width)
 
         self._tabsConfig.minTabWidth.value = min_tab_width
         self._tabsConfig.maxTabWidth.value = max_tab_width

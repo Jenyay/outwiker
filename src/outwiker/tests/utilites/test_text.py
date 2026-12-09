@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.utilites.text import positionInside
 

@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from typing import Dict, Optional
+
 import wx
 
 from outwiker.core.application import Application
@@ -23,7 +22,7 @@ class BookmarksController:
 
         # Идентификаторы для пунктов меню для открытия закладок
         # Ключ - id, значение - путь до страницы вики
-        self._bookmarksId: Dict[str, str] = {}
+        self._bookmarksId: dict[str, str] = {}
 
         self._application.onBookmarksChanged += self._onBookmarksChanged
         self._application.onWikiOpen.bind(self._onWikiOpen, EVENT_PRIORITY_MAX_CORE)
@@ -56,7 +55,7 @@ class BookmarksController:
     def _onTreeUpdate(self, sender):
         self._updateBookmarksMenu()
 
-    def _onWikiOpen(self, wikiroot: Optional[WikiDocument]):
+    def _onWikiOpen(self, wikiroot: WikiDocument | None):
         self._application.bookmarks.setWikiRoot(wikiroot)
         self._updateBookmarksMenu()
 

@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
 
-from functools import wraps
-import sys
 import os
 import os.path
 import shutil
+import sys
+from functools import wraps
 
-from invoke import Context
 from colorama import Fore
 
 
@@ -35,7 +33,7 @@ def getCurrentUbuntuDistribName():
     with open('/etc/lsb-release') as fp:
         for line in fp:
             line = line.strip()
-            if line.startswith(u'DISTRIB_CODENAME'):
+            if line.startswith('DISTRIB_CODENAME'):
                 codename = line.split('=')[1].strip()
                 return codename
 
@@ -95,9 +93,7 @@ def _os_only(func, os_str, name):
     @wraps(func)
     def wrapped(*args, **kwargs):
         if not sys.platform.startswith(os_str):
-            print_error(u'Error. This task can only be run on {name}.'.format(
-                name=name
-            ))
+            print_error(f'Error. This task can only be run on {name}.')
             sys.exit(1)
         else:
             return func(*args, **kwargs)
@@ -110,7 +106,7 @@ def windows_only(func):
     Decorator to mark task what it can only be run on Windows.
     This decorator must be after @task decorator
     '''
-    return _os_only(func, 'win32', u'Windows')
+    return _os_only(func, 'win32', 'Windows')
 
 
 def linux_only(func):
@@ -118,4 +114,4 @@ def linux_only(func):
     Decorator to mark task what it can onnly be run on Linux.
     This decorator must be after @task decorator
     '''
-    return _os_only(func, 'linux', u'Linux')
+    return _os_only(func, 'linux', 'Linux')

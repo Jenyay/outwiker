@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -16,22 +15,22 @@ class BaseTableDialogController:
         self._suffix = suffix
 
     def _getCells(self):
-        cell = "\n(:cell{}:)".format(self._suffix)
+        cell = f"\n(:cell{self._suffix}:)"
         cells = "".join([cell] * self._dialog.colsCount)
         return cells
 
     def _getHCells(self):
-        cell = "\n(:hcell{}:)".format(self._suffix)
+        cell = f"\n(:hcell{self._suffix}:)"
         cells = "".join([cell] * self._dialog.colsCount)
         return cells
 
     def _getRows(self):
         cells = self._getCells()
-        row = "\n(:row{}:)".format(self._suffix) + cells
+        row = f"\n(:row{self._suffix}:)" + cells
 
         if self._dialog.headerCells:
             hcells = self._getHCells()
-            hrow = "\n(:row{}:)".format(self._suffix) + hcells
+            hrow = f"\n(:row{self._suffix}:)" + hcells
             body = "".join([hrow] + [row] * (self._dialog.rowsCount - 1))
         else:
             body = "".join([row] * self._dialog.rowsCount)
@@ -44,7 +43,7 @@ class TableDialogController(BaseTableDialogController):
         """
         suffix - suffix for future table ('', '2', '3', etc)
         """
-        super(TableDialogController, self).__init__(dialog, suffix, config)
+        super().__init__(dialog, suffix, config)
 
         self._dialog.colsCount = self._config.tableColsCount.value
 
@@ -64,9 +63,9 @@ class TableDialogController(BaseTableDialogController):
         if params:
             params = " " + params
 
-        begin = "(:table{}{}:)".format(self._suffix, params)
+        begin = f"(:table{self._suffix}{params}:)"
         body = self._getRows()
-        end = "\n(:table{}end:)".format(self._suffix)
+        end = f"\n(:table{self._suffix}end:)"
 
         result = "".join([begin, body, end])
         return result
@@ -87,7 +86,7 @@ class TableRowsDialogController(BaseTableDialogController):
         """
         suffix - suffix for future table ('', '2', '3', etc)
         """
-        super(TableRowsDialogController, self).__init__(dialog, suffix, config)
+        super().__init__(dialog, suffix, config)
         self._dialog.colsCount = self._config.tableColsCount.value
 
     def showDialog(self):

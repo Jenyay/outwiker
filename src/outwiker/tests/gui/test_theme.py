@@ -1,11 +1,11 @@
-from typing import Optional, Set
+
 from outwiker.gui.theme import Theme, ThemeChangedParams
 
 
 class EventHandler:
     def __init__(self):
         self.call_count = 0
-        self.changed_sections: Optional[Set[str]] = None
+        self.changed_sections: set[str] | None = None
 
     def __call__(self, params: ThemeChangedParams):
         self.call_count += 1

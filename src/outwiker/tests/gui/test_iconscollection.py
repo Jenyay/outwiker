@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 """
 Tests for IconsCollection
@@ -8,7 +7,7 @@ import os
 
 import pytest
 
-from outwiker.gui.iconscollection import IconsCollection, DuplicateGroupError
+from outwiker.gui.iconscollection import DuplicateGroupError, IconsCollection
 from outwiker.tests.utils import getImageSize
 
 IMAGES_DIR = "testdata/images"

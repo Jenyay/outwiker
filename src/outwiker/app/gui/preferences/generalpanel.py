@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
 import outwiker.core.i18n
-from outwiker.gui.preferences import configelements
 from outwiker.core.defines import URL_TRANSLATE
-from outwiker.gui.guiconfig import GeneralGuiConfig, MainWindowConfig
 from outwiker.gui.controls.hyperlink import HyperLinkCtrl
+from outwiker.gui.guiconfig import GeneralGuiConfig, MainWindowConfig
+from outwiker.gui.preferences import configelements
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 from outwiker.gui.theme import Theme
 

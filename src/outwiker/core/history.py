@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Classes for working with page open history."""
 
 
@@ -9,7 +8,7 @@ class HistoryEmptyException(Exception):
     """
 
 
-class History(object):
+class History:
     """Class for working with page open history on a tab."""
 
     def __init__(self):

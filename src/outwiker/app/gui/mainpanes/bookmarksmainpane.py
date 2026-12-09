@@ -1,13 +1,13 @@
-# -*- coding: utf-8 -*-
 
 import wx.aui
 
 from outwiker.app.gui.bookmarkspanel import BookmarksPanel
-from outwiker.gui.guiconfig import BookmarksPaneConfig
-from outwiker.gui.mainpanes.mainpane import MainPane
 from outwiker.core.events import BookmarksChangedParams
 from outwiker.gui.controls.pagelist_columns import ColumnsFactory
+from outwiker.gui.guiconfig import BookmarksPaneConfig
+from outwiker.gui.mainpanes.mainpane import MainPane
 from outwiker.gui.theme import Theme, ThemeChangedParams
+
 
 class BookmarksMainPane(MainPane):
     def _createPanel(self):

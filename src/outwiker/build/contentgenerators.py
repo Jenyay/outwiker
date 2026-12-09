@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 from io import StringIO
 
 
-class DebChangelogGenerator(object):
+class DebChangelogGenerator:
     """
     Generator of the debian changelog
     """
@@ -24,34 +23,24 @@ class DebChangelogGenerator(object):
         return buf.getvalue().strip()
 
     def _appendFooter(self, buf, date_str):
-        footer = u' -- {name} <{email}>  {date}'.format(
-            name=self._maintainer,
-            email=self._maintainer_email,
-            date=date_str
-        )
+        footer = f' -- {self._maintainer} <{self._maintainer_email}>  {date_str}'
         buf.write(footer)
 
     def _appendChangelog(self, buf):
         verinfo = self._appinfo.versionsList[0]
         if not verinfo.changes:
-            buf.write(u'  * \n\n')
+            buf.write('  * \n\n')
         else:
             for change in verinfo.changes:
-                buf.write(u'  * {}\n'.format(change))
-            buf.write(u'\n')
+                buf.write(f'  * {change}\n')
+            buf.write('\n')
 
     def _appendHeading(self, buf, distribname):
         currentVersion = self._appinfo.currentVersion
         if currentVersion is None:
             raise ValueError('Current version is None')
 
-        version_str = u'{}.{}.{}+{}'.format(currentVersion[0],
-                                            currentVersion[1],
-                                            currentVersion[2],
-                                            currentVersion[3])
-        header = u'outwiker ({version}~{distrib}) {distrib}; urgency=medium'.format(
-            version=version_str,
-            distrib=distribname,
-        )
+        version_str = f'{currentVersion[0]}.{currentVersion[1]}.{currentVersion[2]}+{currentVersion[3]}'
+        header = f'outwiker ({version_str}~{distribname}) {distribname}; urgency=medium'
         buf.write(header)
-        buf.write(u'\n\n')
+        buf.write('\n\n')

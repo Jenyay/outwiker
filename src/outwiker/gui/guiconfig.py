@@ -1,15 +1,13 @@
-# -*- coding: utf-8 -*-
 
-from typing import Tuple
 
 import wx
 
 from outwiker.core.config import (
-    StringOption,
     BooleanOption,
     IntegerOption,
     ListOption,
     StcStyleOption,
+    StringOption,
 )
 from outwiker.gui.defines import TAGS_CLOUD_MODE_CONTINUOUS
 from outwiker.gui.stcstyle import StcStyle
@@ -33,7 +31,7 @@ class GuiConfig:
 
     def loadWindowSize(
         self, prefix: str, width_default: int, height_default: int
-    ) -> Tuple[int, int]:
+    ) -> tuple[int, int]:
         width_option, height_option = self._get_options(
             prefix, width_default, height_default
         )
@@ -41,9 +39,9 @@ class GuiConfig:
 
     def _get_options(
         self, prefix: str, width_default: int, height_default: int
-    ) -> Tuple[IntegerOption, IntegerOption]:
-        width_param_name = "{}_{}".format(prefix, self._wnd_width_suffix)
-        height_param_name = "{}_{}".format(prefix, self._wnd_height_suffix)
+    ) -> tuple[IntegerOption, IntegerOption]:
+        width_param_name = f"{prefix}_{self._wnd_width_suffix}"
+        height_param_name = f"{prefix}_{self._wnd_height_suffix}"
 
         width_option = IntegerOption(
             self.config, self.SECTION, width_param_name, width_default
@@ -102,19 +100,13 @@ class GeneralGuiConfig:
     DEBUG_DEFAULT = False
 
     RECENT_TEXT_COLORS_PARAM = "RecentTextColors"
-    RECENT_TEXT_COLORS_DEFAULT = "#000000;#FFFFFF;#ff0000;#00ff00;#0000ff;#8a2be2;#7fff00;#d2691e;#6495ed;#dc143c;#00ffff;#a9a9a9;#ff8c00;#ff1493;#ffd700;#adff2f;#ffff00".split(
-        ";"
-    )
+    RECENT_TEXT_COLORS_DEFAULT = ["#000000", "#FFFFFF", "#ff0000", "#00ff00", "#0000ff", "#8a2be2", "#7fff00", "#d2691e", "#6495ed", "#dc143c", "#00ffff", "#a9a9a9", "#ff8c00", "#ff1493", "#ffd700", "#adff2f", "#ffff00"]
 
     RECENT_BACKGROUND_COLORS_PARAM = "RecentBackgroundColors"
-    RECENT_BACKGROUND_COLORS_DEFAULT = "#000000;#FFFFFF;#ff0000;#00ff00;#0000ff;#8a2be2;#7fff00;#d2691e;#6495ed;#dc143c;#00ffff;#a9a9a9;#ff8c00;#ff1493;#ffd700;#adff2f;#ffff00".split(
-        ";"
-    )
+    RECENT_BACKGROUND_COLORS_DEFAULT = ["#000000", "#FFFFFF", "#ff0000", "#00ff00", "#0000ff", "#8a2be2", "#7fff00", "#d2691e", "#6495ed", "#dc143c", "#00ffff", "#a9a9a9", "#ff8c00", "#ff1493", "#ffd700", "#adff2f", "#ffff00"]
 
     RECENT_GUI_COLORS_PARAM = "recent_gui_colors"
-    RECENT_GUI_COLORS_DEFAULT = "#000000;#FFFFFF;#ff0000;#00ff00;#0000ff;#8a2be2;#7fff00;#d2691e;#6495ed;#dc143c;#00ffff;#a9a9a9;#ff8c00;#ff1493;#ffd700;#adff2f;#ffff00".split(
-        ";"
-    )
+    RECENT_GUI_COLORS_DEFAULT = ["#000000", "#FFFFFF", "#ff0000", "#00ff00", "#0000ff", "#8a2be2", "#7fff00", "#d2691e", "#6495ed", "#dc143c", "#00ffff", "#a9a9a9", "#ff8c00", "#ff1493", "#ffd700", "#adff2f", "#ffff00"]
 
     # Toaster delay in milliseconds
     TOASTER_DELAY_PARAM = "ToasterDelay"
@@ -1230,9 +1222,7 @@ class PageDialogConfig:
     RECENT_NEW_PAGE_ORDER_CALCULATOR_DEFAULT = 1
 
     PAGE_TITLE_COLORS_PARAM = "PAgeTitleColors"
-    PAGE_TITLE_COLORS_DEFAULT = "#FF0000;#800080;#FFA500;#FFD700;#5733FF;#A133FF;#FF5733;#40E0D0;#003366;#006400;#8B0000;#4B0082;#654321".split(
-        ";"
-    )
+    PAGE_TITLE_COLORS_DEFAULT = ["#FF0000", "#800080", "#FFA500", "#FFD700", "#5733FF", "#A133FF", "#FF5733", "#40E0D0", "#003366", "#006400", "#8B0000", "#4B0082", "#654321"]
 
     def __init__(self, config):
         self.config = config

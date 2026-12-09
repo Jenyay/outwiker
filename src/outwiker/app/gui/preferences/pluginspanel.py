@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -65,7 +64,7 @@ class PluginsPanel(BasePrefPanel):
         self.__controller.save()
 
 
-class PluginsController(object):
+class PluginsController:
     """
     Контроллер, отвечающий за работу панели со списком плагинов
     """
@@ -117,7 +116,7 @@ class PluginsController(object):
 </body>
 </html>"""
 
-        plugin_name = """<h3>{name}</h3>""".format(name=plugin.name)
+        plugin_name = f"""<h3>{plugin.name}</h3>"""
 
         plugin_version = """<b>{version_header}:</b> {version}""".format(
             version_header=_("Version"), version=plugin.version

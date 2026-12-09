@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
-from outwiker.core.attachment import Attachment
 from outwiker.gui.baseaction import BaseAction
 from outwiker.pages.wiki.thumbdialogcontroller import ThumbDialogController
 

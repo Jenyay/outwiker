@@ -1,7 +1,7 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.gui.theme import Theme
-from .tagscloud import TagsCloud, EVT_TAG_LEFT_DOWN
+
+from .tagscloud import EVT_TAG_LEFT_DOWN, TagsCloud
 
 
 class SingleTagSelector(TagsCloud):

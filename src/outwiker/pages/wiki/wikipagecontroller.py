@@ -1,14 +1,13 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import os
 
 import wx
 
-from outwiker.core.event import pagetype
 import outwiker.core.events
-from outwiker.core.style import Style
 import outwiker.core.tree
+from outwiker.core.event import pagetype
+from outwiker.core.style import Style
 from outwiker.core.treetools import getPageHtmlPath
 from outwiker.gui.preferences.preferencepanelinfo import PreferencePanelInfo
 from outwiker.pages.wiki.htmlcache import HtmlCache
@@ -20,7 +19,6 @@ from .listautocomplete import listComplete_wiki
 from .wikicolorizercontroller import WikiColorizerController
 from .wikipage import WikiPageFactory
 from .wikipreferences import WikiPrefGeneralPanel
-
 
 logger = logging.getLogger("outwiker.pages.wiki.wikipagecontroller")
 

@@ -1,18 +1,17 @@
-# -*- coding: utf-8 -*-
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional, Union
 
 import wx
 
 from outwiker.app.services.messages import showError
-from outwiker.gui.baseaction import BaseAction
-from outwiker.gui.testeddialog import TestedDialog
-from outwiker.gui.controls.filestreecombobox import FilesTreeComboBox
-from outwiker.gui.controls.validators.selectedfilevalidator import SelectedFileValidator
-from outwiker.gui.windowssizesaver import WindowSizeSaver
 from outwiker.core.attachfilters import getHiddenFilter, notFilter
 from outwiker.core.attachment import Attachment
+from outwiker.gui.baseaction import BaseAction
+from outwiker.gui.controls.filestreecombobox import FilesTreeComboBox
+from outwiker.gui.controls.validators.selectedfilevalidator import SelectedFileValidator
+from outwiker.gui.testeddialog import TestedDialog
+from outwiker.gui.windowssizesaver import WindowSizeSaver
 
 
 class WikiIncludeAction(BaseAction):
@@ -95,7 +94,7 @@ class IncludeDialogController:
     def _getCommand(self):
         params = []
 
-        params.append('Attach:"{}"'.format(self._dialog.selectedAttachment))
+        params.append(f'Attach:"{self._dialog.selectedAttachment}"')
 
         if self._dialog.selectedEncoding != "utf-8":
             params.append("encoding=" + '"' + self._dialog.selectedEncoding + '"')
@@ -235,8 +234,8 @@ class IncludeDialog(TestedDialog):
         self._encodingComboBox.Clear()
         self._encodingComboBox.AppendItems(encodings)
 
-    def setRootDir(self, root_dir: Union[str, Path]):
+    def setRootDir(self, root_dir: str | Path):
         self._attachComboBox.SetRootDir(root_dir)
 
-    def SetFilterFunc(self, filter: Optional[Callable[[Path], bool]] = None):
+    def SetFilterFunc(self, filter: Callable[[Path], bool] | None = None):
         self._attachComboBox.SetFilterFunc(filter)

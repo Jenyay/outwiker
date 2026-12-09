@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
-from outwiker.gui.preferences import configelements
 from outwiker.gui.guiconfig import TrayConfig
+from outwiker.gui.preferences import configelements
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
 

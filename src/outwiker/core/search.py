@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 """
 Classes for global wiki search
@@ -9,7 +8,7 @@ import os.path
 from outwiker.core.attachment import Attachment
 
 
-class AllTagsSearchStrategy(object):
+class AllTagsSearchStrategy:
     """
     Tag search strategy when all tags must be found
     """
@@ -28,7 +27,7 @@ class AllTagsSearchStrategy(object):
         return result
 
 
-class AnyTagSearchStrategy(object):
+class AnyTagSearchStrategy:
     """
     Tag search strategy when it's enough to find one tag
     """
@@ -50,7 +49,7 @@ class AnyTagSearchStrategy(object):
         return result
 
 
-class Searcher(object):
+class Searcher:
     def __init__(self, phrase, tags, tagsStrategy):
         """
         phrase - search string (unparsed)

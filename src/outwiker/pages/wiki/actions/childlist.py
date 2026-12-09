@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
@@ -38,7 +37,7 @@ class WikiChildListAction(BaseAction):
                 )
 
 
-class ChildListDialogController(object):
+class ChildListDialogController:
     def __init__(self, dialog):
         # Параметры сортировки
         self._sortStrings = [
@@ -66,7 +65,7 @@ class ChildListDialogController(object):
 
     def _getCommand(self):
         params = self._getParams()
-        return "(:childlist{}:)".format(params)
+        return f"(:childlist{params}:)"
 
     def _getParams(self):
         """
@@ -82,7 +81,7 @@ class ChildListDialogController(object):
         if descend:
             sortname = "descend" + sortname
 
-        return " sort={}".format(sortname)
+        return f" sort={sortname}"
 
 
 class ChildListDialog(TestedDialog):
@@ -91,7 +90,7 @@ class ChildListDialog(TestedDialog):
     """
 
     def __init__(self, parent):
-        super(ChildListDialog, self).__init__(parent)
+        super().__init__(parent)
         self.SetTitle(_("Insert (:childlist:) command"))
 
         self.__createGui()

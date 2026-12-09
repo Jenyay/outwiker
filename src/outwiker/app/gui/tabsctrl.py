@@ -1,13 +1,8 @@
-from dataclasses import dataclass
 import logging
 import math
 import os.path
-from typing import List, Optional, Tuple
+from dataclasses import dataclass
 
-# from line_profiler import profile
-
-from outwiker.core.tree import WikiPage
-from outwiker.gui.theme import Theme
 import wx
 import wx.lib.newevent
 
@@ -15,9 +10,12 @@ from outwiker.app.actions.history import HistoryBackAction, HistoryForwardAction
 from outwiker.core.application import Application
 from outwiker.core.history import History
 from outwiker.core.system import getBuiltinImagePath
+
+# from line_profiler import profile
+from outwiker.core.tree import WikiPage
 from outwiker.gui.imagelistcache import ImageListCache
 from outwiker.gui.images import readImage
-
+from outwiker.gui.theme import Theme
 
 TabsCtrlPageChangedEvent, EVT_TABSCTRL_PAGE_CHANGED = wx.lib.newevent.NewEvent()
 TabsCtrlContextMenuEvent, EVT_TABSCTRL_CONTEXT_MENU = wx.lib.newevent.NewEvent()
@@ -54,15 +52,15 @@ class TabsCtrl(wx.Window):
         # Min cursor moving to start drag tabs
         self._drag_delta = 5
 
-        self._tabs: List[TabInfo] = []
-        self._lbutton_downed_tab: Optional[int] = None
-        self._lbutton_downed_close_button: Optional[int] = None
-        self._rbutton_downed_tab: Optional[int] = None
-        self._selected_tab: Optional[int] = None
-        self._hovered_tab: Optional[int] = None
-        self._hovered_close_button: Optional[int] = None
-        self._dragged_tab: Optional[int] = None
-        self._lbutton_down_coord: Optional[Tuple[int, int]] = None
+        self._tabs: list[TabInfo] = []
+        self._lbutton_downed_tab: int | None = None
+        self._lbutton_downed_close_button: int | None = None
+        self._rbutton_downed_tab: int | None = None
+        self._selected_tab: int | None = None
+        self._hovered_tab: int | None = None
+        self._hovered_close_button: int | None = None
+        self._dragged_tab: int | None = None
+        self._lbutton_down_coord: tuple[int, int] | None = None
 
         self._add_button_state = ADD_BUTTON_STATE_NORMAL
 
@@ -250,7 +248,6 @@ class TabsCtrl(wx.Window):
                     and self._dragged_tab != self._hovered_tab
                 ):
                     self.MovePage(self._dragged_tab, self._hovered_tab)
-                    pass
                 return
 
         # "Add new tab" button
@@ -299,7 +296,7 @@ class TabsCtrl(wx.Window):
         new_event = TabsCtrlDoubleClickEvent(page=page)
         wx.PostEvent(self, new_event)
 
-    def _find_tab_by_coord(self, x: int, y: int) -> Optional[int]:
+    def _find_tab_by_coord(self, x: int, y: int) -> int | None:
         if self._geometry.geometry is None:
             return None
 
@@ -309,7 +306,7 @@ class TabsCtrl(wx.Window):
 
         return None
 
-    def _find_close_button_by_coord(self, x: int, y: int) -> Optional[int]:
+    def _find_close_button_by_coord(self, x: int, y: int) -> int | None:
         if self._geometry.geometry is None or not self._theme.get(
             Theme.SECTION_TABS, Theme.TABS_SHOW_CLOSE_BUTTON
         ):
@@ -364,10 +361,10 @@ class TabsCtrl(wx.Window):
                 HistoryForwardAction.stringId, history.forwardLength != 0
             )
 
-    def HitTest(self, coord: Tuple[int, int]) -> Optional[WikiPage]:
+    def HitTest(self, coord: tuple[int, int]) -> WikiPage | None:
         return self.GetPage(self._find_tab_by_coord(coord[0], coord[1]))
 
-    def AddPage(self, page: Optional[WikiPage], title: str, select: bool = False):
+    def AddPage(self, page: WikiPage | None, title: str, select: bool = False):
         self._tabs.append(TabInfo(page, title))
         if len(self._tabs) == 1:
             self.SetSelection(0)
@@ -404,10 +401,10 @@ class TabsCtrl(wx.Window):
         self._tabs[index].title = title
         self.Recalculate()
 
-    def GetPage(self, index: Optional[int]) -> Optional[WikiPage]:
+    def GetPage(self, index: int | None) -> WikiPage | None:
         return self._tabs[index].page if index is not None else None
 
-    def SetCurrentPage(self, page: Optional[WikiPage], title: str):
+    def SetCurrentPage(self, page: WikiPage | None, title: str):
         page_index = self.GetSelection()
         if page_index is not None:
             self._tabs[page_index].page = page
@@ -447,7 +444,7 @@ class TabsCtrl(wx.Window):
         if page_index is not None:
             return self._tabs[page_index].history
 
-    def GetSelection(self) -> Optional[int]:
+    def GetSelection(self) -> int | None:
         return self._selected_tab
 
     def GetPages(self):
@@ -456,7 +453,7 @@ class TabsCtrl(wx.Window):
     def GetPageCount(self):
         return len(self._tabs)
 
-    def SetSelection(self, index: Optional[int]):
+    def SetSelection(self, index: int | None):
         old_selection = self._selected_tab
         self._selected_tab = index
         self._updateHistoryButtons()
@@ -643,21 +640,21 @@ class TabInfo:
 class SingleTabGeometry:
     def __init__(self) -> None:
         self.rounding_radius = 8
-        self.title: Optional[str] = None
-        self.page_path: Optional[str] = None
-        self.icon_file: Optional[str] = None
+        self.title: str | None = None
+        self.page_path: str | None = None
+        self.icon_file: str | None = None
 
         # Coordinates inside a parent window
-        self.left: Optional[int] = None
-        self.right: Optional[int] = None
-        self.top: Optional[int] = None
-        self.bottom: Optional[int] = None
+        self.left: int | None = None
+        self.right: int | None = None
+        self.top: int | None = None
+        self.bottom: int | None = None
 
-        self.icon: Optional[Rect] = None
-        self.close_button: Optional[Rect] = None
+        self.icon: Rect | None = None
+        self.close_button: Rect | None = None
 
-        self.text_left: Optional[int] = None
-        self.text_right: Optional[int] = None
+        self.text_left: int | None = None
+        self.text_right: int | None = None
 
     @property
     def height(self):
@@ -700,12 +697,12 @@ class TabsGeometryCalculator:
         self.vertical_gap_between_tabs = 4
         self.horizontal_gap_after_tab = 4
 
-        self._geometry: Optional[List[SingleTabGeometry]] = None
-        self.add_button: Optional[Rect] = None
+        self._geometry: list[SingleTabGeometry] | None = None
+        self.add_button: Rect | None = None
         self.rows_count = 0
 
     @property
-    def geometry(self) -> Optional[List[SingleTabGeometry]]:
+    def geometry(self) -> list[SingleTabGeometry] | None:
         return self._geometry
 
     def get_full_height(self, text_height: int) -> int:
@@ -735,11 +732,9 @@ class TabsGeometryCalculator:
             + 10
         )
 
-        if min_tab_width < min_min_tab_width:
-            min_tab_width = min_min_tab_width
+        min_tab_width = max(min_tab_width, min_min_tab_width)
 
-        if max_tab_width < min_tab_width:
-            max_tab_width = min_tab_width
+        max_tab_width = max(max_tab_width, min_tab_width)
 
         if max_width <= min_tab_width:
             width = min_tab_width
@@ -757,8 +752,7 @@ class TabsGeometryCalculator:
 
                 width = int(math.floor(parent_width_minus_gap / cols_count))
 
-                if width > max_tab_width:
-                    width = max_tab_width
+                width = min(width, max_tab_width)
                 rows_count += 1
 
         return width
@@ -770,7 +764,7 @@ class TabsGeometryCalculator:
         tabs_count: int,
         tab_height: int,
         add_button_size: int,
-    ) -> Tuple[List[Rect], int]:
+    ) -> tuple[list[Rect], int]:
         if tabs_count == 0:
             return ([], 0)
 
@@ -779,7 +773,7 @@ class TabsGeometryCalculator:
         width = self._calc_width(tabs_count, max_width)
 
         # Calculate tabs border
-        rect_list: List[Rect] = []
+        rect_list: list[Rect] = []
         current_left = 0
         current_top = 0
         rows_count = 1
@@ -831,11 +825,11 @@ class TabsGeometryCalculator:
 
     def calc(
         self,
-        tabs: List[TabInfo],
+        tabs: list[TabInfo],
         parent_width: int,
         parent_height: int,
         text_height: int,
-    ) -> List[SingleTabGeometry]:
+    ) -> list[SingleTabGeometry]:
         icon_size = self._theme.get(Theme.SECTION_TABS, Theme.TABS_ICON_SIZE)
         horizontal_margin = self._theme.get(
             Theme.SECTION_TABS, Theme.TABS_MARGIN_HORIZONTAL
@@ -985,8 +979,8 @@ class TabRender:
 
     # @profile
     def _load_icon(
-        self, icon_file: Optional[str], page_path: Optional[str]
-    ) -> Optional[int]:
+        self, icon_file: str | None, page_path: str | None
+    ) -> int | None:
         """
         Добавляет иконку страницы в ImageList и возвращает ее идентификатор.
         Если иконки нет, то возвращает идентификатор иконки по умолчанию

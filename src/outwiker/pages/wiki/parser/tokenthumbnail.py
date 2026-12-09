@@ -1,16 +1,16 @@
-# -*- coding: utf-8 -*-
 
 import random
 import re
 
 from pyparsing import Regex
 
-from outwiker.core.thumbexception import ThumbException
+from outwiker.core.cssclasses import CSS_WIKI
 from outwiker.core.defines import PAGE_ATTACH_DIR
 from outwiker.core.htmlformatter import HtmlFormatter
-from outwiker.core.cssclasses import CSS_WIKI
-from .pagethumbmaker import PageThumbmaker
+from outwiker.core.thumbexception import ThumbException
+
 from ..wikiconfig import WikiConfig
+from .pagethumbmaker import PageThumbmaker
 
 
 class ThumbnailFactory:
@@ -75,7 +75,7 @@ class ThumbnailToken:
 
         try:
             thumb = func(self.parser.page, fname, size)
-        except (ThumbException, IOError):
+        except (OSError, ThumbException):
             text = _('Can\'t create thumbnail for <b>"{}"</b>').format(fname)
             return self._html_formatter.error(text)
 

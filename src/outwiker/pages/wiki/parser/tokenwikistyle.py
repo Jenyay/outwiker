@@ -1,26 +1,24 @@
-# -*- coding: utf-8 -*-
 
-from abc import ABCMeta, abstractmethod, abstractproperty
 import re
-from typing import List, Tuple, Dict
+from abc import ABCMeta, abstractmethod, abstractproperty
 
-from pyparsing import Regex, Forward, Literal, LineEnd, NoMatch, AtLineStart, SkipTo
+from pyparsing import AtLineStart, Forward, LineEnd, Literal, NoMatch, Regex, SkipTo
 
 from outwiker.core.defines import STYLES_BLOCK_FOLDER_NAME, STYLES_INLINE_FOLDER_NAME
-from ..defines import (
-    CONFIG_STYLES_SECTION,
-    CONFIG_STYLES_INLINE_OPTION,
-    CONFIG_STYLES_BLOCK_OPTION,
-)
 from outwiker.core.standardcolors import standardColorNames
 from outwiker.core.system import getSpecialDirList
-from .tokennoformat import NoFormatFactory
+
+from ..defines import (
+    CONFIG_STYLES_BLOCK_OPTION,
+    CONFIG_STYLES_INLINE_OPTION,
+    CONFIG_STYLES_SECTION,
+)
 from ..wikistyleutils import (
     loadCustomStyles,
     loadCustomStylesFromConfig,
     saveCustomStylesToConfig,
 )
-
+from .tokennoformat import NoFormatFactory
 
 PARAM_NAME_COLOR = "color"
 PARAM_NAME_BACKGROUND_COLOR = "bgcolor"
@@ -119,7 +117,7 @@ class WikiStyleBase(metaclass=ABCMeta):
 
         for class_name, css in styles_info.custom_classes.items():
             if class_name not in self._custom_styles_on_page:
-                html_style = "<style>{content}</style>\n".format(content=css)
+                html_style = f"<style>{css}</style>\n"
                 self.parser.appendToHead(html_style)
                 self._custom_styles_on_page[class_name] = css
                 saveCustomStylesToConfig(
@@ -137,9 +135,7 @@ class WikiStyleBase(metaclass=ABCMeta):
         content = self._prepareContent(t[1])
         inside = self.parser.parseWikiMarkup(content)
         tag = self._getTag()
-        result = "<{tag}{classes}{style}>{inside}</{tag}>".format(
-            tag=tag, classes=classes_str, style=style_str, inside=inside
-        )
+        result = f"<{tag}{classes_str}{style_str}>{inside}</{tag}>"
 
         return result
 
@@ -234,8 +230,7 @@ class WikiStyleBlockToken(WikiStyleBase):
         return "div"
 
     def _prepareContent(self, content):
-        if content.endswith("\n"):
-            content = content[:-1]
+        content = content.removesuffix("\n")
         return content
 
     def _getStylesFolder(self):
@@ -245,14 +240,14 @@ class WikiStyleBlockToken(WikiStyleBase):
         return CONFIG_STYLES_BLOCK_OPTION
 
 
-class StylesInfo(object):
+class StylesInfo:
     def __init__(self):
         self.custom_classes = {}  # type: Dict[str, str]
         self.unknown_classes = []  # type: List[str]
         self.user_css = ""  # type: str
 
 
-class StyleGenerator(object):
+class StyleGenerator:
     def __init__(self, custom_styles):
         """
         custom_styles - dictionary. A key is style name,
@@ -268,7 +263,7 @@ class StyleGenerator(object):
         # Key - string of params, value - style name.
         self._added_special_styles = {}
 
-    def getStyle(self, params_list: List[Tuple[str, str]]) -> StylesInfo:
+    def getStyle(self, params_list: list[tuple[str, str]]) -> StylesInfo:
         info = StylesInfo()
 
         color = None
@@ -303,10 +298,10 @@ class StyleGenerator(object):
         result = ""
 
         if color:
-            result += " color: {color};".format(color=color)
+            result += f" color: {color};"
 
         if bgcolor:
-            result += " background-color: {bgcolor};".format(bgcolor=bgcolor)
+            result += f" background-color: {bgcolor};"
 
         if other_styles:
             other_styles = other_styles.strip()

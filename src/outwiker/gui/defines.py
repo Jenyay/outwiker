@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 ID_MOUSE_LEFT = 1
 ID_MOUSE_MIDDLE = 2

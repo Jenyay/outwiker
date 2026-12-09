@@ -1,51 +1,44 @@
-# -*- coding: utf-8 -*-
 
-from typing import List, Optional, Tuple
 
 import wx
 
+from outwiker.app.actions.addchildpage import AddChildPageAction
 from outwiker.app.actions.addsiblingpage import AddSiblingPageAction
 from outwiker.app.actions.editpageprop import EditPagePropertiesAction
 from outwiker.app.actions.movepagedown import MovePageDownAction
 from outwiker.app.actions.movepageup import MovePageUpAction
 from outwiker.app.actions.moving import GoToParentAction
 from outwiker.app.actions.removepage import RemovePageAction
-
-from outwiker.app.services.messages import showError
-from outwiker.app.services.tree import renamePage, movePage
-
-from outwiker.app.actions.addchildpage import AddChildPageAction
-
 from outwiker.app.gui.dropfiles import PageItemsDropFilesTarget
 from outwiker.app.gui.pagedialog import editPage
 from outwiker.app.gui.pagepopupmenu import PagePopupMenu
-
+from outwiker.app.services.messages import showError
+from outwiker.app.services.tree import movePage, renamePage
 from outwiker.core.application import Application
 from outwiker.core.events import (
+    PAGE_UPDATE_COLOR,
     PAGE_UPDATE_ICON,
     PAGE_UPDATE_TITLE,
-    PAGE_UPDATE_COLOR,
     BookmarksChangedParams,
     NotesTreeItemsPreparingParams,
 )
 from outwiker.core.system import getBuiltinImagePath, getExtraIconPath
 from outwiker.core.tree import BasePage, WikiPage
-
-from outwiker.gui.guiconfig import TreeConfig
 from outwiker.gui.controls.notestreectrl2 import (
-    NotesTreeCtrl2,
-    EVT_NOTES_TREE_SEL_CHANGED,
-    EVT_NOTES_TREE_EXPAND_CHANGED,
-    EVT_NOTES_TREE_RIGHT_BUTTON_UP,
-    EVT_NOTES_TREE_MIDDLE_BUTTON_UP,
-    EVT_NOTES_TREE_ITEM_ACTIVATE,
-    EVT_NOTES_TREE_END_ITEM_EDIT,
-    EVT_NOTES_TREE_DROP_ITEM,
     EVT_NOTES_TREE_CHANGE_ORDER_ITEM,
+    EVT_NOTES_TREE_DROP_ITEM,
+    EVT_NOTES_TREE_END_ITEM_EDIT,
+    EVT_NOTES_TREE_EXPAND_CHANGED,
+    EVT_NOTES_TREE_ITEM_ACTIVATE,
     EVT_NOTES_TREE_ITEMS_PREPARING,
+    EVT_NOTES_TREE_MIDDLE_BUTTON_UP,
+    EVT_NOTES_TREE_RIGHT_BUTTON_UP,
     EVT_NOTES_TREE_SCALE,
+    EVT_NOTES_TREE_SEL_CHANGED,
+    NotesTreeCtrl2,
     NotesTreeItem,
 )
+from outwiker.gui.guiconfig import TreeConfig
 from outwiker.gui.theme import Theme
 
 
@@ -71,7 +64,7 @@ class NotesTree(wx.Window):
         self._EXTRA_ICON_READONLY_TITLE = "readonly"
 
         # (title, iconId)
-        self._pagesExtraIcons: List[Tuple[str, str]] = []
+        self._pagesExtraIcons: list[tuple[str, str]] = []
 
         self.treeCtrl = NotesTreeCtrl2(self, self._theme)
         self._initTreeCtrl()
@@ -304,7 +297,7 @@ class NotesTree(wx.Window):
         params = NotesTreeItemsPreparingParams(items)
         self._application.onNotesTreeItemsPreparing(page, params)
 
-    def _updateExtraIcons(self, items: List[NotesTreeItem]):
+    def _updateExtraIcons(self, items: list[NotesTreeItem]):
         wikiroot = self._application.wikiroot
         if wikiroot is None:
             return
@@ -376,7 +369,7 @@ class NotesTree(wx.Window):
 
     def _addTreeItemsToPage(self, page: WikiPage):
         current_page = page
-        pages: List[WikiPage] = page.children[:]
+        pages: list[WikiPage] = page.children[:]
         while current_page is not None and not self.treeCtrl.pageInTree(current_page):
             parent = current_page.parent
             if parent is not None:
@@ -481,7 +474,7 @@ class NotesTree(wx.Window):
     def expand(self, page):
         self.treeCtrl.expand(page)
 
-    def _setRoot(self, rootPage: Optional[BasePage]):
+    def _setRoot(self, rootPage: BasePage | None):
         """
         Обновить дерево
         """

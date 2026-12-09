@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
+from outwiker.gui.controls.hotkeyctrl import EVT_HOTKEY_EDIT, HotkeyCtrl
 from outwiker.gui.dialogs.messagebox import MessageBox
-from outwiker.gui.controls.hotkeyctrl import HotkeyCtrl, EVT_HOTKEY_EDIT
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
 

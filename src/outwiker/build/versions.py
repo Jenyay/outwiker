@@ -1,20 +1,18 @@
-# -*- coding: utf-8 -*-
 
 import os
-from typing import Tuple
 
 import outwiker
-from outwiker.core.appinfo import AppInfo
-from outwiker.core.appinfofactory import AppInfoFactory
-from outwiker.utilites.textfile import readTextFile
-from outwiker.utilites.downloader import Downloader
 from outwiker.build.defines import (
     DOWNLOAD_TIMEOUT,
+    NEED_FOR_BUILD_DIR,
+    OUTWIKER_VERSIONS_FILENAME,
     PLUGIN_INFO_FILENAME,
     PLUGINS_DIR,
-    OUTWIKER_VERSIONS_FILENAME,
-    NEED_FOR_BUILD_DIR
 )
+from outwiker.core.appinfo import AppInfo
+from outwiker.core.appinfofactory import AppInfoFactory
+from outwiker.utilites.downloader import Downloader
+from outwiker.utilites.textfile import readTextFile
 
 
 def readAppInfo(fname: str) -> AppInfo:
@@ -40,7 +38,7 @@ def getOutwikerAppInfo():
                                     OUTWIKER_VERSIONS_FILENAME))
 
 
-def getOutwikerVersion() -> Tuple[str, str]:
+def getOutwikerVersion() -> tuple[str, str]:
     """
     Return a tuple: (version number, build number)
     """
@@ -55,7 +53,7 @@ def getOutwikerVersionStr() -> str:
     Return version as "x.x.x.xxx" string
     '''
     version = getOutwikerVersion()
-    return u'{}.{}'.format(version[0], version[1])
+    return f'{version[0]}.{version[1]}'
 
 
 def getPluginInfoPath(plugin):

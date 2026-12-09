@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 
-from typing import Optional
 
 from outwiker.core.application import Application
 
 
-def toggleBookmarkForCurrentPage(application: Application) -> Optional[bool]:
+def toggleBookmarkForCurrentPage(application: Application) -> bool | None:
     selected_page = application.selectedPage
 
     if selected_page is None:

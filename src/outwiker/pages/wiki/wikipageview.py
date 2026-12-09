@@ -1,46 +1,45 @@
-# -*- coding: utf-8 -*-
 
-import wx
 import os
 import re
 from io import StringIO
+
+import wx
 
 from outwiker.actions.polyactionsid import *
 from outwiker.app.services.texteditor import insertCurrentDate
 from outwiker.core.standardcolors import StandardColors
 from outwiker.core.system import getBuiltinImagePath
-from outwiker.gui.guiconfig import GeneralGuiConfig
 from outwiker.gui.defines import RECENT_COLORS_COUNT
+from outwiker.gui.guiconfig import GeneralGuiConfig
 from outwiker.utilites.collections import update_recent
 
 from . import defines
-from .wikieditor import WikiEditor
-from .wikiconfig import WikiConfig
+from .actions.attachlist import WikiAttachListAction
+from .actions.childlist import WikiChildListAction
+from .actions.dates import WikiDateCreationAction, WikiDateEditionAction
+from .actions.fontsizebig import WikiFontSizeBigAction
+from .actions.fontsizesmall import WikiFontSizeSmallAction
+from .actions.include import WikiIncludeAction
+from .actions.link import insertLink
+from .actions.listitemstyle import ListItemStyleAction
+from .actions.multilineblock import MultilineBlockAction
+from .actions.nonparsed import WikiNonParsedAction
+from .actions.thumb import WikiThumbAction
+from .actions.wikistyle import WikiStyleAdvancedAction, WikiStyleOnlyAction
 from .basewikipageview import BaseWikiPageView
 from .tableactions import (
     getInsertTableActionFunc,
-    getInsertTableRowsActionFunc,
     getInsertTableCellActionFunc,
+    getInsertTableRowsActionFunc,
 )
-from .wikistyleutils import turnBlockOrInline, selectColor
-
-from .actions.fontsizebig import WikiFontSizeBigAction
-from .actions.fontsizesmall import WikiFontSizeSmallAction
-from .actions.nonparsed import WikiNonParsedAction
-from .actions.thumb import WikiThumbAction
-from .actions.link import insertLink
-from .actions.attachlist import WikiAttachListAction
-from .actions.childlist import WikiChildListAction
-from .actions.include import WikiIncludeAction
-from .actions.dates import WikiDateCreationAction, WikiDateEditionAction
-from .actions.wikistyle import WikiStyleOnlyAction, WikiStyleAdvancedAction
-from .actions.multilineblock import MultilineBlockAction
-from .actions.listitemstyle import ListItemStyleAction
+from .wikiconfig import WikiConfig
+from .wikieditor import WikiEditor
+from .wikistyleutils import selectColor, turnBlockOrInline
 
 
 class WikiPageView(BaseWikiPageView):
     def __init__(self, parent, application):
-        super(WikiPageView, self).__init__(parent, application)
+        super().__init__(parent, application)
 
     def Clear(self):
         super().Clear()
@@ -79,10 +78,10 @@ class WikiPageView(BaseWikiPageView):
         Перегрузка метода из BaseTextPanel
         """
         fname_quotes = [
-            '"{}"'.format(fname) if " " in fname else fname for fname in fnames
+            f'"{fname}"' if " " in fname else fname for fname in fnames
         ]
 
-        return " ".join(["Attach:{}".format(fname) for fname in fname_quotes])
+        return " ".join([f"Attach:{fname}" for fname in fname_quotes])
 
     @property
     def commandsMenu(self):
@@ -802,7 +801,7 @@ class WikiPageView(BaseWikiPageView):
         old_sel_end = editor.GetSelectionEnd()
         first_line, last_line = editor.GetSelectionLines()
 
-        prefix_regex = re.compile("^(!!+\\s+)*", re.U | re.M)
+        prefix_regex = re.compile("^(!!+\\s+)*", re.UNICODE | re.MULTILINE)
 
         editor.BeginUndoAction()
 
@@ -906,7 +905,7 @@ class WikiPageView(BaseWikiPageView):
 
             color_str = StandardColors[color] if color in StandardColors else color
 
-            text_begin = "%{color}%".format(color=color_str)
+            text_begin = f"%{color_str}%"
             text_end = "%%"
             turnBlockOrInline(editor, text_begin, text_end)
 
@@ -927,9 +926,9 @@ class WikiPageView(BaseWikiPageView):
             color_str = StandardColors[color] if color in StandardColors else color
 
             if color_str.startswith("#") or color_str.startswith("rgb("):
-                text_begin = "%bgcolor={color}%".format(color=color_str)
+                text_begin = f"%bgcolor={color_str}%"
             else:
-                text_begin = "%bg-{color}%".format(color=color_str)
+                text_begin = f"%bg-{color_str}%"
 
             text_end = "%%"
             turnBlockOrInline(editor, text_begin, text_end)

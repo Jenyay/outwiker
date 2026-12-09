@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from abc import ABC, abstractmethod
 
@@ -241,9 +240,7 @@ class ColumnsFactory:
     def toString(columns: list[BaseColumn]) -> str:
         return ",".join(
             [
-                "{name}:{width}:{visible}".format(
-                    name=col.name, width=col.width, visible=col.visible
-                )
+                f"{col.name}:{col.width}:{col.visible}"
                 for col in columns
             ]
         )

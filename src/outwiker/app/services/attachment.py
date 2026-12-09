@@ -1,21 +1,19 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import os
 import os.path
 import shutil
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, List, Union
 
 import wx
 
-from outwiker.core.treetools import testreadonly
+from outwiker.app.services.messages import showError
 from outwiker.core.attachment import Attachment
 from outwiker.core.events import BeginAttachRenamingParams
 from outwiker.core.exceptions import ReadonlyException
+from outwiker.core.treetools import testreadonly
 from outwiker.gui.dialogs.overwritedialog import OverwriteDialog
-from outwiker.app.services.messages import showError
-
 
 logger = logging.getLogger("outwiker.app.services.attachment")
 
@@ -65,7 +63,7 @@ def renameAttach(
 
     try:
         os.replace(fname_src_full, fname_dest_full)
-    except (IOError, shutil.Error) as e:
+    except (OSError, shutil.Error) as e:
         text = _("Error renaming file\n{} -> {}\n{}").format(
             fname_src, fname_dest, str(e)
         )
@@ -81,7 +79,7 @@ def renameAttach(
 def attachFiles(
     parent: wx.Window,
     page: "outwiker.core.tree.WikiPage",
-    files: List[str],
+    files: list[str],
     subdir: str = ".",
 ):
     """
@@ -97,7 +95,7 @@ def attachFiles(
     if not files:
         return
 
-    def _expandFiles(files: Iterable[Union[str, Path]]) -> Iterable[Path]:
+    def _expandFiles(files: Iterable[str | Path]) -> Iterable[Path]:
         """
         Returns list of all files (not directories) in subdirectories including
         """
@@ -119,8 +117,8 @@ def attachFiles(
         return result
 
     def _getRelativeSubdirs(
-        root: Path, expanded_files: Iterable[Union[str, Path]]
-    ) -> List[Path]:
+        root: Path, expanded_files: Iterable[str | Path]
+    ) -> list[Path]:
         result = []
         for fname in expanded_files:
             path = Path(fname)
@@ -168,7 +166,7 @@ def attachFiles(
     for current_subdir in new_relative_subdirs:
         try:
             Path(attach_root, subdir, current_subdir).mkdir(parents=True, exist_ok=True)
-        except IOError:
+        except OSError:
             text = _("Can't create directory: {}").format(current_subdir)
             logger.error(text)
             showError(parent, text)
@@ -179,7 +177,7 @@ def attachFiles(
         attach_subdir = Path(attach_root, subdir, fname_relative.parent)
         try:
             Attachment(page).attach([source_full], attach_subdir)
-        except (IOError, shutil.Error) as e:
+        except (OSError, shutil.Error) as e:
             text = _("Error copying files\n{0}").format(str(e))
             logger.error(text)
             showError(parent, text)
@@ -202,7 +200,7 @@ def createSubdir(page, application):
         index = 1
 
         while (root / dirname).exists():
-            dirname = "{name} ({index})".format(name=default_subdir_name, index=index)
+            dirname = f"{default_subdir_name} ({index})"
             index += 1
 
         try:
@@ -210,7 +208,7 @@ def createSubdir(page, application):
             application.onBeginAttachRenaming(
                 page, BeginAttachRenamingParams(str(dirname))
             )
-        except IOError as e:
+        except OSError as e:
             message = _("Can't create folder {} for attachments").format(dirname)
             showError(application.mainWindow, message)
             logger.error(

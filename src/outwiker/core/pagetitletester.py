@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import re
 from abc import ABCMeta, abstractmethod
@@ -86,7 +85,6 @@ class PageTitleTester(metaclass=ABCMeta):
         If there are errors in the future page title, a
         PageTitleError exception is raised.
         """
-        pass
 
     @abstractmethod
     def _testForWarning(self, title):
@@ -94,7 +92,6 @@ class PageTitleTester(metaclass=ABCMeta):
         If there are warnings in the future page title, a
         PageTitleWarning exception is raised.
         """
-        pass
 
     def replaceDangerousSymbols(self, title, replacement):
         """Replace dangerous symbols by 'replacement'"""

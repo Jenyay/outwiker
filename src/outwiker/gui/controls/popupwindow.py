@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
 
-from typing import Optional, Tuple
 
 import wx
 
 from outwiker.gui.theme import Theme
 
 
-def _getBestPosition(popupWindow, mainWindow) -> Tuple[int, int]:
+def _getBestPosition(popupWindow, mainWindow) -> tuple[int, int]:
     """
     Рассчитывает координаты окна таким образом, чтобы оно было около
     курсора, но не вылезало за пределы окна
@@ -46,8 +44,8 @@ class PopupWindow(wx.PopupTransientWindow):
     def Popup(
         self,
         mainWindow: wx.Window,
-        position: Optional[Tuple[int, int]] = None,
-        size: Optional[Tuple[int, int]] = None,
+        position: tuple[int, int] | None = None,
+        size: tuple[int, int] | None = None,
     ):
         self.Dismiss()
         self.Layout()

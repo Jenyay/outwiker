@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
 
-from typing import Tuple
 
 import wx
 import wx.lib.agw.toasterbox as tb
 
-from outwiker.gui.theme import Theme
 from outwiker.gui.guiconfig import GeneralGuiConfig
+from outwiker.gui.theme import Theme
 
 
 class ToasterController:
@@ -28,7 +26,7 @@ class ToasterController:
     def _onPreferencesDialogClose(self, dialog):
         self._updateSettings()
 
-    def _calcPopupPos(self, width, height) -> Tuple[int, int]:
+    def _calcPopupPos(self, width, height) -> tuple[int, int]:
         rect = self._parent.GetRect()
         x = rect.GetRight() - width
         y = rect.GetBottom() - height

@@ -1,6 +1,4 @@
-# -*- coding: utf-8 -*-
 
-from typing import List, Optional
 
 import wx
 from wx.lib.newevent import NewEvent
@@ -8,12 +6,10 @@ from wx.lib.newevent import NewEvent
 from outwiker.core.system import getBuiltinImagePath
 from outwiker.core.tagscommands import getTagsString, parseTagsList
 from outwiker.core.tagslist import TagsList
-from outwiker.gui.tagscloud import TagsCloud
-from outwiker.gui.tagscloud import EVT_TAG_LEFT_DOWN
 from outwiker.gui.controls.popupwindow import PopupWindow
 from outwiker.gui.images import readImage
+from outwiker.gui.tagscloud import EVT_TAG_LEFT_DOWN, TagsCloud
 from outwiker.gui.theme import Theme
-
 
 TagsListChangedEvent, EVT_TAGS_LIST_CHANGED = NewEvent()
 
@@ -24,7 +20,7 @@ class TagsPopupWindow(PopupWindow):
     ):
         self._theme = theme
         self._enable_active_tags_filter = enable_active_tags_filter
-        self._tagsList: Optional[TagsList] = None
+        self._tagsList: TagsList | None = None
         super().__init__(parent, self._theme)
         self.SetMinSize((350, 250))
         self.SetSize(self.GetMinSize())
@@ -66,7 +62,7 @@ class TagsAutocompleter(wx.TextCompleterSimple):
         super().__init__()
         self._tags = sorted(tagsList.tags)
 
-    def GetCompletions(self, prefix: str) -> List[str]:
+    def GetCompletions(self, prefix: str) -> list[str]:
         prefix_src = prefix
         pos_comma = prefix.rfind(",")
 
@@ -99,7 +95,7 @@ class TagsSelector(wx.Panel):
         self._theme = theme
         self._popup_height = 250
 
-        self._tagsList: Optional[TagsList] = None
+        self._tagsList: TagsList | None = None
 
         self.tagsTextCtrl = wx.TextCtrl(self, -1, "")
 
@@ -122,13 +118,13 @@ class TagsSelector(wx.Panel):
         self._layout()
 
     @property
-    def tags(self) -> List[str]:
+    def tags(self) -> list[str]:
         tagsString = self.tagsTextCtrl.GetValue().strip().lower()
         tags = parseTagsList(tagsString)
         return tags
 
     @tags.setter
-    def tags(self, tags: List[str]):
+    def tags(self, tags: list[str]):
         tagsString = getTagsString(tags)
         self.tagsTextCtrl.SetValue(tagsString)
 

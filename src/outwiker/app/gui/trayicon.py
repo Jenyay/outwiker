@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 
-import os
 import logging
+import os
 
 import wx
 import wx.adv
@@ -10,7 +9,6 @@ from outwiker.app.gui.mainwindowtools import getMainWindowTitle
 from outwiker.app.services.application import exit
 from outwiker.core.system import getBuiltinImagePath
 from outwiker.gui.guiconfig import TrayConfig
-
 
 logger = logging.getLogger("outwiker.gui.trayicon")
 
@@ -26,7 +24,7 @@ def getTrayIconController(application, parentWnd) -> "TrayIconController":
 
 class TrayIconController(wx.EvtHandler):
     def __init__(self, application, mainWnd, iconFileName):
-        super(TrayIconController, self).__init__()
+        super().__init__()
         self.mainWnd = mainWnd
         self._application = application
         self._iconFileName = iconFileName

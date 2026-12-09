@@ -1,17 +1,16 @@
-# -*- coding: utf-8 -*-
 
 import wx
 
-from outwiker.gui.testeddialog import TestedDialog
-from outwiker.gui.controls.datetimeformatctrl import DateTimeFormatCtrl
 from outwiker.core.system import getBuiltinImagePath
+from outwiker.gui.controls.datetimeformatctrl import DateTimeFormatCtrl
+from outwiker.gui.defines import BUTTON_ICON_HEIGHT, BUTTON_ICON_WIDTH
 from outwiker.gui.images import readImage
-from outwiker.gui.defines import BUTTON_ICON_WIDTH, BUTTON_ICON_HEIGHT
+from outwiker.gui.testeddialog import TestedDialog
 
 
 class DateFormatDialog(TestedDialog):
     def __init__(self, parent, message, title, initial=""):
-        super(DateFormatDialog, self).__init__(parent)
+        super().__init__(parent)
 
         self.__createGui()
 

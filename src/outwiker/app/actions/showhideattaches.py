@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from outwiker.app.gui.mainwindowtools import showHideAttachPanel
 from outwiker.gui.baseaction import BaseAction

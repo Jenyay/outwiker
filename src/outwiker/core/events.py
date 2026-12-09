@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
 
 from dataclasses import dataclass, field
-from typing import List, Optional
 
 from outwiker.gui.defines import ID_MOUSE_LEFT
 
@@ -414,7 +412,7 @@ class BeginAttachRenamingParams:
 
     # Name of renamed attached file or directory.
     # Rename selected item if renamed_item is None.
-    renamed_item: Optional[str] = None
+    renamed_item: str | None = None
 
 
 @dataclass(frozen=True)
@@ -424,7 +422,7 @@ class AttachSelectionChangedParams:
     """
 
     # Current selected attachments
-    selection: List[str] = field(default_factory=list)
+    selection: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -433,7 +431,7 @@ class NotesTreeItemsPreparingParams:
     Parameters for onNotesTreeChangeOrderItem
     """
 
-    visible_items: List["NotesTreeItem"] = field(default_factory=list)
+    visible_items: list["NotesTreeItem"] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -442,7 +440,7 @@ class BookmarksChangedParams:
     ACTION_REMOVE_FROM_BOOKMARKS = 2
     ACTION_FULL_UPDATE = 3
     bookmarks: "outwiker.core.Bookmarks" = None
-    pages: List["WikiPage"] = field(default_factory=list)
+    pages: list["WikiPage"] = field(default_factory=list)
     action: int = 0
 
 
@@ -452,7 +450,7 @@ class ForceNotesTreeItemsUpdate:
     Parameters for onForceNotesTreeItemsUpdate
     """
 
-    pages: List["outwiker.core.tree.BaseWikiPage"] = field(default_factory=list)
+    pages: list["outwiker.core.tree.BaseWikiPage"] = field(default_factory=list)
 
 
 @dataclass
@@ -461,7 +459,7 @@ class RequestSelectedTextResult:
     Result for RequestSelectedText event
     """
 
-    selected_text: Optional[str] = None
+    selected_text: str | None = None
 
 
 @dataclass

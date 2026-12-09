@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
 
-import os
 import math
-from typing import Collection, Dict, List, Optional, Tuple
-from collections.abc import Iterable
+import os
+from collections.abc import Collection, Iterable
 from datetime import datetime
 
 import wx
@@ -116,13 +114,13 @@ class TagLabel2:
         self._x = x
         self._y = y
 
-    def getSize(self) -> Tuple[int, int]:
+    def getSize(self) -> tuple[int, int]:
         return (self.geometry.width, self.geometry.height)
 
-    def getPosition(self) -> Tuple[int, int]:
+    def getPosition(self) -> tuple[int, int]:
         return (self._x, self._y)
 
-    def getPositionMax(self) -> Tuple[int, int]:
+    def getPositionMax(self) -> tuple[int, int]:
         return (self._x + self.geometry.width, self._y + self.geometry.height)
 
     def Show(self, visible=True):
@@ -139,7 +137,7 @@ class TagLabel2:
     def _calc_em(self) -> int:
         return self._calc_text_size("Q", self._max_font_size)[1]
 
-    def _calc_text_size(self, text: str, font_size: int) -> Tuple[int, int]:
+    def _calc_text_size(self, text: str, font_size: int) -> tuple[int, int]:
         with wx.ClientDC(self._parent) as dc:
             font = wx.Font(wx.FontInfo(font_size))
             dc.SetFont(font)
@@ -372,7 +370,7 @@ class _TagPainter:
             elif label.isHovered and label.isMarked:
                 self._draw_remove_button(label, gc, x0, y0)
 
-    def _calc_text_size(self, text: str, font_size: int) -> Tuple[int, int]:
+    def _calc_text_size(self, text: str, font_size: int) -> tuple[int, int]:
         with wx.ClientDC(self._parent) as dc:
             font = wx.Font(wx.FontInfo(font_size))
             dc.SetFont(font)
@@ -528,13 +526,13 @@ class TagsCloud(wx.Panel):
         self._oldSize = (-1, -1)
 
         self._filter = ""
-        self._tags: Optional[TagsList] = None
-        self._filtered_tags: List[str] = []
+        self._tags: TagsList | None = None
+        self._filtered_tags: list[str] = []
 
         # Ключ - имя метки, значение - контрол, отображающий эту метку
-        self._labels: Dict[str, TagLabel2] = {}
+        self._labels: dict[str, TagLabel2] = {}
 
-        self._prevLabelHovered: Optional[TagLabel2] = None
+        self._prevLabelHovered: TagLabel2 | None = None
 
         self._create_gui()
         self._tag_painter = _TagPainter(self._tags_panel, self._theme)
@@ -569,7 +567,7 @@ class TagsCloud(wx.Panel):
         ):
             self._tag_painter.update_theme(self._theme)
 
-    def _findLabel(self, x, y) -> Optional[TagLabel2]:
+    def _findLabel(self, x, y) -> TagLabel2 | None:
         result = None
 
         for label in self._labels.values():
@@ -592,7 +590,7 @@ class TagsCloud(wx.Panel):
 
         return result
 
-    def _getMouseCoord(self, event) -> Tuple[int, int]:
+    def _getMouseCoord(self, event) -> tuple[int, int]:
         return (event.GetX(), event.GetY() + self.getScrolledY()[0])
 
     def _setLabelHover(self, label: TagLabel2, value: bool):
@@ -682,7 +680,7 @@ class TagsCloud(wx.Panel):
     def _onMiddleUp(self, event):
         self._callTagEvent(event, "onMiddleUp")
 
-    def getScrolledY(self) -> Tuple[int, int]:
+    def getScrolledY(self) -> tuple[int, int]:
         ymin = (
             self._tags_panel.GetScrollPos(wx.VERTICAL)
             * self._tags_panel.GetScrollPixelsPerUnit()[1]
@@ -857,7 +855,7 @@ class TagsCloud(wx.Panel):
 
         self._layoutTags()
 
-    def _filter_tags(self, tags: List[str], active_only: bool) -> List[str]:
+    def _filter_tags(self, tags: list[str], active_only: bool) -> list[str]:
         return list(
             filter(
                 lambda tag_name: (
@@ -913,8 +911,7 @@ class TagsCloud(wx.Panel):
             return count
 
         for tag in self._tags:
-            if len(self._tags[tag]) > count:
-                count = len(self._tags[tag])
+            count = max(count, len(self._tags[tag]))
 
         return count
 

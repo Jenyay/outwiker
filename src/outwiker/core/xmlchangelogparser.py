@@ -1,15 +1,14 @@
 from datetime import datetime
 from xml.etree import ElementTree
-from typing import List, Optional
 
 from .dataforlanguage import DataForLanguage
-from .xmlchangelog import (
-    XmlChangeLog,
-    XmlChangeItem,
-    XmlDownload,
-    XmlChangeLogVersionInfo,
-)
 from .version_xmlrequirements_factory import XmlRequirementsFactory
+from .xmlchangelog import (
+    XmlChangeItem,
+    XmlChangeLog,
+    XmlChangeLogVersionInfo,
+    XmlDownload,
+)
 
 
 class XmlChangelogParser:
@@ -62,7 +61,7 @@ class XmlChangelogParser:
     def _setChangeLog(
         cls,
         tag_version: ElementTree.Element,
-        changes: "DataForLanguage[List[XmlChangeItem]]",
+        changes: "DataForLanguage[list[XmlChangeItem]]",
     ):
         for tag_changes in tag_version.findall(cls.TAG_VERSION_CHANGES):
             language = tag_changes.get(cls.ATTRIBUTE_LANGUAGE, "")
@@ -76,7 +75,7 @@ class XmlChangelogParser:
 
     @classmethod
     def _addDownloads(
-        cls, tag_version: ElementTree.Element, downloads: "List[XmlDownload]"
+        cls, tag_version: ElementTree.Element, downloads: "list[XmlDownload]"
     ):
         for tag_download in tag_version.findall(cls.TAG_VERSION_DOWNLOAD):
             href = tag_download.get(cls.ATTRIBUTE_DOWNLOAD_HREF)

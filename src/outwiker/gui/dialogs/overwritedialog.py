@@ -1,13 +1,12 @@
-# -*- coding: utf-8 -*-
 
-from os import stat_result
 import os.path
 from datetime import datetime
+from os import stat_result
 
 import wx
 
 from outwiker.core.system import getImagesDir
-from outwiker.gui.defines import BUTTON_ICON_WIDTH, BUTTON_ICON_HEIGHT
+from outwiker.gui.defines import BUTTON_ICON_HEIGHT, BUTTON_ICON_WIDTH
 from outwiker.gui.images import readImage
 from outwiker.gui.testeddialog import TestedDialog
 
@@ -140,7 +139,7 @@ class OverwriteDialog(TestedDialog):
         size_label = _("{size:_d} bytes").format(size=info.st_size).replace("_", " ")
 
         date = datetime.fromtimestamp(info.st_mtime)
-        date_label = "{date:%c}".format(date=date)
+        date_label = f"{date:%c}"
 
         self._newFileSizeLabel.SetLabel(size_label)
         self._newFileDateLabel.SetLabel(date_label)
@@ -149,7 +148,7 @@ class OverwriteDialog(TestedDialog):
         size_label = _("{size:_d} bytes").format(size=info.st_size).replace("_", " ")
 
         date = datetime.fromtimestamp(info.st_mtime)
-        date_label = "{date:%c}".format(date=date)
+        date_label = f"{date:%c}"
 
         self._oldFileSizeLabel.SetLabel(size_label)
         self._oldFileDateLabel.SetLabel(date_label)

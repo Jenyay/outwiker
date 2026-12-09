@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 
-from abc import ABCMeta, abstractmethod
 import re
-from typing import Dict
+from abc import ABCMeta, abstractmethod
 
 
-class Command(object, metaclass=ABCMeta):
+class Command(metaclass=ABCMeta):
     """
     Абстрактный базовый класс для команд.
     """
@@ -22,7 +20,6 @@ class Command(object, metaclass=ABCMeta):
         """
         Возвращает имя команды, которую обрабатывает класс
         """
-        pass
 
     @abstractmethod
     def execute(self, params: str, content: str) -> str:
@@ -30,10 +27,9 @@ class Command(object, metaclass=ABCMeta):
         Запустить команду на выполнение.
         Метод возвращает текст, который будет вставлен на место команды в вики-нотации
         """
-        pass
 
     @staticmethod
-    def parseParams(params: str) -> Dict[str, str]:
+    def parseParams(params: str) -> dict[str, str]:
         """
         Parse params string into parts: key - value. Key may contain a dot.
         Sample params:

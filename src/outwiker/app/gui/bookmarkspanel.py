@@ -1,16 +1,16 @@
 import wx
 
 from outwiker.core.application import Application
-from outwiker.gui.guiconfig import BookmarksPaneConfig
 from outwiker.core.system import getBuiltinImagePath
-from outwiker.gui.controls.pagelist_columns import ColumnsFactory
-from outwiker.gui.images import readImage
-from outwiker.gui.theme import Theme
 from outwiker.gui.controls.pagelist import (
-    PageList,
     EVT_PAGE_ACTIVATED,
+    PageList,
     PageListChangeHeadersMixin,
 )
+from outwiker.gui.controls.pagelist_columns import ColumnsFactory
+from outwiker.gui.guiconfig import BookmarksPaneConfig
+from outwiker.gui.images import readImage
+from outwiker.gui.theme import Theme
 
 
 class BookmarksPanel(wx.Panel):

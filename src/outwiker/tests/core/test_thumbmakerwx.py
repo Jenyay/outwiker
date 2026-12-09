@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 """
 Tests for ThumbmakerWx
@@ -8,8 +7,8 @@ import os
 
 import pytest
 
-from outwiker.core.thumbmakerwx import ThumbmakerWx
 from outwiker.core.thumbexception import ThumbException
+from outwiker.core.thumbmakerwx import ThumbmakerWx
 from outwiker.tests.utils import getImageSize
 
 IMAGES_DIR = "testdata/images"

@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
 
-from .searchpage import SearchPageFactory
 from .defines import PAGE_TYPE_STRING
+from .searchpage import SearchPageFactory
 
 
-class SearchPageController(object):
+class SearchPageController:
     """GUI controller for text page"""
 
     def __init__(self, application):

@@ -1,4 +1,3 @@
-# coding: utf-8
 
 import wx
 
@@ -52,7 +51,7 @@ class RemoveAttachesActionForAttachPanel(BaseAction):
             ):
                 try:
                     Attachment(self._application.selectedPage).removeAttach(files)
-                except IOError as e:
+                except OSError as e:
                     showError(self._application.mainWindow, str(e))
 
                 attachPanel.updateAttachments()

@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
 
-from typing import List
 
 import wx
-import wx.lib.newevent
 import wx.lib.agw.ultimatelistctrl as ULC
+import wx.lib.newevent
 
+from outwiker.core.system import getBuiltinImagePath
 from outwiker.core.tree import WikiPage
-from outwiker.core.system import getBuiltinImagePath, getOS
+from outwiker.gui.defines import ICONS_HEIGHT, ICONS_WIDTH
 from outwiker.gui.imagelistcache import ImageListCache
-from outwiker.gui.defines import ICONS_WIDTH, ICONS_HEIGHT
+
 from .pagelist_columns import BaseColumn
 
 # Событие, возникающее при клике по элементу, описывающий страницу
@@ -160,7 +159,7 @@ class PageList(wx.Panel):
     def getPageList(self) -> list[WikiPage]:
         return self._pages[:]
 
-    def setColumns(self, columns: List[BaseColumn]):
+    def setColumns(self, columns: list[BaseColumn]):
         self._columns = columns
         self._createColumns()
         self._updatePageList()
@@ -286,7 +285,7 @@ class PageList(wx.Panel):
             col.width = self._listCtrl.GetColumnWidth(n)
             n += 1
 
-    def getColumns(self) -> List[BaseColumn]:
+    def getColumns(self) -> list[BaseColumn]:
         return self._columns[:]
 
     def getSelectedIndex(self) -> None | int:

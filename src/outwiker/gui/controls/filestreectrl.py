@@ -1,19 +1,17 @@
-# -*- coding=utf-8 -*-
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import List, Union, Callable, Optional
 
 import wx
 from wx.lib.agw.customtreectrl import (
-    CustomTreeCtrl,
-    GenericTreeItem,
     TR_AUTO_CHECK_CHILD,
     TR_AUTO_CHECK_PARENT,
+    CustomTreeCtrl,
+    GenericTreeItem,
 )
 
 from outwiker.core.attachment import Attachment
 from outwiker.core.system import getOS
-
 
 FilesTreeSelChangedEvent, EVT_FILES_TREE_SEL_CHANGED = wx.lib.newevent.NewEvent()
 
@@ -22,8 +20,8 @@ class FilesTreeCtrl(wx.Panel):
     def __init__(self, parent, id=wx.ID_ANY, check_boxes=False):
         super().__init__(parent, id=id)
         self._check_boxes = check_boxes
-        self._root_dir: Optional[Path] = None
-        self._filter_func: Optional[Callable[[Path], bool]] = None
+        self._root_dir: Path | None = None
+        self._filter_func: Callable[[Path], bool] | None = None
 
         self._items_relative = {}
         self._items_full = {}
@@ -71,15 +69,15 @@ class FilesTreeCtrl(wx.Panel):
         self._items_relative = {}
         self._items_full = {}
 
-    def SetFilterFunc(self, filter: Optional[Callable[[Path], bool]] = None):
+    def SetFilterFunc(self, filter: Callable[[Path], bool] | None = None):
         self._filter_func = filter
         self.Update()
 
-    def SetRootDir(self, root_dir: Union[Path, str]):
+    def SetRootDir(self, root_dir: Path | str):
         self._root_dir = Path(root_dir)
         self.Update()
 
-    def GetRootDir(self) -> Optional[Union[Path, str]]:
+    def GetRootDir(self) -> Path | str | None:
         return self._root_dir
 
     def Update(self):
@@ -120,7 +118,7 @@ class FilesTreeCtrl(wx.Panel):
 
         return full_path
 
-    def SetSelectionRelative(self, path_relative: Union[str, Path]) -> bool:
+    def SetSelectionRelative(self, path_relative: str | Path) -> bool:
         path_relative = str(path_relative).replace("\\", "/")
         item = self._items_relative.get(path_relative)
 
@@ -132,7 +130,7 @@ class FilesTreeCtrl(wx.Panel):
 
         return item is not None
 
-    def SetSelectionFull(self, path_full: Union[str, Path]) -> bool:
+    def SetSelectionFull(self, path_full: str | Path) -> bool:
         path_full = str(path_full).replace("\\", "/")
         item = self._items_full.get(path_full)
 
@@ -147,7 +145,7 @@ class FilesTreeCtrl(wx.Panel):
     def GetCount(self) -> int:
         return self._tree_ctrl.GetCount()
 
-    def _getCheckedChildren(self, parent_item: GenericTreeItem, checked_list: List):
+    def _getCheckedChildren(self, parent_item: GenericTreeItem, checked_list: list):
         if parent_item is not None:
             item, cookie = self._tree_ctrl.GetFirstChild(parent_item)
             while item is not None:

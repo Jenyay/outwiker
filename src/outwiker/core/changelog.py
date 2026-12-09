@@ -1,7 +1,5 @@
-# -*- coding: utf-8 -*-
 
 from datetime import datetime
-from typing import List, Optional
 
 from .version import Version
 from .version_requirements import Requirements
@@ -13,7 +11,7 @@ class ChangeItem:
 
 
 class DownloadInfo:
-    def __init__(self, href: str, requirements: Optional[Requirements] = None):
+    def __init__(self, href: str, requirements: Requirements | None = None):
         self.href = href
         self.requirements = requirements
 
@@ -22,9 +20,9 @@ class VersionInfo:
     def __init__(
         self,
         version: Version,
-        date: Optional[datetime],
-        downloads: "List[DownloadInfo]",
-        changes: "List[ChangeItem]",
+        date: datetime | None,
+        downloads: "list[DownloadInfo]",
+        changes: "list[ChangeItem]",
     ):
         self.version = version
         self.date = date
@@ -33,11 +31,11 @@ class VersionInfo:
 
 
 class ChangeLog:
-    def __init__(self, versions: List[VersionInfo]):
+    def __init__(self, versions: list[VersionInfo]):
         self.versions = versions
 
     @property
-    def latestVersion(self) -> Optional[VersionInfo]:
+    def latestVersion(self) -> VersionInfo | None:
         """Return self.versions item with biggest version number."""
         if len(self.versions) == 0:
             return None

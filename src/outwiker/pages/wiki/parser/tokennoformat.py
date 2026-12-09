@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 
 from pyparsing import QuotedString
 
 from .utils import noConvert
 
 
-class NoFormatFactory(object):
+class NoFormatFactory:
     """
     Фабрика для создания токена "без форматирования"
     """
@@ -15,7 +14,7 @@ class NoFormatFactory(object):
         return NoFormatToken(parser).getToken()
 
 
-class NoFormatToken(object):
+class NoFormatToken:
     noFormatStart = "[="
     noFormatEnd = "=]"
 

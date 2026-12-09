@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import logging
 import sys
@@ -9,7 +8,6 @@ from outwiker.core.commandline import CommandLine, CommandLineException
 from outwiker.core.treetools import findPage
 from outwiker.gui.guiconfig import GeneralGuiConfig
 
-
 logger = logging.getLogger("outwiker.app.core.starter")
 
 
@@ -18,7 +16,6 @@ class StarterExit(Exception):
     Исключение бросается, если нужно прервать выполнение программы
     """
 
-    pass
 
 
 class Starter:
@@ -87,7 +84,7 @@ class Starter:
 
         # Вывод информации о версии
         if self._commandLine.version:
-            print(r"""OutWiker {ver}""".format(ver=outwiker.getVersionStr()))
+            print(rf"""OutWiker {outwiker.getVersionStr()}""")
             raise StarterExit
 
     def __openRecentWiki(self):

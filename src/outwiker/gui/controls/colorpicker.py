@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 # ----------------------------------------------------------------------------
 # Name:         ColorPicker.py
@@ -125,7 +124,7 @@ EVT_COLOURSELECT = wx.PyEventBinder(wxEVT_COMMAND_COLOURSELECT, 1)
 # ----------------------------------------------------------------------------
 
 
-class CustomColourData(object):
+class CustomColourData:
     """
     A simple container for tracking custom colours to be shown in the colour
     dialog, and which facilitates reuse of this collection across multiple
@@ -191,7 +190,7 @@ class ColorPicker(wx.Button):
 
         size = wx.Size(*size)
 
-        super(ColorPicker, self).__init__(
+        super().__init__(
             parent, id, pos=pos, size=size, style=style, name="ColorPicker"
         )
 
@@ -326,7 +325,7 @@ class ColorPicker(wx.Button):
             self.SetColour(data.GetColour())
             if self.customColours:
                 self.customColours.Colours = [
-                    data.GetCustomColour(idx) for idx in range(0, 16)
+                    data.GetCustomColour(idx) for idx in range(16)
                 ]
 
         dlg.Destroy()

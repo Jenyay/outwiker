@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
+
+import outwiker.core.cssclasses as css
 
 from .tokenblock import SimpleNestedBlock
 from .tokenlinebreak import LineBreakToken
-
-import outwiker.core.cssclasses as css
 
 
 class QuoteFactory:
@@ -19,7 +18,7 @@ class QuoteFactory:
 class QuoteToken(SimpleNestedBlock):
     start = "[>"
     end = "<]"
-    start_html = '<blockquote class="{css_class}">'.format(css_class=css.CSS_WIKI)
+    start_html = f'<blockquote class="{css.CSS_WIKI}">'
     end_html = "</blockquote>"
     name = "quote"
     ignore = LineBreakToken().getToken()

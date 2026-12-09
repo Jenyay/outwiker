@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from datetime import datetime
 
@@ -13,7 +12,7 @@ class DateTimeFormatCtrl(wx.Panel):
         """
         initial - Начальное значение в поле ввода
         """
-        super(DateTimeFormatCtrl, self).__init__(parent)
+        super().__init__(parent)
 
         self._buttonBitmap = buttonBitmap
         self._initial = initial

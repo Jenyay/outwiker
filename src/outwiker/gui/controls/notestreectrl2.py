@@ -1,23 +1,21 @@
-# coding: utf-8
 
 import logging
 import os
-from typing import Dict, Optional, List, Tuple
+from typing import Optional
 
-from outwiker.core.tree import BasePage, WikiPage
 import wx
 import wx.lib.newevent
 
 # from line_profiler import profile
-
 from outwiker.core.system import getBuiltinImagePath, getOS
-from outwiker.gui.colors import rgb_to_lab, lab_to_rgb
+from outwiker.core.tree import BasePage, WikiPage
+from outwiker.gui.colors import lab_to_rgb, rgb_to_lab
 from outwiker.gui.controls.safeimagelist import SafeImageList
-from outwiker.gui.imagelistcache import ImageListCache
 from outwiker.gui.defines import (
-    NOTES_TREE_MIN_FONT_SIZE,
     NOTES_TREE_MAX_FONT_SIZE,
+    NOTES_TREE_MIN_FONT_SIZE,
 )
+from outwiker.gui.imagelistcache import ImageListCache
 from outwiker.gui.theme import Theme, ThemeChangedParams
 
 NotesTreeSelChangedEvent, EVT_NOTES_TREE_SEL_CHANGED = wx.lib.newevent.NewEvent()
@@ -54,16 +52,16 @@ class NotesTreeItem:
     def __init__(self, page: BasePage) -> None:
         self._title = ""
         self._page = page
-        self._parent: Optional["NotesTreeItem"] = None
+        self._parent: NotesTreeItem | None = None
         self._depth = 0
         self._line = 0
-        self._children: List["NotesTreeItem"] = []
+        self._children: list[NotesTreeItem] = []
         self._iconImageId = -1
-        self._extraIconIds: List[Tuple[str, str]] = []
+        self._extraIconIds: list[tuple[str, str]] = []
         self._bold = False
         self._italic = False
-        self._fontColor: Optional[wx.Colour] = None
-        self._backColor: Optional[wx.Colour] = None
+        self._fontColor: wx.Colour | None = None
+        self._backColor: wx.Colour | None = None
         self._italic = False
         self._bold = False
         self._expanded = False
@@ -73,10 +71,10 @@ class NotesTreeItem:
         self._dropHovered = False
         self._hovered = False
 
-    def getFontColor(self) -> Optional[wx.Colour]:
+    def getFontColor(self) -> wx.Colour | None:
         return self._fontColor
 
-    def setFontColor(self, color: Optional[wx.Colour]):
+    def setFontColor(self, color: wx.Colour | None):
         self._fontColor = color
         return self
 
@@ -102,7 +100,7 @@ class NotesTreeItem:
         child.setParent(self)
         return self
 
-    def getChildren(self) -> List["NotesTreeItem"]:
+    def getChildren(self) -> list["NotesTreeItem"]:
         return sorted(self._children, key=lambda item: item.getPage().order)
 
     def hasChilden(self) -> bool:
@@ -132,7 +130,7 @@ class NotesTreeItem:
         self._selected = selected
         return self
 
-    def getExtraIcons(self) -> List[Tuple[str, str]]:
+    def getExtraIcons(self) -> list[tuple[str, str]]:
         return self._extraIconIds[:]
 
     def addExtraIcon(self, title: str, image: str) -> "NotesTreeItem":
@@ -215,7 +213,7 @@ class _NotesTreeItemPropertiesCalculator:
     def __init__(self, view_info: "_ItemsViewInfo") -> None:
         self._line = 0
         self._view_info = view_info
-        self._visibleItems: List[NotesTreeItem] = []
+        self._visibleItems: list[NotesTreeItem] = []
 
     def run(self, item: NotesTreeItem):
         parent = item.getParent()
@@ -234,7 +232,7 @@ class _NotesTreeItemPropertiesCalculator:
     def getLastLine(self) -> int:
         return self._line
 
-    def getVisibleItems(self) -> List[NotesTreeItem]:
+    def getVisibleItems(self) -> list[NotesTreeItem]:
         return self._visibleItems
 
 
@@ -361,7 +359,7 @@ class _ItemsViewInfo:
         return wx.SystemSettings.GetFont(wx.SYS_DEFAULT_GUI_FONT).GetPointSize()
 
     @property
-    def font_size(self) -> Optional[int]:
+    def font_size(self) -> int | None:
         theme_font_size = self._theme.get(Theme.SECTION_TREE, Theme.TREE_FONT_SIZE)
         return (
             theme_font_size
@@ -516,7 +514,7 @@ class _ItemsPainter:
         self._text_height = int(self._gc.GetFullTextExtent("W")[1])
 
     # @profile
-    def draw(self, items: List[NotesTreeItem], dx, dy):
+    def draw(self, items: list[NotesTreeItem], dx, dy):
         self._drawBackground(items, dx, dy)
         self._drawIcons(items, dx, dy)
         self._drawExtraIcons(items, dx, dy)
@@ -533,7 +531,7 @@ class _ItemsPainter:
 
     # @profile
     def drawTreeLines(
-        self, items: List[NotesTreeItem], dx: int, dy: int, y_min: int, y_max: int
+        self, items: list[NotesTreeItem], dx: int, dy: int, y_min: int, y_max: int
     ):
         parent_cache = set()
         if getOS().name == "unix":
@@ -557,12 +555,11 @@ class _ItemsPainter:
             height = y_max - y_min
 
             top = self._view_info.getItemBottom(parentItem) + dy
-            if top < 0:
-                top = 0
+            top = max(top, 0)
             centerV = self._view_info.getItemCenterVertical(item) + dy
 
             vertical_line_bottom = centerV
-            vertical_line_bottom = centerV if centerV < height else height
+            vertical_line_bottom = min(height, centerV)
 
             if top <= height:
                 left = self._view_info.getTreeGridLeft(item) + dx
@@ -582,7 +579,7 @@ class _ItemsPainter:
         self._gc.SetPen(order_line_pen)
         self._gc.DrawLines([(xmin + dx + 1, y + dy), (xmax + dx - 1, y + dy)])
 
-    def _drawExpandCollapseCtrls(self, items: List[NotesTreeItem], dx, dy):
+    def _drawExpandCollapseCtrls(self, items: list[NotesTreeItem], dx, dy):
         pen = self._pens.FindOrCreatePen(self._view_info.lines_color)
         brush = self._brushes.FindOrCreateBrush(self._view_info.lines_color)
 
@@ -657,7 +654,7 @@ class _ItemsPainter:
         return wx.Colour(r, g, b)
 
     # @profile
-    def _drawTitles(self, items: List[NotesTreeItem], dx: int, dy: int):
+    def _drawTitles(self, items: list[NotesTreeItem], dx: int, dy: int):
         title_font_normal = self._fonts.FindOrCreateFont(
             wx.FontInfo(self._view_info.font_size)
         )
@@ -707,7 +704,7 @@ class _ItemsPainter:
             self._dc.DrawText(item.getTitle(), title_x, top)
 
     # @profile
-    def _drawBackground(self, items: List[NotesTreeItem], dx: int, dy: int):
+    def _drawBackground(self, items: list[NotesTreeItem], dx: int, dy: int):
         back_brush_hovered = self._brushes.FindOrCreateBrush(
             self._view_info.back_color_hovered
         )
@@ -768,7 +765,7 @@ class _ItemsPainter:
                     self._gc.SetPen(drop_hover_pen)
                     self._gc.DrawRectangle(left, top, width, height)
 
-    def _drawIcons(self, items: List[NotesTreeItem], dx: int, dy: int):
+    def _drawIcons(self, items: list[NotesTreeItem], dx: int, dy: int):
         if self._view_info.show_icons:
             for item in items:
                 if item.isVisible():
@@ -785,7 +782,7 @@ class _ItemsPainter:
                         bitmap, left, top, bitmap.GetWidth(), bitmap.GetHeight()
                     )
 
-    def _drawExtraIcons(self, items: List[NotesTreeItem], dx: int, dy: int):
+    def _drawExtraIcons(self, items: list[NotesTreeItem], dx: int, dy: int):
         for item in items:
             if not item.isVisible():
                 continue
@@ -813,7 +810,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
 
         self.defaultIcon = getBuiltinImagePath("page.svg")
 
-        self._order_marker: Optional[OrderMarker] = None
+        self._order_marker: OrderMarker | None = None
 
         # Icons for notes
         self._iconsCache = self._create_icons_cache()
@@ -821,14 +818,14 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
 
         # Кеш для страниц, чтобы было проще искать элемент дерева по странице
         # Словарь. Ключ - страница, значение - элемент дерева NotesTreeItem
-        self._pageCache: Dict[BasePage, NotesTreeItem] = {}
-        self._visibleItems: List[NotesTreeItem] = []
+        self._pageCache: dict[BasePage, NotesTreeItem] = {}
+        self._visibleItems: list[NotesTreeItem] = []
 
-        self._dropHoveredItem: Optional[NotesTreeItem] = None
-        self._hoveredItem: Optional[NotesTreeItem] = None
-        self._leftButtonDownItem: Optional[NotesTreeItem] = None
+        self._dropHoveredItem: NotesTreeItem | None = None
+        self._hoveredItem: NotesTreeItem | None = None
+        self._leftButtonDownItem: NotesTreeItem | None = None
 
-        self._rootItems: List[NotesTreeItem] = []
+        self._rootItems: list[NotesTreeItem] = []
         self._lineCount = 0
 
         self.SetBackgroundStyle(wx.BG_STYLE_PAINT)
@@ -840,7 +837,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
         # Rename items
         self._editItemTextCtrl = wx.TextCtrl(self, style=wx.TE_PROCESS_ENTER)
         self._editItemTextCtrl.Hide()
-        self._currentEditItem: Optional[NotesTreeItem] = None
+        self._currentEditItem: NotesTreeItem | None = None
         self._editClickDelay_ms = 300
         self._editItemCancelled = False
         self._editItemTimer = wx.Timer()
@@ -852,11 +849,11 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
         self._editItemTimer.Bind(wx.EVT_TIMER, handler=self._onEditTimer)
 
         # Drag items
-        self._dragItem: Optional[NotesTreeItem] = None
+        self._dragItem: NotesTreeItem | None = None
         self._dragMode = False
-        self._mouseLeftDownXY: Optional[Tuple[int, int]] = None
-        self._orderBeforeItem: Optional[NotesTreeItem] = None
-        self._orderAfterItem: Optional[NotesTreeItem] = None
+        self._mouseLeftDownXY: tuple[int, int] | None = None
+        self._orderBeforeItem: NotesTreeItem | None = None
+        self._orderAfterItem: NotesTreeItem | None = None
         self._orderBetweenGap = 5
 
         # Misc event handlers
@@ -916,13 +913,13 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
         return self._rootItems[n]
 
     # Used in tests only
-    def getTreeItem(self, page: WikiPage) -> Optional[NotesTreeItem]:
+    def getTreeItem(self, page: WikiPage) -> NotesTreeItem | None:
         return self._pageCache.get(page)
 
-    def pageInTree(self, page: Optional[WikiPage]) -> bool:
+    def pageInTree(self, page: WikiPage | None) -> bool:
         return page in self._pageCache
 
-    def isExpanded(self, page: Optional[BasePage]) -> bool:
+    def isExpanded(self, page: BasePage | None) -> bool:
         if page is None:
             return True
 
@@ -992,11 +989,9 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
 
         scroll_x = scroll_x_src + delta_x
         scroll_y = scroll_y_src + delta_y
-        if scroll_x < 0:
-            scroll_x = 0
+        scroll_x = max(scroll_x, 0)
 
-        if scroll_y < 0:
-            scroll_y = 0
+        scroll_y = max(scroll_y, 0)
 
         self.Scroll(scroll_x, scroll_y)
 
@@ -1022,7 +1017,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
             self._onSelectItem(item, oldSelectedItem)
 
     def _onSelectItem(
-        self, item: NotesTreeItem, oldSelectedItem: Optional[NotesTreeItem]
+        self, item: NotesTreeItem, oldSelectedItem: NotesTreeItem | None
     ):
         if oldSelectedItem is not None:
             oldSelectedItem.select(False)
@@ -1144,7 +1139,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
             self._processOrderDrag(self._dropHoveredItem, y)
         return self._dragMode
 
-    def _processOrderDrag(self, item: Optional[NotesTreeItem], mouseY: int):
+    def _processOrderDrag(self, item: NotesTreeItem | None, mouseY: int):
         self._order_marker = None
 
         oldBeforeItem = self._orderBeforeItem
@@ -1280,7 +1275,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
         event = NotesTreeItemActivateEvent(page=item.getPage())
         wx.PostEvent(self, event)
 
-    def _getItemByY(self, y: int) -> Optional[NotesTreeItem]:
+    def _getItemByY(self, y: int) -> NotesTreeItem | None:
         for item in self._visibleItems:
             y_min = self._view_info.getItemTop(item)
             y_max = self._view_info.getItemBottom(item)
@@ -1290,7 +1285,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
                 break
         return None
 
-    def _getItemByXY(self, x: int, y: int) -> Optional[NotesTreeItem]:
+    def _getItemByXY(self, x: int, y: int) -> NotesTreeItem | None:
         item = self._getItemByY(y)
         if item is None:
             return None
@@ -1299,7 +1294,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
         x_max = self._view_info.getSelectionRight(item)
         return item if x >= x_min and x <= x_max else None
 
-    def HitTest(self, point: Tuple[int, int]) -> Optional[BasePage]:
+    def HitTest(self, point: tuple[int, int]) -> BasePage | None:
         x = point[0] + self._getScrollX()
         y = point[1] + self._getScrollY()
         item = self._getItemByY(y)
@@ -1346,7 +1341,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
             noRefresh=False,
         )
 
-    def _refreshItems(self, items: List[Optional[NotesTreeItem]]):
+    def _refreshItems(self, items: list[NotesTreeItem | None]):
         interval_x = self._getScrolledX()
         interval_y = self._getScrolledY()
         dx = -interval_x[0]
@@ -1425,12 +1420,12 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
                     dy,
                 )
 
-    def _getScrolledX(self) -> Tuple[int, int]:
+    def _getScrolledX(self) -> tuple[int, int]:
         xmin = self._getScrollX()
         xmax = xmin + self.GetClientSize()[0]
         return (xmin, xmax)
 
-    def _getScrolledY(self) -> Tuple[int, int]:
+    def _getScrolledY(self) -> tuple[int, int]:
         ymin = self._getScrollY()
         ymax = ymin + self.GetClientSize()[1]
         return (ymin, ymax)
@@ -1532,7 +1527,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
         if update:
             self.updateTree()
 
-    def scrollToPage(self, page: Optional[BasePage]):
+    def scrollToPage(self, page: BasePage | None):
         if page is None:
             return
 
@@ -1549,8 +1544,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
         ):
             scroll_x = 0
             scroll_y = item.getLine() - 1
-            if scroll_y < 0:
-                scroll_y = 0
+            scroll_y = max(scroll_y, 0)
 
             self.Scroll(scroll_x, scroll_y)
 
@@ -1599,7 +1593,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
         if item is not None:
             self._beginItemEdit(item)
 
-    def _getAllPageChildren(self, parent_item: NotesTreeItem, children: List[BasePage]):
+    def _getAllPageChildren(self, parent_item: NotesTreeItem, children: list[BasePage]):
         children_items = parent_item._children
         children += [item.getPage() for item in children_items]
         for child_item in children_items:
@@ -1628,7 +1622,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
             imageId = self._iconsCache.add_invalid(icon_file)
         return imageId
 
-    def _getPageExpandState(self, page: Optional[BasePage]):
+    def _getPageExpandState(self, page: BasePage | None):
         """
         Проверить состояние "раскрытости" страницы
         """
@@ -1640,7 +1634,7 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
 
         return page.isExpanded()
 
-    def _getTreeItem(self, page: Optional[BasePage]) -> Optional[NotesTreeItem]:
+    def _getTreeItem(self, page: BasePage | None) -> NotesTreeItem | None:
         """
         Получить элемент дерева по странице.
         Если для страницы не создан элемент дерева, возвращается None
@@ -1675,19 +1669,19 @@ class NotesTreeCtrl2(wx.ScrolledWindow):
             if update:
                 self.updateTree()
 
-    def _getSelectedItem(self) -> Optional[NotesTreeItem]:
+    def _getSelectedItem(self) -> NotesTreeItem | None:
         for item in self._pageCache.values():
             if item.isSelected():
                 return item
         return None
 
-    def getSelectedPage(self) -> Optional[BasePage]:
+    def getSelectedPage(self) -> BasePage | None:
         for page, item in self._pageCache.items():
             if item.isSelected():
                 return page
         return None
 
-    def setSelectedPage(self, newSelectedPage: Optional[BasePage]):
+    def setSelectedPage(self, newSelectedPage: BasePage | None):
         if self.getSelectedPage() != newSelectedPage:
             for page, item in self._pageCache.items():
                 item.select(page is newSelectedPage)
