@@ -1,4 +1,5 @@
 import locale
+import shutil
 from collections.abc import Callable, Iterator
 from gettext import NullTranslations
 from pathlib import Path
@@ -26,6 +27,22 @@ from outwiker.pages.wiki.wikipage import WikiPageFactory
 # The modules using _() at the import time need the translations installed
 # before the test modules are imported by the collector.
 NullTranslations().install()
+
+
+@pytest.fixture
+def wiki_copy(tmp_path: Path) -> Callable[[str], Path]:
+    """Factory copying a wiki directory to a temporary location.
+
+    Use it for wikis stored in the project sources (testdata/) to prevent
+    tests from modifying the original data. Returns the path to the copy.
+    """
+
+    def _copy(source: str) -> Path:
+        dest = tmp_path / Path(source).name
+        shutil.copytree(source, dest)
+        return dest
+
+    return _copy
 
 
 @pytest.fixture(scope="session")

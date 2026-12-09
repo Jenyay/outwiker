@@ -1,8 +1,7 @@
 """Tests for loading a wiki with errors."""
 
-import datetime
 import os
-import shutil
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -12,10 +11,6 @@ from outwiker.core.attachment import Attachment
 from outwiker.pages.text.textpage import TextPageFactory
 
 INVALID_WIKI_PATH = "testdata/invalidwiki"
-
-
-# Date used to restore the wiki pages after the tests
-_DATE_DEFAULT = datetime.datetime(2020, 1, 1)
 
 
 def test_invalid_wiki_root1(tmp_path: Path) -> None:
@@ -52,47 +47,44 @@ def test_invalid_wiki_root2(tmp_path: Path) -> None:
     loadNotesTree(wiki_path)
 
 
-def test_not_page() -> None:
+def test_not_page(wiki_copy: Callable[[str], Path]) -> None:
     """Test the folders that are not pages."""
-    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    wiki = loadNotesTree(wiki_copy(INVALID_WIKI_PATH))
     page = wiki["Просто папка"]
     assert page is None
 
 
-def test_empty_attaches() -> None:
+def test_empty_attaches(wiki_copy: Callable[[str], Path]) -> None:
     """Test the page without the folder with attaches."""
-    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    wiki = loadNotesTree(wiki_copy(INVALID_WIKI_PATH))
     page = wiki["Страница без аттачей"]
     assert len(Attachment(page).attachmentFull) == 0
-    page.datetime = _DATE_DEFAULT
 
 
-def test_empty_attaches_2(samplefiles_path: Path) -> None:
+def test_empty_attaches_2(
+    samplefiles_path: Path,
+    wiki_copy: Callable[[str], Path],
+) -> None:
     """Attempt to attach files to a page without the __attach folder."""
     files = ["accept.png", "add.png", "anchor.png"]
     attaches = [str(samplefiles_path / fname) for fname in files]
 
-    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    wiki = loadNotesTree(wiki_copy(INVALID_WIKI_PATH))
     Attachment(wiki["Страница без аттачей"]).attach(attaches)
 
     assert len(Attachment(wiki["Страница без аттачей"]).attachmentFull) == 3
 
-    # Remove the attached files
-    attachPath = Attachment(wiki["Страница без аттачей"]).getAttachPath()
-    shutil.rmtree(attachPath)
-    wiki["Страница без аттачей"].datetime = _DATE_DEFAULT
 
-
-def test_empty_content() -> None:
+def test_empty_content(wiki_copy: Callable[[str], Path]) -> None:
     """Test the page without the content file."""
-    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    wiki = loadNotesTree(wiki_copy(INVALID_WIKI_PATH))
     page = wiki["Страница без контента"]
     assert page.content == ""
 
 
-def test_invalid_content() -> None:
+def test_invalid_content(wiki_copy: Callable[[str], Path]) -> None:
     """Test the page with the broken content."""
-    wiki = loadNotesTree(INVALID_WIKI_PATH)
+    wiki = loadNotesTree(wiki_copy(INVALID_WIKI_PATH))
     page = wiki["Испорченный content"]
     assert page.content == ""
 

@@ -1,7 +1,7 @@
 """Tests for loading of the notes trees and the attached files."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -34,9 +34,9 @@ def _get_full_attach_path(
 
 
 @pytest.fixture
-def root() -> WikiDocument:
-    """Wiki loaded from the testdata/samplewiki directory."""
-    return loadNotesTree(SAMPLE_WIKI_PATH)
+def root(wiki_copy: Callable[[str], Path]) -> WikiDocument:
+    """Wiki loaded from a copy of the testdata/samplewiki directory."""
+    return loadNotesTree(wiki_copy(SAMPLE_WIKI_PATH))
 
 
 def test_load_wiki(root: WikiDocument) -> None:
@@ -121,11 +121,11 @@ def test_pages_path(root: WikiDocument) -> None:
     """
     Check the correctness of the paths to the pages.
     """
-    assert root["page 4"].path == os.path.join(SAMPLE_WIKI_PATH, "page 4")
-    assert root["Страница 1"].path == os.path.join(SAMPLE_WIKI_PATH, "Страница 1")
-    assert root["Страница 3"].path == os.path.join(SAMPLE_WIKI_PATH, "Страница 3")
+    assert root["page 4"].path == os.path.join(root.path, "page 4")
+    assert root["Страница 1"].path == os.path.join(root.path, "Страница 1")
+    assert root["Страница 3"].path == os.path.join(root.path, "Страница 3")
 
-    fullpath = os.path.join(SAMPLE_WIKI_PATH, "Страница 1")
+    fullpath = os.path.join(root.path, "Страница 1")
     fullpath = os.path.join(fullpath, "Страница 2")
 
     assert root["Страница 1/Страница 2"].path == fullpath
@@ -240,9 +240,9 @@ def test_is_child_3(root: WikiDocument) -> None:
     assert root["Страница 1"].isChild(root["Страница 1/Страница 2/Страница 5"])
 
 
-def test_sub_wiki_as_root() -> None:
+def test_sub_wiki_as_root(wiki_copy: Callable[[str], Path]) -> None:
     """Open a subpage of the wiki as a full wiki."""
-    path = os.path.join(SAMPLE_WIKI_PATH, "Страница 1")
+    path = os.path.join(wiki_copy(SAMPLE_WIKI_PATH), "Страница 1")
     root = loadNotesTree(path)
 
     assert len(root) == 1

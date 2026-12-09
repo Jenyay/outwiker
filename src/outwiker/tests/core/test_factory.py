@@ -1,6 +1,7 @@
 """Tests for the page factories."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 
@@ -65,8 +66,8 @@ def page_factories() -> Iterator[None]:
     FactorySelector.reset()
 
 
-def test_selection() -> None:
-    wikiroot = loadNotesTree(SAMPLE_WIKI_PATH)
+def test_selection(wiki_copy: Callable[[str], Path]) -> None:
+    wikiroot = loadNotesTree(wiki_copy(SAMPLE_WIKI_PATH))
 
     html_page = wikiroot["Типы страниц/HTML-страница"]
     assert (
@@ -96,10 +97,10 @@ def test_selection() -> None:
     )
 
 
-def test_add_factory() -> None:
+def test_add_factory(wiki_copy: Callable[[str], Path]) -> None:
     FactorySelector.addFactory(ExamplePageFactory())
 
-    wikiroot = loadNotesTree(SAMPLE_WIKI_PATH)
+    wikiroot = loadNotesTree(wiki_copy(SAMPLE_WIKI_PATH))
 
     test_page = wikiroot["Типы страниц/TestPage"]
     assert (
@@ -108,10 +109,10 @@ def test_add_factory() -> None:
     )
 
 
-def test_remove_factory_01() -> None:
+def test_remove_factory_01(wiki_copy: Callable[[str], Path]) -> None:
     FactorySelector.removeFactory(WikiPageFactory().getPageTypeString())
 
-    wikiroot = loadNotesTree(SAMPLE_WIKI_PATH)
+    wikiroot = loadNotesTree(wiki_copy(SAMPLE_WIKI_PATH))
 
     wiki_page = wikiroot["Типы страниц/wiki-страница"]
     assert (
@@ -120,8 +121,8 @@ def test_remove_factory_01() -> None:
     )
 
 
-def test_remove_factory_02() -> None:
-    wikiroot = loadNotesTree(SAMPLE_WIKI_PATH)
+def test_remove_factory_02(wiki_copy: Callable[[str], Path]) -> None:
+    wikiroot = loadNotesTree(wiki_copy(SAMPLE_WIKI_PATH))
 
     FactorySelector.removeFactory(WikiPageFactory().getPageTypeString())
 

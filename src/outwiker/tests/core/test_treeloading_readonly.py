@@ -1,5 +1,6 @@
 """Tests for loading the wiki tree in the read-only mode."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -37,9 +38,9 @@ def _change_order(page, new_order: int) -> None:
 
 
 @pytest.fixture
-def samplewiki_path() -> Path:
-    """Path to the sample wiki used by the tests."""
-    return Path("testdata/samplewiki")
+def samplewiki_path(wiki_copy: Callable[[str], Path]) -> Path:
+    """Path to a copy of the sample wiki used by the tests."""
+    return wiki_copy("testdata/samplewiki")
 
 
 @pytest.fixture

@@ -22,15 +22,19 @@ def ow_application(ow_application_factory) -> OutWikerApplication:
 
 @pytest.fixture
 def wikiroot_with_pages(
-    application: Application, plugin_loader_gui: PluginsLoader
+    application: Application,
+    plugin_loader_gui: PluginsLoader,
+    wiki_copy: Callable[[str], Path],
 ) -> Iterator[WikiDocument]:
     """
     Sample wiki with the pages used by the tests, opened in the application.
 
     The application with the main window is shared between the tests of the
     module, so the wiki is opened before the test and closed after it.
+    The wiki is copied to a temporary directory, so the application saving
+    the wiki state does not modify the original data in testdata.
     """
-    wikiroot = loadNotesTree("testdata/samplewiki")
+    wikiroot = loadNotesTree(wiki_copy("testdata/samplewiki"))
     application.wikiroot = wikiroot
 
     yield wikiroot

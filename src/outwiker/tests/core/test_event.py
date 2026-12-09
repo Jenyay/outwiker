@@ -1,6 +1,7 @@
 """Tests for the event handling."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 
@@ -342,8 +343,8 @@ def test_custom_event_04() -> None:
     cevent("unknown", None)
 
 
-def test_load_01(events: _EventsRecorder) -> None:
-    path = "testdata/samplewiki"
+def test_load_01(events: _EventsRecorder, wiki_copy: Callable[[str], Path]) -> None:
+    path = wiki_copy("testdata/samplewiki")
 
     assert not events.is_tree_update
     loadNotesTree(path)

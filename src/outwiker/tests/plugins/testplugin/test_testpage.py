@@ -1,6 +1,7 @@
 """Tests for the TestPage plugin adding a new page type."""
 
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 
@@ -43,12 +44,13 @@ def test_plugin_load(testpage_plugin: PluginsLoader) -> None:
     assert len(testpage_plugin) == 1
 
 
-def test_add_remove_factory(testpage_plugin: PluginsLoader) -> None:
+def test_add_remove_factory(
+    testpage_plugin: PluginsLoader, wiki_copy: Callable[[str], Path]
+) -> None:
     """The page factory is registered and unregistered together with the plugin."""
     plugin = testpage_plugin["TestPage"]
 
-    path = "testdata/samplewiki"
-    wikiroot = loadNotesTree(path)
+    wikiroot = loadNotesTree(wiki_copy("testdata/samplewiki"))
 
     test_page = wikiroot["Типы страниц/TestPage"]
     assert test_page.getTypeString() == plugin.TestPageFactory().getPageTypeString()
