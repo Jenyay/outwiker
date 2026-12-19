@@ -12,9 +12,9 @@ from outwiker.core.treetools import pageExists, testreadonly
 @testreadonly
 def editPage(parentWnd, currentPage, application):
     """
-    Вызвать диалог для редактирования страницы
-    parentWnd - родительское окно
-    currentPage - страница для редактирования
+    Show the dialog to edit a page
+    parentWnd - parent window
+    currentPage - page to edit
     """
     if currentPage.readonly:
         raise ReadonlyException
@@ -41,7 +41,7 @@ def createPageWithDialog(
     content: str | None = None,
 ) -> WikiPage | None:
     """
-    Показать диалог настроек и создать страницу
+    Show the settings dialog and create a page
     """
     assert parentpage is not None
 
@@ -81,35 +81,35 @@ def createPageWithDialog(
 
 def createSiblingPage(parentwnd, page: WikiPage | None, application: Application):
     """
-    Создать страницу, находящуюся на том же уровне, что и текущая страница
-    parentwnd - окно, которое будет родителем для диалога создания страницы
+    Create a page at the same level as the current page
+    parentwnd - window that will be the parent of the page creation dialog
     """
     assert application.wikiroot is not None
 
-    selectet_text = None
+    selected_text = None
     if page is None or page.parent is None:
         parentpage = application.wikiroot
     else:
         parentpage = page.parent
-        selectet_text = application.selectedText
+        selected_text = application.selectedText
 
-    createPageWithDialog(parentwnd, parentpage, application, content=selectet_text)
+    createPageWithDialog(parentwnd, parentpage, application, content=selected_text)
 
 
 def createChildPage(parentwnd, page: BasePage | None, application: Application):
     """
-    Создать страницу, которая будет дочерней к текущей странице
-    parentwnd - окно, которое будет родителем для диалога создания страницы
+    Create a page that will be a child of the current page
+    parentwnd - window that will be the parent of the page creation dialog
     """
     assert application.wikiroot is not None
 
-    selectet_text = None
+    selected_text = None
     if page is None:
         page = application.wikiroot
     else:
-        selectet_text = application.selectedText
+        selected_text = application.selectedText
 
-    createPageWithDialog(parentwnd, page, application, content=selectet_text)
+    createPageWithDialog(parentwnd, page, application, content=selected_text)
 
 
 class CreatePageDialog(BasePageDialog):

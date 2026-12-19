@@ -55,7 +55,7 @@ class IconsGroupInfo:
 
 class GeneralPanel(wx.Panel):
     """
-    Класс панели, расположенной на вкладке "Общее"
+    Class of the panel located on the "General" tab
     """
 
     def __init__(self, parent, theme: Theme):
@@ -279,7 +279,7 @@ class GeneralController(BasePageDialogController):
         if parentPage.parent is not None:
             self.tags = parentPage.tags
 
-        # Опция для хранения типа страницы, которая была создана последней
+        # Option to store the type of the last created page
         lastCreatedPageType = self._config.recentCreatedPageType.value
         self._setComboPageType(lastCreatedPageType)
 
@@ -311,7 +311,7 @@ class GeneralController(BasePageDialogController):
 
         self._generalPanel.titleTextCtrl.SetValue(currentPage.display_title)
 
-        # Установить тип страницы
+        # Set the page type
         self._setComboPageType(currentPage.getTypeString())
         self._generalPanel.typeCombo.Disable()
         self._generalPanel.orderCombo.Hide()
@@ -384,7 +384,7 @@ class GeneralController(BasePageDialogController):
 
     def _setComboPageType(self, pageTypeString):
         """
-        Установить тип страницы в диалоге по строке, описывающей тип страницы
+        Set the page type in the dialog from the string describing the page type
         """
         typeCombo = self._generalPanel.typeCombo
         for n in range(typeCombo.GetCount()):

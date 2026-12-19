@@ -23,7 +23,7 @@ class BasePageDialog(TestedDialog):
     def __init__(
         self,
         parentWnd: wx.Window,
-        currentPage: WikiPage,
+        currentPage: WikiPage | None,
         parentPage: BasePage,
         application: Application,
     ):
@@ -70,8 +70,8 @@ class BasePageDialog(TestedDialog):
 
         self.SetClientSize((width, height))
 
-    def _validate(self):
-        pass
+    def _validate(self) -> bool:
+        return True
 
     def _initController(self, controller):
         pass
