@@ -1,4 +1,3 @@
-
 import wx
 
 from outwiker.app.actions.addchildpage import AddChildPageAction
@@ -13,7 +12,11 @@ from outwiker.app.actions.clipboard import (
 from outwiker.app.actions.editpageprop import EditPagePropertiesAction
 from outwiker.app.actions.removepage import RemovePageAction
 from outwiker.app.actions.renamepage import RenamePageAction
-from outwiker.app.gui.pagedialog import createChildPage, createSiblingPage, editPage
+from outwiker.app.gui.dialogs.pagedialog import (
+    createChildPage,
+    createSiblingPage,
+    editPage,
+)
 from outwiker.app.services.tree import removePage
 
 

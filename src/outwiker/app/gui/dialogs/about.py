@@ -1,4 +1,3 @@
-
 import wx
 
 from outwiker.core.system import getBuiltinImagePath

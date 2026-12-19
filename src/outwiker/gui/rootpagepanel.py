@@ -1,7 +1,6 @@
-
 import wx
 
-from outwiker.app.gui.pagedialog import createChildPage
+from outwiker.app.gui.dialogs.pagedialog import createChildPage
 from outwiker.core.application import Application
 from outwiker.gui.guiconfig import GeneralGuiConfig
 

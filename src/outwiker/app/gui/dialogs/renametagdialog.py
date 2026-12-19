@@ -1,4 +1,3 @@
-
 import wx
 
 from outwiker.core.application import Application

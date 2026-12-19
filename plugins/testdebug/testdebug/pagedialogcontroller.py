@@ -1,6 +1,6 @@
-# -*- coding: utf-8 -*-
-
-from outwiker.gui.pagedialogpanels.basecontroller import BasePageDialogController
+from outwiker.app.gui.dialogs.pagedialogpanels.basecontroller import (
+    BasePageDialogController,
+)
 
 
 class DebugPageDialogController(BasePageDialogController):

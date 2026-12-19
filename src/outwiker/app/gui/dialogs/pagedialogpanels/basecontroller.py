@@ -1,4 +1,3 @@
-
 from abc import ABCMeta
 
 from outwiker.core.tree import WikiPage

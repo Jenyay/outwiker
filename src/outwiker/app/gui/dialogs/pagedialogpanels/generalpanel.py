@@ -1,4 +1,3 @@
-
 import logging
 import os
 import os.path
@@ -8,6 +7,9 @@ from datetime import datetime
 import wx
 
 import outwiker.core.factory as ocf
+from outwiker.app.gui.dialogs.pagedialogpanels.basecontroller import (
+    BasePageDialogController,
+)
 from outwiker.core.application import Application
 from outwiker.core.defines import ICON_DEFAULT
 from outwiker.core.events import (
@@ -33,7 +35,6 @@ from outwiker.gui.dialogs.messagebox import MessageBox
 from outwiker.gui.guiconfig import GeneralGuiConfig, PageDialogConfig, TagsConfig
 from outwiker.gui.iconscollection import IconsCollection
 from outwiker.gui.images import readImage
-from outwiker.gui.pagedialogpanels.basecontroller import BasePageDialogController
 from outwiker.gui.tagsselector import EVT_TAGS_LIST_CHANGED, TagsSelector
 from outwiker.gui.theme import Theme
 
@@ -77,7 +78,9 @@ class GeneralPanel(wx.Panel):
         titleAntIconSizer.AddGrowableCol(0)
 
         titleAntIconSizer.Add(self.titleTextCtrl, flag=wx.EXPAND)
-        titleAntIconSizer.Add(self.iconBtn, flag=wx.ALIGN_RIGHT | wx.ALIGN_CENTER_VERTICAL)
+        titleAntIconSizer.Add(
+            self.iconBtn, flag=wx.ALIGN_RIGHT | wx.ALIGN_CENTER_VERTICAL
+        )
         generalSizer.Add(self.titleLabel, flag=wx.ALIGN_CENTER_VERTICAL)
         generalSizer.Add(titleAntIconSizer, flag=wx.EXPAND)
 
@@ -112,7 +115,10 @@ class GeneralPanel(wx.Panel):
         # Page icon
         button_height = self.titleTextCtrl.GetSize().height
         button_width = button_height
-        self._icon_size = button_height - self._theme.get(Theme.SECTION_GENERAL, Theme.BITMAP_BUTTON_PADDING) * 2
+        self._icon_size = (
+            button_height
+            - self._theme.get(Theme.SECTION_GENERAL, Theme.BITMAP_BUTTON_PADDING) * 2
+        )
 
         self.iconBtn = wx.BitmapButton(self)
         self.iconBtn.SetToolTip(_("Page icon"))

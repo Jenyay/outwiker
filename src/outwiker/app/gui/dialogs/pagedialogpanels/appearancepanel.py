@@ -1,10 +1,12 @@
-
 import os
 import os.path
 
 import wx
 import wx.adv
 
+from outwiker.app.gui.dialogs.pagedialogpanels.basecontroller import (
+    BasePageDialogController,
+)
 from outwiker.core.events import PAGE_UPDATE_COLOR, PageDialogPageStyleChangedParams
 from outwiker.core.style import Style
 from outwiker.core.styleslist import StylesList
@@ -15,7 +17,6 @@ from outwiker.gui.controls.marginsizer import MarginSizer
 from outwiker.gui.defines import CONTROLS_HGAP, CONTROLS_VGAP, MAX_TITLE_COLORS_COUNT
 from outwiker.gui.dialogs.messagebox import MessageBox
 from outwiker.gui.guiconfig import PageDialogConfig
-from outwiker.gui.pagedialogpanels.basecontroller import BasePageDialogController
 
 
 class AppearancePanel(wx.Panel):

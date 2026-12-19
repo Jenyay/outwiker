@@ -1,5 +1,4 @@
-
-from outwiker.app.gui.pagedialog import createSiblingPage
+from outwiker.app.gui.dialogs.pagedialog import createSiblingPage
 from outwiker.gui.baseaction import BaseAction
 
 

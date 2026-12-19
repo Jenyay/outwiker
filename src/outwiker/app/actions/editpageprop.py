@@ -1,5 +1,4 @@
-
-from outwiker.app.gui.pagedialog import editPage
+from outwiker.app.gui.dialogs.pagedialog import editPage
 from outwiker.gui.baseaction import BaseAction
 
 

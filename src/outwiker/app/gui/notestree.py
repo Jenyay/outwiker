@@ -1,5 +1,3 @@
-
-
 import wx
 
 from outwiker.app.actions.addchildpage import AddChildPageAction
@@ -9,8 +7,8 @@ from outwiker.app.actions.movepagedown import MovePageDownAction
 from outwiker.app.actions.movepageup import MovePageUpAction
 from outwiker.app.actions.moving import GoToParentAction
 from outwiker.app.actions.removepage import RemovePageAction
+from outwiker.app.gui.dialogs.pagedialog import editPage
 from outwiker.app.gui.dropfiles import PageItemsDropFilesTarget
-from outwiker.app.gui.pagedialog import editPage
 from outwiker.app.gui.pagepopupmenu import PagePopupMenu
 from outwiker.app.services.messages import showError
 from outwiker.app.services.tree import movePage, renamePage

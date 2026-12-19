@@ -1,12 +1,13 @@
-
-
 import wx
 
-from outwiker.app.gui.pagedialogpanels.appearancepanel import (
+from outwiker.app.gui.dialogs.pagedialogpanels.appearancepanel import (
     AppearanceController,
     AppearancePanel,
 )
-from outwiker.app.gui.pagedialogpanels.generalpanel import (
+from outwiker.app.gui.dialogs.pagedialogpanels.basecontroller import (
+    BasePageDialogController,
+)
+from outwiker.app.gui.dialogs.pagedialogpanels.generalpanel import (
     GeneralController,
     GeneralPanel,
 )
@@ -15,7 +16,6 @@ from outwiker.core.events import PageDialogDestroyParams, PageDialogInitParams
 from outwiker.core.tree import BasePage, WikiPage
 from outwiker.gui.defines import CONTROLS_MARGIN
 from outwiker.gui.guiconfig import PageDialogConfig
-from outwiker.gui.pagedialogpanels.basecontroller import BasePageDialogController
 from outwiker.gui.testeddialog import TestedDialog
 
 

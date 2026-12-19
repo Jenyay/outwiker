@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
-
+import logging
 import os.path
 import re
-import logging
 import time
 
 import wx
@@ -10,19 +8,19 @@ import wx
 from outwiker.api.app.application import getImagesDir
 from outwiker.api.core.plugins import Plugin
 from outwiker.api.core.text import positionInside
-from outwiker.api.gui.hotkeys import HotKey
-from outwiker.api.gui.dialogs import ButtonsDialog, MessageBox
 from outwiker.api.gui.defines import TOOLBAR_PLUGINS
-from outwiker.app.gui.pagedialogpanels.generalpanel import IconsGroupInfo
+from outwiker.api.gui.dialogs import ButtonsDialog, MessageBox
+from outwiker.api.gui.hotkeys import HotKey
+from outwiker.app.gui.dialogs.pagedialogpanels.generalpanel import IconsGroupInfo
 
 from .debugaction import DebugAction
+from .debugconfig import DebugConfig
 from .eventswatcher import EventsWatcher
+from .i18n import set_
+from .newpagedialogpanel import NewPageDialogPanel
+from .pagedialogcontroller import DebugPageDialogController
 from .timer import Timer
 from .tokendebug import DebugTokenFactory
-from .newpagedialogpanel import NewPageDialogPanel
-from .debugconfig import DebugConfig
-from .pagedialogcontroller import DebugPageDialogController
-from .i18n import set_
 
 
 class PluginDebug(Plugin):
@@ -147,9 +145,7 @@ class PluginDebug(Plugin):
                 wx.EVT_MENU, handler=self.__onShowToaster
             )
 
-            self._application.mainWindow.Unbind(
-                wx.EVT_MENU, handler=self.__onRunScript
-            )
+            self._application.mainWindow.Unbind(wx.EVT_MENU, handler=self.__onRunScript)
 
             index = mainMenu.FindMenu(self.__menuName)
             assert index != wx.NOT_FOUND
@@ -317,13 +313,13 @@ class PluginDebug(Plugin):
         web_view.RunScript(script_send_scroll_position)
 
     def __onRaiseException(self, event):
-        raise IOError
+        raise OSError
 
     def __onPostProcessing(self, page, params):
         if self._enablePostProcessing:
-            params.result = re.compile(re.escape("абырвалг"), re.I | re.U).sub(
-                "Главрыба", params.result
-            )
+            params.result = re.compile(
+                re.escape("абырвалг"), re.IGNORECASE | re.UNICODE
+            ).sub("Главрыба", params.result)
 
     def __onPreProcessing(self, page, params):
         if self._enablePreProcessing:
@@ -389,9 +385,9 @@ class PluginDebug(Plugin):
             return
 
         if params.link.startswith("http"):
-            params.text = "(link) {}".format(params.text)
+            params.text = f"(link) {params.text}"
         elif params.link.startswith("tag://"):
-            params.text = "(tag) {}".format(params.link)
+            params.text = f"(tag) {params.link}"
 
     def __onLinkClick(self, page, params):
         if not self._enableOnLinkClick:
@@ -413,9 +409,7 @@ class PluginDebug(Plugin):
 
         if self._enableRenderingTimeMeasuring:
             interval = self._timer.getTimeInterval()
-            text = 'Rendering "{page}": {time} sec'.format(
-                page=page.title, time=interval
-            )
+            text = f'Rendering "{page.title}": {interval} sec'
 
             logging.info(text)
 
@@ -438,23 +432,23 @@ class PluginDebug(Plugin):
 
     def __onPageDialogPageTypeChanged(self, page, params):
         if self._enablePageDialogEvents:
-            print("Selected page type: {}".format(params.pageType))
+            print(f"Selected page type: {params.pageType}")
 
     def __onPageDialogPageTitleChanged(self, page, params):
         if self._enablePageDialogEvents:
-            print("New page title: {}".format(params.pageTitle))
+            print(f"New page title: {params.pageTitle}")
 
     def __onPageDialogPageStyleChanged(self, page, params):
         if self._enablePageDialogEvents:
-            print("New page style: {}".format(params.pageStyle))
+            print(f"New page style: {params.pageStyle}")
 
     def __onPageDialogPageIconChanged(self, page, params):
         if self._enablePageDialogEvents:
-            print("New page icon: {}".format(params.pageIcon))
+            print(f"New page icon: {params.pageIcon}")
 
     def __onPageDialogPageTagsChanged(self, page, params):
         if self._enablePageDialogEvents:
-            print("New page tags: {}".format(params.pageTags))
+            print(f"New page tags: {params.pageTags}")
 
     def __onPreWikiOpen(self, page, params):
         if self._enableOpeningTimeMeasure:
@@ -464,9 +458,7 @@ class PluginDebug(Plugin):
         if self._enableOpeningTimeMeasure:
             interval = time.time() - self._startWikiOpenTime
             self._startWikiOpenTime = None
-            text = "Opening wiki {path}: {time} sec".format(
-                path=params.path, time=interval
-            )
+            text = f"Opening wiki {params.path}: {interval} sec"
             logging.info(text)
 
     def __onTextEditorKeyDown(self, page, params):
@@ -485,8 +477,7 @@ class PluginDebug(Plugin):
 
     def __onPostContentReading(self, page, params):
         if self._enableOnPrePostContent:
-            if params.content.startswith(self._prePostContentPrefix):
-                params.content = params.content[len(self._prePostContentPrefix) :]
+            params.content = params.content.removeprefix(self._prePostContentPrefix)
 
     def __onTextEditorCaretMove(self, page, params):
         if self._enableOnTextEditorCaretMove:

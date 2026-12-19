@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass, field
 
 from outwiker.gui.defines import ID_MOUSE_LEFT
@@ -289,7 +288,8 @@ class IconsGroupsListInitParams:
 
     def __init__(self, groupsList):
         """
-        groupsList - list of the outwiker.gui.iconspanel.IconsGroupInfo.
+        groupsList - list of the
+        outwiker.app.gui.dialogs.pagedialogpanels.generalpanel.IconsGroupInfo.
         """
         self.groupsList = groupsList
 

@@ -1,8 +1,6 @@
-
-
 import wx
 
-from outwiker.app.gui.basepagedialog import BasePageDialog
+from outwiker.app.gui.dialogs.basepagedialog import BasePageDialog
 from outwiker.app.services.messages import showError
 from outwiker.app.services.tree import renamePage
 from outwiker.core.application import Application

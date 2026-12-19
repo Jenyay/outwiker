@@ -6,8 +6,8 @@ import pytest
 import wx
 
 from outwiker.api.core.tree import WikiDocument
+from outwiker.app.gui.dialogs.pagedialog import createPageWithDialog, editPage
 from outwiker.app.gui.mainwindow import MainWindow
-from outwiker.app.gui.pagedialog import createPageWithDialog, editPage
 from outwiker.core.application import Application
 from outwiker.gui.tester import Tester
 from outwiker.pages.wiki.wikipage import WikiPageFactory

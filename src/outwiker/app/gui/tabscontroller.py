@@ -1,8 +1,7 @@
-
 import os.path
 
+from outwiker.app.gui.dialogs.pagedialog import editPage
 from outwiker.app.gui.dropfiles import PageItemsDropFilesTarget
-from outwiker.app.gui.pagedialog import editPage
 from outwiker.app.gui.pagepopupmenu import PagePopupMenu
 from outwiker.app.services.messages import showError
 from outwiker.core.application import Application
