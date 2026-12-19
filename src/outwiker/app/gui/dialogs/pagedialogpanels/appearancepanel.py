@@ -11,7 +11,7 @@ from outwiker.core.events import PAGE_UPDATE_COLOR, PageDialogPageStyleChangedPa
 from outwiker.core.style import Style
 from outwiker.core.styleslist import StylesList
 from outwiker.core.system import getStylesDirList
-from outwiker.core.tree import WikiPage
+from outwiker.core.tree import BasePage, WikiPage
 from outwiker.gui.controls.colorcombobox import ColorComboBox
 from outwiker.gui.controls.marginsizer import MarginSizer
 from outwiker.gui.defines import CONTROLS_HGAP, CONTROLS_VGAP, MAX_TITLE_COLORS_COUNT
@@ -136,7 +136,7 @@ class AppearanceController(BasePageDialogController):
             page.root.onPageUpdate(page, change=PAGE_UPDATE_COLOR)
         return True
 
-    def initBeforeCreation(self, parentPage):
+    def initBeforeCreation(self, parentPage: BasePage, currentPage: WikiPage | None):
         self._initStyleList(None)
 
     def initBeforeEditing(self, currentPage: WikiPage):

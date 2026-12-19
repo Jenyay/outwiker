@@ -52,12 +52,6 @@ def samplefiles_path() -> Path:
 
 
 @pytest.fixture
-def single_wiki_page(wikiroot: WikiDocument) -> WikiPage:
-    """Wiki page of the wiki with a single page."""
-    return WikiPageFactory().create(wikiroot, "Страница 1", [])
-
-
-@pytest.fixture
 def page_with_attachments(
     single_wiki_page: WikiPage, samplefiles_path: Path
 ) -> Callable[[list[str]], WikiPage]:
@@ -74,14 +68,22 @@ def page_with_attachments(
 
 
 @pytest.fixture
-def wiki_parser(
-    application: Application, single_wiki_page: WikiPage
-) -> Iterator[Parser]:
-    """Wiki parser of the single page used by the tests."""
-    application.wikiroot = single_wiki_page.root
+def wikiroot(tmp_path: Path) -> WikiDocument:
+    """Wiki without any page"""
+    wikiroot = createNotesTree(tmp_path)
+    return wikiroot
 
-    yield ParserFactory().make(single_wiki_page, application)
 
+@pytest.fixture
+def wikiroot_opened(
+    application: Application, wikiroot: WikiDocument
+) -> Iterator[WikiDocument]:
+    """Wiki opened in the application."""
+    application.wikiroot = wikiroot
+
+    yield wikiroot
+
+    application.selectedPage = None
     application.wikiroot = None
 
 
@@ -92,10 +94,21 @@ def single_text_page(wikiroot: WikiDocument) -> WikiPage:
 
 
 @pytest.fixture
-def wikiroot(tmp_path: Path) -> WikiDocument:
-    """Wiki with a tree of text pages."""
-    wikiroot = createNotesTree(tmp_path)
-    return wikiroot
+def single_wiki_page(wikiroot: WikiDocument) -> WikiPage:
+    """Wiki page of the wiki with a single page."""
+    return WikiPageFactory().create(wikiroot, "Страница 1", [])
+
+
+@pytest.fixture
+def wiki_parser(
+    application: Application, single_wiki_page: WikiPage
+) -> Iterator[Parser]:
+    """Wiki parser of the single page used by the tests."""
+    application.wikiroot = single_wiki_page.root
+
+    yield ParserFactory().make(single_wiki_page, application)
+
+    application.wikiroot = None
 
 
 def _set_panel_flags(

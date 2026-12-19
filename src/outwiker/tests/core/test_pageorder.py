@@ -5,9 +5,13 @@ from collections.abc import Iterator
 import pytest
 
 from outwiker.api.core.tree import WikiDocument, loadNotesTree
-from outwiker.core import factory as ocf
 from outwiker.core.application import Application
 from outwiker.core.config import IntegerOption, PageConfig
+from outwiker.core.pageorder import (
+    OrderCalculatorAlphabetically,
+    OrderCalculatorBottom,
+    OrderCalculatorIndex,
+)
 from outwiker.pages.text.textpage import TextPageFactory
 
 
@@ -181,15 +185,15 @@ def test_create_order_8(wikiroot: WikiDocument) -> None:
 
 def test_create_order_9(wikiroot: WikiDocument) -> None:
     TextPageFactory().create(
-        wikiroot, "Страница 5", [], ocf.orderCalculatorAlphabetically
+        wikiroot, "Страница 5", [], OrderCalculatorAlphabetically()
     )
 
     TextPageFactory().create(
-        wikiroot, "Страница 1", [], ocf.orderCalculatorAlphabetically
+        wikiroot, "Страница 1", [], OrderCalculatorAlphabetically()
     )
 
     TextPageFactory().create(
-        wikiroot, "Страница 2", [], ocf.orderCalculatorAlphabetically
+        wikiroot, "Страница 2", [], OrderCalculatorAlphabetically()
     )
 
     assert wikiroot["Страница 1"].order == 0
@@ -198,11 +202,11 @@ def test_create_order_9(wikiroot: WikiDocument) -> None:
 
 
 def test_create_order_10(wikiroot: WikiDocument) -> None:
-    TextPageFactory().create(wikiroot, "Страница 5", [], ocf.orderCalculatorTop)
+    TextPageFactory().create(wikiroot, "Страница 5", [], OrderCalculatorIndex(0))
 
-    TextPageFactory().create(wikiroot, "Страница 1", [], ocf.orderCalculatorTop)
+    TextPageFactory().create(wikiroot, "Страница 1", [], OrderCalculatorIndex(0))
 
-    TextPageFactory().create(wikiroot, "Страница 2", [], ocf.orderCalculatorTop)
+    TextPageFactory().create(wikiroot, "Страница 2", [], OrderCalculatorIndex(0))
 
     assert wikiroot["Страница 2"].order == 0
     assert wikiroot["Страница 1"].order == 1
@@ -210,11 +214,11 @@ def test_create_order_10(wikiroot: WikiDocument) -> None:
 
 
 def test_create_order_11(wikiroot: WikiDocument) -> None:
-    TextPageFactory().create(wikiroot, "Страница 5", [], ocf.orderCalculatorBottom)
+    TextPageFactory().create(wikiroot, "Страница 5", [], OrderCalculatorBottom())
 
-    TextPageFactory().create(wikiroot, "Страница 1", [], ocf.orderCalculatorBottom)
+    TextPageFactory().create(wikiroot, "Страница 1", [], OrderCalculatorBottom())
 
-    TextPageFactory().create(wikiroot, "Страница 2", [], ocf.orderCalculatorBottom)
+    TextPageFactory().create(wikiroot, "Страница 2", [], OrderCalculatorBottom())
 
     assert wikiroot["Страница 5"].order == 0
     assert wikiroot["Страница 1"].order == 1

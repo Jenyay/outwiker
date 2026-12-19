@@ -1218,10 +1218,13 @@ class PageDialogConfig:
     RECENT_CREATED_PAGE_TYPE_PARAM = "RecentCreatedPageType"
     RECENT_CREATED_PAGE_TYPE_DEFAULT = "wiki"
 
-    RECENT_NEW_PAGE_ORDER_CALCULATOR_PARAM = "PageOrderCalculator"
-    RECENT_NEW_PAGE_ORDER_CALCULATOR_DEFAULT = 1
+    NEW_PAGE_ORDER_CALCULATOR_SIBLING_PARAM = "PageOrderCalculatorSibling"
+    NEW_PAGE_ORDER_CALCULATOR_SIBLING_DEFAULT = 1
 
-    PAGE_TITLE_COLORS_PARAM = "PAgeTitleColors"
+    NEW_PAGE_ORDER_CALCULATOR_CHILD_PARAM = "PageOrderCalculatorChild"
+    NEW_PAGE_ORDER_CALCULATOR_CHILD_DEFAULT = 1
+
+    PAGE_TITLE_COLORS_PARAM = "PageTitleColors"
     PAGE_TITLE_COLORS_DEFAULT = ["#FF0000", "#800080", "#FFA500", "#FFD700", "#5733FF", "#A133FF", "#FF5733", "#40E0D0", "#003366", "#006400", "#8B0000", "#4B0082", "#654321"]
 
     def __init__(self, config):
@@ -1255,11 +1258,18 @@ class PageDialogConfig:
             self.RECENT_CREATED_PAGE_TYPE_DEFAULT,
         )
 
-        self.newPageOrderCalculator = IntegerOption(
+        self.newPageOrderCalculatorSibling = IntegerOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            self.RECENT_NEW_PAGE_ORDER_CALCULATOR_PARAM,
-            self.RECENT_NEW_PAGE_ORDER_CALCULATOR_DEFAULT,
+            self.NEW_PAGE_ORDER_CALCULATOR_SIBLING_PARAM,
+            self.NEW_PAGE_ORDER_CALCULATOR_SIBLING_DEFAULT,
+        )
+
+        self.newPageOrderCalculatorChild = IntegerOption(
+            self.config,
+            GeneralGuiConfig.GENERAL_SECTION,
+            self.NEW_PAGE_ORDER_CALCULATOR_CHILD_PARAM,
+            self.NEW_PAGE_ORDER_CALCULATOR_CHILD_DEFAULT,
         )
 
         self.PageTitleColors = ListOption(

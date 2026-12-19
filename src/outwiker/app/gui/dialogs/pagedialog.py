@@ -125,19 +125,14 @@ class CreatePageDialog(BasePageDialog):
         return True
 
     def _initController(self, controller):
-        controller.initBeforeCreation(self.parentPage)
+        controller.initBeforeCreation(self.parentPage, self._application.selectedPage)
 
 
 class EditPageDialog(BasePageDialog):
     def __init__(self, parentWnd, currentPage, application: Application):
         assert currentPage is not None
-
         super().__init__(parentWnd, currentPage, currentPage.parent, application)
-
         self.SetTitle(_("Edit page properties"))
-
-    def _initController(self, controller):
-        controller.initBeforeEditing(self.currentPage)
 
     def _validate(self):
         for controller in self._controllers:
@@ -145,3 +140,6 @@ class EditPageDialog(BasePageDialog):
                 return False
 
         return True
+
+    def _initController(self, controller):
+        controller.initBeforeEditing(self.currentPage)

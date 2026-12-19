@@ -1,12 +1,16 @@
 import logging
 import os
 import os.path
-from collections.abc import Callable
 from datetime import datetime
 
 import wx
 
-import outwiker.core.factory as ocf
+from outwiker.core.pageorder import (
+    PageOrderCalculator,
+    OrderCalculatorIndex,
+    OrderCalculatorBottom,
+    OrderCalculatorAlphabetically,
+)
 from outwiker.app.gui.dialogs.pagedialogpanels.basecontroller import (
     BasePageDialogController,
 )
@@ -24,7 +28,7 @@ from outwiker.core.events import (
 from outwiker.core.recenticonslist import RecentIconsList
 from outwiker.core.system import getBuiltinImagePath, getIconsDirList
 from outwiker.core.tagslist import TagsList
-from outwiker.core.tree import BasePage
+from outwiker.core.tree import BasePage, WikiPage
 from outwiker.core.utils import strftime_safe
 from outwiker.gui.controls.iconlistctrl import EVT_ICON_DOUBLE_CLICK, EVT_ICON_SELECTED
 from outwiker.gui.controls.iconslistpopup import IconsListPopup
@@ -172,6 +176,14 @@ class GeneralPanel(wx.Panel):
     def pageTitle(self, value: str) -> None:
         self.titleTextCtrl.SetValue(value)
 
+    @property
+    def order(self) -> int:
+        return self.orderCombo.GetSelection()
+
+    @order.setter
+    def order(self, value):
+        self.orderCombo.SetSelection(value)
+
     def setPageIcon(self, iconFileName: str) -> None:
         assert self._icon_size is not None
 
@@ -196,11 +208,9 @@ class GeneralController(BasePageDialogController):
             application.theme,
         )
 
-        self._orderCalculators = [
-            (ocf.orderCalculatorTop, _("Top of the list")),
-            (ocf.orderCalculatorBottom, _("End of the list")),
-            (ocf.orderCalculatorAlphabetically, _("Alphabetically")),
-        ]
+        self._is_create_sibling: bool | None = None
+
+        self._orderCalculators: list[tuple[PageOrderCalculator, str]] = []
 
         self._tagslist = TagsList(self._application.wikiroot)
         self._setTagsList()
@@ -248,7 +258,7 @@ class GeneralController(BasePageDialogController):
         self._generalPanel.tagsSelector.tags = value
 
     @property
-    def orderCalculator(self) -> Callable[[BasePage, str, list[str]], int]:
+    def orderCalculator(self) -> PageOrderCalculator:
         index = self._generalPanel.orderCombo.GetSelection()
         return self._orderCalculators[index][0]
 
@@ -259,20 +269,44 @@ class GeneralController(BasePageDialogController):
         page.tags = self.tags
         return self._iconsController.setPageProperties(page)
 
-    def saveParams(self):
-        self._config.recentCreatedPageType.value = (
-            self.selectedFactory.getPageTypeString()
-        )
-        self._config.newPageOrderCalculator.value = (
-            self._generalPanel.orderCombo.GetSelection()
+    def _get_order_option(self):
+        return (
+            self._config.newPageOrderCalculatorSibling
+            if self._is_create_sibling
+            else self._config.newPageOrderCalculatorChild
         )
 
-    def initBeforeCreation(self, parentPage):
+    def saveParams(self):
+        if self._is_create_sibling is not None:
+            # Creation a page, not editinig
+            self._config.recentCreatedPageType.value = (
+                self.selectedFactory.getPageTypeString()
+            )
+            order_option = self._get_order_option()
+            order_option.value = self._generalPanel.orderCombo.GetSelection()
+
+    def initBeforeCreation(self, parentPage: BasePage, currentPage: WikiPage | None):
         """
         Initialize the panel before new page creation
         parentPage - the parent page for new page
         """
-        self._iconsController.initBeforeCreation(parentPage)
+        self._is_create_sibling = (
+            currentPage is not None and currentPage in parentPage.children
+        )
+
+        self._orderCalculators = [
+            (OrderCalculatorIndex(0), _("Top of the list")),
+            (OrderCalculatorBottom(), _("End of the list")),
+            (OrderCalculatorAlphabetically(), _("Alphabetically")),
+        ]
+
+        if self._is_create_sibling:
+            assert currentPage is not None
+            current_page_order = currentPage.order
+            self._orderCalculators.insert(2, (OrderCalculatorIndex(current_page_order), _("Before current page")))
+            self._orderCalculators.insert(3, (OrderCalculatorIndex(current_page_order + 1), _("After current page")))
+
+        self._iconsController.initBeforeCreation(parentPage, currentPage)
         self._fillComboType(None)
         self._fillComboOrderCalculators()
 
@@ -280,7 +314,8 @@ class GeneralController(BasePageDialogController):
             self.tags = parentPage.tags
 
         # Option to store the type of the last created page
-        lastCreatedPageType = self._config.recentCreatedPageType.value
+        order_option = self._get_order_option()
+        lastCreatedPageType = order_option.value
         self._setComboPageType(lastCreatedPageType)
 
         title = self._getDefaultTitle()
@@ -303,6 +338,11 @@ class GeneralController(BasePageDialogController):
         Initialize the panel before new page editing.
         page - page for editing
         """
+        self._orderCalculators = [
+            (OrderCalculatorIndex(0), _("Top of the list")),
+            (OrderCalculatorBottom(), _("End of the list")),
+            (OrderCalculatorAlphabetically(), _("Alphabetically")),
+        ]
         self._iconsController.initBeforeEditing(currentPage)
         self._fillComboType(currentPage)
         self._generalPanel.titleTextCtrl.SetSelection(-1, -1)
@@ -363,7 +403,8 @@ class GeneralController(BasePageDialogController):
     def _fillComboOrderCalculators(self):
         orderTitles = [item[1] for item in self._orderCalculators]
         self._generalPanel.orderCombo.SetItems(orderTitles)
-        order = self._config.newPageOrderCalculator.value
+        order_option = self._get_order_option()
+        order = order_option.value
 
         if order >= 0 and order < len(self._orderCalculators):
             self._generalPanel.orderCombo.SetSelection(order)

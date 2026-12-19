@@ -1,37 +1,13 @@
-
 import os.path
 from abc import ABCMeta, abstractmethod
-from collections.abc import Callable
 
 from .exceptions import ReadonlyException
+from .pageorder import (
+    OrderCalculatorBottom,
+    PageOrderCalculator,
+)
 from .tree import BasePage, WikiPage
 from .treetools import getAlternativeTitle
-
-# Functions to calculate new page order
-
-
-def orderCalculatorTop(_parent: BasePage, _alias: str, _tags: list[str]) -> int:
-    """Add a page to top of the siblings"""
-    return 0
-
-
-def orderCalculatorBottom(parent: BasePage, _alias: str, _tags: list[str]) -> int:
-    """Add a page to bottom of the siblings"""
-    return len(parent.children)
-
-
-def orderCalculatorAlphabetically(
-    parent: BasePage, alias: str, _tags: list[str]
-) -> int:
-    """Sort a page alias alphabetically"""
-    order = len(parent.children)
-    alias_lower = alias.lower()
-    for n, page in enumerate(parent.children):
-        if alias_lower < page.display_title.lower():
-            order = n
-            break
-
-    return order
 
 
 class PageFactory(metaclass=ABCMeta):
@@ -44,9 +20,7 @@ class PageFactory(metaclass=ABCMeta):
         parent: BasePage,
         alias: str,
         tags: list[str],
-        order_calculator: Callable[
-            [BasePage, str, list[str]], int
-        ] = orderCalculatorBottom,
+        order_calculator: PageOrderCalculator | None = None,
     ) -> WikiPage:
         """
         Создать страницу. Вызывать этот метод вместо конструктора
@@ -54,12 +28,15 @@ class PageFactory(metaclass=ABCMeta):
         if parent.readonly:
             raise ReadonlyException
 
+        if order_calculator is None:
+            order_calculator = OrderCalculatorBottom()
+
         siblings = [child_page.title for child_page in parent.children]
         title = getAlternativeTitle(alias, siblings)
         path = os.path.join(parent.path, title)
 
         page = WikiPage(path, title, parent)
-        order = order_calculator(parent, alias, tags)
+        order = order_calculator.get_order(parent, alias)
         parent.addToChildren(page, order)
 
         try:
