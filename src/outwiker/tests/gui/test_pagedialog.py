@@ -389,3 +389,135 @@ def test_rename_dot(
     assert page.display_title == "."
     assert wikiroot_opened["(1)"] is not None
     assert wikiroot_opened["(1)"].alias == "."
+
+
+def test_order_top_child(
+    wikiroot_with_pages: WikiDocument, main_window: MainWindow, application: Application
+) -> None:
+    """The new page is added at the top of the siblings."""
+    parent = wikiroot_with_pages["parent_page"]
+    application.selectedPage = parent
+
+    Tester.dialogTester.append(_set_title_order_func, "page new", 0)
+    Tester.dialogTester.appendError()
+
+    page = createPageWithDialog(main_window, parent, application)
+
+    assert page is not None
+    assert page.order == 0
+
+
+def test_order_bottom_child(
+    wikiroot_with_pages: WikiDocument, main_window: MainWindow, application: Application
+) -> None:
+    """The new page is added at the end of the siblings."""
+    parent = wikiroot_with_pages["parent_page"]
+    application.selectedPage = parent
+
+    Tester.dialogTester.append(_set_title_order_func, "page new", 1)
+    Tester.dialogTester.appendError()
+
+    page = createPageWithDialog(main_window, parent, application)
+
+    assert page is not None
+    assert page.order == 3
+
+
+def test_order_alphabetical_child(
+    wikiroot_with_pages: WikiDocument, main_window: MainWindow, application: Application
+) -> None:
+    """The new page is inserted alphabetically into the siblings."""
+    parent = wikiroot_with_pages["parent_page"]
+    application.selectedPage = parent
+
+    Tester.dialogTester.append(_set_title_order_func, "page bx", 2)
+    Tester.dialogTester.appendError()
+
+    page = createPageWithDialog(main_window, parent, application)
+
+    assert page is not None
+    assert page.order == 1
+
+
+def test_order_top_sibling(
+    wikiroot_with_pages: WikiDocument, main_window: MainWindow, application: Application
+) -> None:
+    """The new page is added at the top of the siblings (selected child page)."""
+    parent = wikiroot_with_pages["parent_page"]
+    application.selectedPage = wikiroot_with_pages["parent_page/page bxx"]
+
+    Tester.dialogTester.append(_set_title_order_func, "page new", 0)
+    Tester.dialogTester.appendError()
+
+    page = createPageWithDialog(main_window, parent, application)
+
+    assert page is not None
+    assert page.order == 0
+
+
+def test_order_bottom_sibling(
+    wikiroot_with_pages: WikiDocument, main_window: MainWindow, application: Application
+) -> None:
+    """The new page is added at the end of the siblings (selected child page)."""
+    parent = wikiroot_with_pages["parent_page"]
+    application.selectedPage = wikiroot_with_pages["parent_page/page bxx"]
+
+    Tester.dialogTester.append(_set_title_order_func, "page new", 1)
+    Tester.dialogTester.appendError()
+
+    page = createPageWithDialog(main_window, parent, application)
+
+    assert page is not None
+    assert page.order == 3
+
+
+def test_order_before_current_page(
+    wikiroot_with_pages: WikiDocument, main_window: MainWindow, application: Application
+) -> None:
+    """The new page is added before the current page."""
+    parent = wikiroot_with_pages["parent_page"]
+    page_bxx = parent["page bxx"]
+    old_order = page_bxx.order
+    application.selectedPage = page_bxx
+
+    Tester.dialogTester.append(_set_title_order_func, "page new", 2)
+    Tester.dialogTester.appendError()
+
+    page = createPageWithDialog(main_window, parent, application)
+
+    assert page is not None
+    assert page.order == old_order
+
+
+def test_order_after_current_page(
+    wikiroot_with_pages: WikiDocument, main_window: MainWindow, application: Application
+) -> None:
+    """The new page is added after the current page."""
+    parent = wikiroot_with_pages["parent_page"]
+    page_bxx = parent["page bxx"]
+    old_order = page_bxx.order
+    application.selectedPage = page_bxx
+
+    Tester.dialogTester.append(_set_title_order_func, "page new", 3)
+    Tester.dialogTester.appendError()
+
+    page = createPageWithDialog(main_window, parent, application)
+
+    assert page is not None
+    assert page.order == old_order + 1
+
+
+def test_order_alphabetical_sibling(
+    wikiroot_with_pages: WikiDocument, main_window: MainWindow, application: Application
+) -> None:
+    """The new page is inserted alphabetically into the siblings (selected child page)."""
+    parent = wikiroot_with_pages["parent_page"]
+    application.selectedPage = parent["page bxx"]
+
+    Tester.dialogTester.append(_set_title_order_func, "page bx", 4)
+    Tester.dialogTester.appendError()
+
+    page = createPageWithDialog(main_window, parent, application)
+
+    assert page is not None
+    assert page.order == 1
