@@ -1,5 +1,3 @@
-
-
 import wx
 
 from outwiker.core.config import (
@@ -62,59 +60,21 @@ class GeneralGuiConfig:
     GENERAL_SECTION = "General"
     RECENT_SECTION = "RecentWiki"
 
-    ASK_BEFORE_EXIT_PARAM = "AskBeforeExit"
-    ASK_BEFORE_EXIT_DEFAULT = False
-
-    AUTOSAVE_INTERVAL_PARAM = "AutosaveInterval"
     AUTOSAVE_INTERVAL_DEFAULT = 3
 
-    RECENT_WIKI_COUNT_PARAM = "maxcount"
     RECENT_WIKI_COUNT_DEFAULT = 5
 
-    RECENT_ICONS_COUNT_PARAM = "recenticonscount"
     RECENT_ICONS_COUNT_DEFAULT = 30
-
-    RECENT_AUTOOPEN_PARAM = "AutoOpen"
-    RECENT_AUTOOPEN_DEFAULT = True
-
-    DATETIME_FORMAT_PARAM = "DateTimeFormat"
-    DATETIME_FORMAT_DEFAULT = "%c"
-
-    PAGE_TITLE_TEMPLATE_PARAM = "PageTitleTemplate"
-    PAGE_TITLE_TEMPLATE_DEFAULT = ""
-
-    # Последний используемый формат представления даты
-    RECENT_DATETIME_FORMAT_PARAM = "RecentDateTimeFormat"
 
     # Default tab for page(editor / preview / recent used)
     PAGE_TAB_RECENT = 0
     PAGE_TAB_CODE = 1
     PAGE_TAB_RESULT = 2
 
-    PAGE_TAB_PARAM = "PageTab"
-
     TABLE_COLS_COUNT = "TableColsCount"
-    TABLE_COLS_COUNT_DEFAULT = 1
-
-    DEBUG_PARAM = "debug"
-    DEBUG_DEFAULT = False
-
-    RECENT_TEXT_COLORS_PARAM = "RecentTextColors"
-    RECENT_TEXT_COLORS_DEFAULT = ["#000000", "#FFFFFF", "#ff0000", "#00ff00", "#0000ff", "#8a2be2", "#7fff00", "#d2691e", "#6495ed", "#dc143c", "#00ffff", "#a9a9a9", "#ff8c00", "#ff1493", "#ffd700", "#adff2f", "#ffff00"]
-
-    RECENT_BACKGROUND_COLORS_PARAM = "RecentBackgroundColors"
-    RECENT_BACKGROUND_COLORS_DEFAULT = ["#000000", "#FFFFFF", "#ff0000", "#00ff00", "#0000ff", "#8a2be2", "#7fff00", "#d2691e", "#6495ed", "#dc143c", "#00ffff", "#a9a9a9", "#ff8c00", "#ff1493", "#ffd700", "#adff2f", "#ffff00"]
-
-    RECENT_GUI_COLORS_PARAM = "recent_gui_colors"
-    RECENT_GUI_COLORS_DEFAULT = ["#000000", "#FFFFFF", "#ff0000", "#00ff00", "#0000ff", "#8a2be2", "#7fff00", "#d2691e", "#6495ed", "#dc143c", "#00ffff", "#a9a9a9", "#ff8c00", "#ff1493", "#ffd700", "#adff2f", "#ffff00"]
 
     # Toaster delay in milliseconds
-    TOASTER_DELAY_PARAM = "ToasterDelay"
     TOASTER_DELAY_DEFAULT = 7000
-
-    # Headers for bookmarks page list in RootPagePanel
-    BOOKMARKS_HEADERS_PARAM = "BookmarksHeaders"
-    BOOKMARKS_HEADERS_DEFAULT = ""
 
     def __init__(self, config):
         self.config = config
@@ -123,8 +83,8 @@ class GeneralGuiConfig:
         self.askBeforeExit = BooleanOption(
             self.config,
             self.GENERAL_SECTION,
-            self.ASK_BEFORE_EXIT_PARAM,
-            self.ASK_BEFORE_EXIT_DEFAULT,
+            "AskBeforeExit",
+            False,
         )
 
         # Интервал, через которое происходит автосохранение страницы.
@@ -132,7 +92,7 @@ class GeneralGuiConfig:
         self.autosaveInterval = IntegerOption(
             self.config,
             self.GENERAL_SECTION,
-            self.AUTOSAVE_INTERVAL_PARAM,
+            "AutosaveInterval",
             self.AUTOSAVE_INTERVAL_DEFAULT,
         )
 
@@ -140,7 +100,7 @@ class GeneralGuiConfig:
         self.historyLength = IntegerOption(
             self.config,
             self.RECENT_SECTION,
-            self.RECENT_WIKI_COUNT_PARAM,
+            "maxcount",
             self.RECENT_WIKI_COUNT_DEFAULT,
         )
 
@@ -148,7 +108,7 @@ class GeneralGuiConfig:
         self.iconsHistoryLength = IntegerOption(
             self.config,
             self.RECENT_SECTION,
-            self.RECENT_ICONS_COUNT_PARAM,
+            "recenticonscount",
             self.RECENT_ICONS_COUNT_DEFAULT,
         )
 
@@ -156,23 +116,23 @@ class GeneralGuiConfig:
         self.autoopen = BooleanOption(
             self.config,
             self.RECENT_SECTION,
-            self.RECENT_AUTOOPEN_PARAM,
-            self.RECENT_AUTOOPEN_DEFAULT,
+            "AutoOpen",
+            True,
         )
 
         # Формат для представления даты и времени модификиции страниц
         self.dateTimeFormat = StringOption(
             self.config,
             self.GENERAL_SECTION,
-            self.DATETIME_FORMAT_PARAM,
-            self.DATETIME_FORMAT_DEFAULT,
+            "DateTimeFormat",
+            "%c",
         )
 
         self.pageTitleTemplate = StringOption(
             self.config,
             self.GENERAL_SECTION,
-            self.PAGE_TITLE_TEMPLATE_PARAM,
-            self.PAGE_TITLE_TEMPLATE_DEFAULT,
+            "PageTitleTemplate",
+            "",
         )
 
         # Последний используемый формат для представления даты и времени
@@ -180,13 +140,13 @@ class GeneralGuiConfig:
         self.recentDateTimeFormat = StringOption(
             self.config,
             self.GENERAL_SECTION,
-            self.RECENT_DATETIME_FORMAT_PARAM,
+            "RecentDateTimeFormat",
             self.dateTimeFormat.value,
         )
 
         # Default tab for page(editor / preview / recent used)
         self.pageTab = IntegerOption(
-            self.config, self.GENERAL_SECTION, self.PAGE_TAB_PARAM, self.PAGE_TAB_RECENT
+            self.config, self.GENERAL_SECTION, "PageTab", self.PAGE_TAB_RECENT
         )
 
         # Default columns count in table dialog
@@ -194,49 +154,101 @@ class GeneralGuiConfig:
             self.config,
             self.GENERAL_SECTION,
             self.TABLE_COLS_COUNT,
-            self.TABLE_COLS_COUNT_DEFAULT,
+            1,
         )
 
         self.recentTextColors = ListOption(
             self.config,
             self.GENERAL_SECTION,
-            self.RECENT_TEXT_COLORS_PARAM,
-            self.RECENT_TEXT_COLORS_DEFAULT,
+            "RecentTextColors",
+            [
+                "#000000",
+                "#FFFFFF",
+                "#ff0000",
+                "#00ff00",
+                "#0000ff",
+                "#8a2be2",
+                "#7fff00",
+                "#d2691e",
+                "#6495ed",
+                "#dc143c",
+                "#00ffff",
+                "#a9a9a9",
+                "#ff8c00",
+                "#ff1493",
+                "#ffd700",
+                "#adff2f",
+                "#ffff00",
+            ],
             separator=";",
         )
 
         self.recentBackgroundColors = ListOption(
             self.config,
             self.GENERAL_SECTION,
-            self.RECENT_BACKGROUND_COLORS_PARAM,
-            self.RECENT_BACKGROUND_COLORS_DEFAULT,
+            "RecentBackgroundColors",
+            [
+                "#000000",
+                "#FFFFFF",
+                "#ff0000",
+                "#00ff00",
+                "#0000ff",
+                "#8a2be2",
+                "#7fff00",
+                "#d2691e",
+                "#6495ed",
+                "#dc143c",
+                "#00ffff",
+                "#a9a9a9",
+                "#ff8c00",
+                "#ff1493",
+                "#ffd700",
+                "#adff2f",
+                "#ffff00",
+            ],
             separator=";",
         )
 
         self.recentGuiColors = ListOption(
             self.config,
             self.GENERAL_SECTION,
-            self.RECENT_GUI_COLORS_PARAM,
-            self.RECENT_GUI_COLORS_DEFAULT,
+            "recent_gui_colors",
+            [
+                "#000000",
+                "#FFFFFF",
+                "#ff0000",
+                "#00ff00",
+                "#0000ff",
+                "#8a2be2",
+                "#7fff00",
+                "#d2691e",
+                "#6495ed",
+                "#dc143c",
+                "#00ffff",
+                "#a9a9a9",
+                "#ff8c00",
+                "#ff1493",
+                "#ffd700",
+                "#adff2f",
+                "#ffff00",
+            ],
             separator=";",
         )
 
-        self.debug = BooleanOption(
-            self.config, self.GENERAL_SECTION, self.DEBUG_PARAM, self.DEBUG_DEFAULT
-        )
+        self.debug = BooleanOption(self.config, self.GENERAL_SECTION, "debug", False)
 
         self.toasterDelay = IntegerOption(
             self.config,
             self.GENERAL_SECTION,
-            self.TOASTER_DELAY_PARAM,
+            "ToasterDelay",
             self.TOASTER_DELAY_DEFAULT,
         )
 
         self.bookmarksHeaders = StringOption(
             self.config,
             self.GENERAL_SECTION,
-            self.BOOKMARKS_HEADERS_PARAM,
-            self.BOOKMARKS_HEADERS_DEFAULT,
+            "BookmarksHeaders",
+            "",
         )
 
 
@@ -246,7 +258,6 @@ class PluginsConfig:
     """
 
     PLUGINS_SECTION = "Plugins"
-    DISABLED_PARAM = "Disabled"
 
     def __init__(self, config):
         self.config = config
@@ -254,7 +265,7 @@ class PluginsConfig:
         self.disabledPlugins = ListOption(
             self.config,
             PluginsConfig.PLUGINS_SECTION,
-            PluginsConfig.DISABLED_PARAM,
+            "Disabled",
             [],
             separator=";",
         )
@@ -265,21 +276,6 @@ class TrayConfig:
     Класс для хранения настроек, связанных с иконками в трее
     """
 
-    MINIMIZE_TO_TRAY_PARAM = "MinimizeToTray"
-    MINIMIZE_TO_TRAY_DEFAULT = 0
-
-    CLOSE_BUTTON_ACTION_PARAM = "CloseButtonAction"
-    CLOSE_BUTTON_ACTION_DEFAULT = 0
-
-    START_ICONIZED_PARAM = "StartIconized"
-    START_ICONIZED_DEFAULT = False
-
-    ALWAYS_SHOW_TRAY_ICON_PARAM = "AlwaysShowTrayIcon"
-    ALWAYS_SHOW_TRAY_ICON_DEFAULT = False
-
-    MINIMIZE_ON_CLOSE_PARAM = "MinimizeOnClose"
-    MINIMIZE_ON_CLOSE_DEFAULT = False
-
     def __init__(self, config):
         self.config = config
 
@@ -287,40 +283,40 @@ class TrayConfig:
         self.minimizeToTray = IntegerOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            TrayConfig.MINIMIZE_TO_TRAY_PARAM,
-            TrayConfig.MINIMIZE_TO_TRAY_DEFAULT,
+            "MinimizeToTray",
+            0,
         )
 
         # Close button action
         self.closeButtonAction = IntegerOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            TrayConfig.CLOSE_BUTTON_ACTION_PARAM,
-            TrayConfig.CLOSE_BUTTON_ACTION_DEFAULT,
+            "CloseButtonAction",
+            0,
         )
 
         # Execute minimized?
         self.startIconized = BooleanOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            TrayConfig.START_ICONIZED_PARAM,
-            TrayConfig.START_ICONIZED_DEFAULT,
+            "StartIconized",
+            False,
         )
 
         # Всегда показывать иконку в трее?
         self.alwaysShowTrayIcon = BooleanOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            TrayConfig.ALWAYS_SHOW_TRAY_ICON_PARAM,
-            TrayConfig.ALWAYS_SHOW_TRAY_ICON_DEFAULT,
+            "AlwaysShowTrayIcon",
+            False,
         )
 
         # Сворачивать окно программы при закрытии главного окна
         self.minimizeOnClose = BooleanOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            TrayConfig.MINIMIZE_ON_CLOSE_PARAM,
-            TrayConfig.MINIMIZE_ON_CLOSE_DEFAULT,
+            "MinimizeOnClose",
+            False,
         )
 
 
@@ -331,70 +327,11 @@ class EditorConfig:
 
     EDITOR_SECTION = "Editor"
 
-    SHOW_LINE_NUMBERS_PARAM = "ShowLineNumbers"
-    SHOW_LINE_NUMBERS_DEFAULT = False
-
-    TAB_WIDTH_PARAM = "TabWidth"
     TAB_WIDTH_DEFAULT = 4
-
-    TAB_USE_SPACES_PARAM = "TabUseSpaces"
-    TAB_USE_SPACES_DEFAULT = False
-
-    FONT_SIZE_PARAM = "size"
-    FONT_SIZE_DEFAULT = 10
-
-    FONT_NAME_PARAM = "FaceName"
-    FONT_NAME_DEFAULT = ""
-
-    FONT_BOLD_PARAM = "bold"
-    FONT_BOLD_DEFAULT = False
-
-    FONT_ITALIC_PARAM = "italic"
-    FONT_ITALIC_DEFAULT = False
 
     # Поведение клавиш Home / End.
     HOME_END_OF_LINE = 0
     HOME_END_OF_PARAGRAPH = 1
-
-    HOME_END_KEYS_PARAM = "HomeEndKeys"
-    HOME_END_KEYS_DEFAULT = HOME_END_OF_LINE
-
-    # Main font color
-    FONT_COLOR_PARAM = "FontColor"
-    FONT_COLOR_DEFAULT = "#000000"
-
-    # Line number font color
-    LINE_NUMBER_FONT_COLOR_PARAM = "LineNumberFontColor"
-    LINE_NUMBER_FONT_COLOR_DEFAULT = "#000000"
-
-    # Цвет фона
-    BACK_COLOR_PARAM = "BackColor"
-    BACK_COLOR_DEFAULT = "#FFFFFF"
-
-    # Selected text font color (empty string means the default font color)
-    SEL_FONT_COLOR_PARAM = "SelFontColor"
-    SEL_FONT_COLOR_DEFAULT = "#000000"
-
-    # Selected text background color
-    SEL_BACK_COLOR_PARAM = "SelBackColor"
-    SEL_BACK_COLOR_DEFAULT = "#C0C0C0"
-
-    # Margin background color
-    MARGIN_BACK_COLOR_PARAM = "MarginBackColor"
-    MARGIN_BACK_COLOR_DEFAULT = "#C4C4C4"
-
-    MARGIN_WIDTH_PARAM = "MarginWidth"
-    MARGIN_WIDTH_DEFAULT = 0
-
-    # Spell checker
-    SPELL_DICTS_PARAM = "dictionaries"
-    SPELL_DICT_DEFAULT = "en_US, ru_RU, ru_YO, uk_UA"
-
-    SPELL_ENABLE_PARAM = "SpellChecking"
-    SPELL_ENABLE_DEFAULT = True
-
-    SPELL_SKIP_DIGITS_PARAM = "SpellSkipDigits"
-    SPELL_SKIP_DIGITS_DEFAULT = True
 
     def __init__(self, config):
         self.config = config
@@ -403,15 +340,15 @@ class EditorConfig:
         self.lineNumbers = BooleanOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.SHOW_LINE_NUMBERS_PARAM,
-            EditorConfig.SHOW_LINE_NUMBERS_DEFAULT,
+            "ShowLineNumbers",
+            False,
         )
 
         # Размер табуляции
         self.tabWidth = IntegerOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.TAB_WIDTH_PARAM,
+            "TabWidth",
             EditorConfig.TAB_WIDTH_DEFAULT,
         )
 
@@ -419,116 +356,116 @@ class EditorConfig:
         self.tabUseSpaces = BooleanOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.TAB_USE_SPACES_PARAM,
-            EditorConfig.TAB_USE_SPACES_DEFAULT,
+            "TabUseSpaces",
+            False,
         )
 
         # Размер шрифта
         self.fontSize = IntegerOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.FONT_SIZE_PARAM,
-            EditorConfig.FONT_SIZE_DEFAULT,
+            "size",
+            10,
         )
 
         # Начертание шрифта
         self.fontName = StringOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.FONT_NAME_PARAM,
-            EditorConfig.FONT_NAME_DEFAULT,
+            "FaceName",
+            "",
         )
 
         self.fontIsBold = BooleanOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.FONT_BOLD_PARAM,
-            EditorConfig.FONT_BOLD_DEFAULT,
+            "bold",
+            False,
         )
 
         self.fontIsItalic = BooleanOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.FONT_ITALIC_PARAM,
-            EditorConfig.FONT_ITALIC_DEFAULT,
+            "italic",
+            False,
         )
 
         # Поведение клавиш Home / End
         self.homeEndKeys = IntegerOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.HOME_END_KEYS_PARAM,
-            EditorConfig.HOME_END_KEYS_DEFAULT,
+            "HomeEndKeys",
+            EditorConfig.HOME_END_OF_LINE,
         )
 
         self.fontColor = StringOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.FONT_COLOR_PARAM,
-            EditorConfig.FONT_COLOR_DEFAULT,
+            "FontColor",
+            "#000000",
         )
 
         self.lineNumberFontColor = StringOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.LINE_NUMBER_FONT_COLOR_PARAM,
-            EditorConfig.LINE_NUMBER_FONT_COLOR_DEFAULT,
+            "LineNumberFontColor",
+            "#000000",
         )
 
         self.backColor = StringOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.BACK_COLOR_PARAM,
-            EditorConfig.BACK_COLOR_DEFAULT,
+            "BackColor",
+            "#FFFFFF",
         )
 
         self.selFontColor = StringOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.SEL_FONT_COLOR_PARAM,
-            EditorConfig.SEL_FONT_COLOR_DEFAULT,
+            "SelFontColor",
+            "#000000",
         )
 
         self.selBackColor = StringOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.SEL_BACK_COLOR_PARAM,
-            EditorConfig.SEL_BACK_COLOR_DEFAULT,
+            "SelBackColor",
+            "#C0C0C0",
         )
 
         self.marginBackColor = StringOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.MARGIN_BACK_COLOR_PARAM,
-            EditorConfig.MARGIN_BACK_COLOR_DEFAULT,
+            "MarginBackColor",
+            "#C4C4C4",
         )
 
         self.marginWidth = IntegerOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.MARGIN_WIDTH_PARAM,
-            EditorConfig.MARGIN_WIDTH_DEFAULT,
+            "MarginWidth",
+            0,
         )
 
         self.spellCheckerDicts = StringOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.SPELL_DICTS_PARAM,
-            EditorConfig.SPELL_DICT_DEFAULT,
+            "dictionaries",
+            "en_US, ru_RU, ru_YO, uk_UA",
         )
 
         self.spellEnabled = BooleanOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.SPELL_ENABLE_PARAM,
-            EditorConfig.SPELL_ENABLE_DEFAULT,
+            "SpellChecking",
+            True,
         )
 
         self.spellSkipDigits = BooleanOption(
             self.config,
             EditorConfig.EDITOR_SECTION,
-            EditorConfig.SPELL_SKIP_DIGITS_PARAM,
-            EditorConfig.SPELL_SKIP_DIGITS_DEFAULT,
+            "SpellSkipDigits",
+            True,
         )
 
 
@@ -539,77 +476,56 @@ class HtmlEditorStylesConfig:
 
     HTML_STYLES_SECTION = "EditorStyles"
 
-    STYLE_TAG_PARAM = "tag"
-    STYLE_TAG_DEFAULT = StcStyle.parse("fore:#000080,bold")
-
-    STYLE_TAG_UNKNOWN_PARAM = "tag_unknown"
-    STYLE_TAG_UNKNOWN_DEFAULT = StcStyle.parse("fore:#FF0000")
-
-    STYLE_ATTRIBUTE_PARAM = "attribute"
-    STYLE_ATTRIBUTE_DEFAULT = StcStyle.parse("fore:#008080")
-
-    STYLE_ATTRIBUTE_UNKNOWN_PARAM = "attribute_unknown"
-    STYLE_ATTRIBUTE_UNKNOWN_DEFAULT = StcStyle.parse("fore:#FF0000")
-
-    STYLE_NUMBER_PARAM = "number"
-    STYLE_NUMBER_DEFAULT = StcStyle.parse("fore:#000000")
-
-    STYLE_STRING_PARAM = "string"
-    STYLE_STRING_DEFAULT = StcStyle.parse("fore:#0000FF")
-
-    STYLE_COMMENT_PARAM = "comment"
-    STYLE_COMMENT_DEFAULT = StcStyle.parse("fore:#12B535")
-
     def __init__(self, config):
         self.config = config
 
         self.tag = StcStyleOption(
             self.config,
             HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            HtmlEditorStylesConfig.STYLE_TAG_PARAM,
-            HtmlEditorStylesConfig.STYLE_TAG_DEFAULT,
+            "tag",
+            StcStyle.parse("fore:#000080,bold"),
         )
 
         self.tagUnknown = StcStyleOption(
             self.config,
             HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            HtmlEditorStylesConfig.STYLE_TAG_UNKNOWN_PARAM,
-            HtmlEditorStylesConfig.STYLE_TAG_UNKNOWN_DEFAULT,
+            "tag_unknown",
+            StcStyle.parse("fore:#FF0000"),
         )
 
         self.attribute = StcStyleOption(
             self.config,
             HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            HtmlEditorStylesConfig.STYLE_ATTRIBUTE_PARAM,
-            HtmlEditorStylesConfig.STYLE_ATTRIBUTE_DEFAULT,
+            "attribute",
+            StcStyle.parse("fore:#008080"),
         )
 
         self.attributeUnknown = StcStyleOption(
             self.config,
             HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            HtmlEditorStylesConfig.STYLE_ATTRIBUTE_UNKNOWN_PARAM,
-            HtmlEditorStylesConfig.STYLE_ATTRIBUTE_UNKNOWN_DEFAULT,
+            "attribute_unknown",
+            StcStyle.parse("fore:#FF0000"),
         )
 
         self.number = StcStyleOption(
             self.config,
             HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            HtmlEditorStylesConfig.STYLE_NUMBER_PARAM,
-            HtmlEditorStylesConfig.STYLE_NUMBER_DEFAULT,
+            "number",
+            StcStyle.parse("fore:#000000"),
         )
 
         self.string = StcStyleOption(
             self.config,
             HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            HtmlEditorStylesConfig.STYLE_STRING_PARAM,
-            HtmlEditorStylesConfig.STYLE_STRING_DEFAULT,
+            "string",
+            StcStyle.parse("fore:#0000FF"),
         )
 
         self.comment = StcStyleOption(
             self.config,
             HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            HtmlEditorStylesConfig.STYLE_COMMENT_PARAM,
-            HtmlEditorStylesConfig.STYLE_COMMENT_DEFAULT,
+            "comment",
+            StcStyle.parse("fore:#12B535"),
         )
 
 
@@ -625,19 +541,8 @@ class HtmlRenderConfig:
     FONT_NAME_DEFAULT = "Verdana"
 
     FONT_SIZE_PARAM = "FontSize"
-    FONT_SIZE_DEFAULT = 10
-
     FONT_BOLD_PARAM = "FontBold"
-    FONT_BOLD_DEFAULT = False
-
     FONT_ITALIC_PARAM = "FontItalic"
-    FONT_ITALIC_DEFAULT = False
-
-    USER_STYLE_PARAM = "UserStyle"
-    USER_STYLE_DEFAULT = ""
-
-    HTML_IMPROVER_PARAM = "HtmlImprover"
-    HTML_IMPROVER_DEFAULT = "brimprover"
 
     def __init__(self, config):
         self.config = config
@@ -646,7 +551,7 @@ class HtmlRenderConfig:
             self.config,
             HtmlRenderConfig.HTML_SECTION,
             HtmlRenderConfig.FONT_SIZE_PARAM,
-            HtmlRenderConfig.FONT_SIZE_DEFAULT,
+            10,
         )
 
         self.fontName = StringOption(
@@ -660,28 +565,28 @@ class HtmlRenderConfig:
             self.config,
             HtmlRenderConfig.HTML_SECTION,
             HtmlRenderConfig.FONT_BOLD_PARAM,
-            HtmlRenderConfig.FONT_BOLD_DEFAULT,
+            False,
         )
 
         self.fontIsItalic = BooleanOption(
             self.config,
             HtmlRenderConfig.HTML_SECTION,
             HtmlRenderConfig.FONT_ITALIC_PARAM,
-            HtmlRenderConfig.FONT_ITALIC_DEFAULT,
+            False,
         )
 
         self.userStyle = StringOption(
             self.config,
             HtmlRenderConfig.HTML_SECTION,
-            HtmlRenderConfig.USER_STYLE_PARAM,
-            HtmlRenderConfig.USER_STYLE_DEFAULT,
+            "UserStyle",
+            "",
         )
 
         self.HTMLImprover = StringOption(
             self.config,
             HtmlRenderConfig.HTML_SECTION,
-            HtmlRenderConfig.HTML_IMPROVER_PARAM,
-            HtmlRenderConfig.HTML_IMPROVER_DEFAULT,
+            "HtmlImprover",
+            "brimprover",
         )
 
 
@@ -692,33 +597,6 @@ class TextPrintConfig:
 
     PRINT_SECTION = "Print"
 
-    FONT_NAME_PARAM = "FontFaceName"
-    FONT_NAME_DEFAULT = "Arial"
-
-    FONT_SIZE_PARAM = "FontSize"
-    FONT_SIZE_DEFAULT = 10
-
-    FONT_BOLD_PARAM = "FontBold"
-    FONT_BOLD_DEFAULT = False
-
-    FONT_ITALIC_PARAM = "FontItalic"
-    FONT_ITALIC_DEFAULT = False
-
-    PAPPER_SIZE_PARAM = "PaperId"
-    PAPPER_SIZE_DEFAULT = wx.PAPER_A4
-
-    MARGIN_TOP_PARAM = "MarginTop"
-    MARGIN_TOP_DEFAULT = 20
-
-    MARGIN_BOTTOM_PARAM = "MarginBottom"
-    MARGIN_BOTTOM_DEFAULT = 20
-
-    MARGIN_LEFT_PARAM = "MarginLeft"
-    MARGIN_LEFT_DEFAULT = 20
-
-    MARGIN_RIGHT_PARAM = "MarginRight"
-    MARGIN_RIGHT_DEFAULT = 20
-
     def __init__(self, config):
         self.config = config
 
@@ -726,64 +604,64 @@ class TextPrintConfig:
         self.fontName = StringOption(
             self.config,
             TextPrintConfig.PRINT_SECTION,
-            TextPrintConfig.FONT_NAME_PARAM,
-            TextPrintConfig.FONT_NAME_DEFAULT,
+            "FontFaceName",
+            "Arial",
         )
 
         self.fontSize = IntegerOption(
             self.config,
             TextPrintConfig.PRINT_SECTION,
-            TextPrintConfig.FONT_SIZE_PARAM,
-            TextPrintConfig.FONT_SIZE_DEFAULT,
+            "FontSize",
+            10,
         )
 
         self.fontIsBold = BooleanOption(
             self.config,
             TextPrintConfig.PRINT_SECTION,
-            TextPrintConfig.FONT_BOLD_PARAM,
-            TextPrintConfig.FONT_BOLD_DEFAULT,
+            "FontBold",
+            False,
         )
 
         self.fontIsItalic = BooleanOption(
             self.config,
             TextPrintConfig.PRINT_SECTION,
-            TextPrintConfig.FONT_ITALIC_PARAM,
-            TextPrintConfig.FONT_ITALIC_DEFAULT,
+            "FontItalic",
+            False,
         )
 
         self.paperId = IntegerOption(
             self.config,
             TextPrintConfig.PRINT_SECTION,
-            TextPrintConfig.PAPPER_SIZE_PARAM,
-            TextPrintConfig.PAPPER_SIZE_DEFAULT,
+            "PaperId",
+            wx.PAPER_A4,
         )
 
         self.marginTop = IntegerOption(
             self.config,
             TextPrintConfig.PRINT_SECTION,
-            TextPrintConfig.MARGIN_TOP_PARAM,
-            TextPrintConfig.MARGIN_TOP_DEFAULT,
+            "MarginTop",
+            20,
         )
 
         self.marginBottom = IntegerOption(
             self.config,
             TextPrintConfig.PRINT_SECTION,
-            TextPrintConfig.MARGIN_BOTTOM_PARAM,
-            TextPrintConfig.MARGIN_BOTTOM_DEFAULT,
+            "MarginBottom",
+            20,
         )
 
         self.marginLeft = IntegerOption(
             self.config,
             TextPrintConfig.PRINT_SECTION,
-            TextPrintConfig.MARGIN_LEFT_PARAM,
-            TextPrintConfig.MARGIN_LEFT_DEFAULT,
+            "MarginLeft",
+            20,
         )
 
         self.marginRight = IntegerOption(
             self.config,
             TextPrintConfig.PRINT_SECTION,
-            TextPrintConfig.MARGIN_RIGHT_PARAM,
-            TextPrintConfig.MARGIN_RIGHT_DEFAULT,
+            "MarginRight",
+            20,
         )
 
 
@@ -794,43 +672,7 @@ class MainWindowConfig:
 
     MAIN_WINDOW_SECTION = "MainWindow"
 
-    TITLE_FORMAT_PARAM = "Title"
     TITLE_FORMAT_DEFAULT = "{page} - {file} - OutWiker"
-
-    WIDTH_PARAM = "width"
-    WIDTH_DEFAULT = 800
-
-    HEIGHT_PARAM = "height"
-    HEIGHT_DEFAULT = 680
-
-    XPOS_PARAM = "xpos"
-    XPOS_DEFAULT = 0
-
-    YPOS_PARAM = "ypos"
-    YPOS_DEFAULT = 0
-
-    FULLSCREEN_PARAM = "fullscreen"
-    FULLSCREEN_DEFAULT = False
-
-    MAXIMIZED_PARAM = "maximized"
-    MAXIMIZED_DEFAULT = False
-
-    # Размер области в статусной панели для показа даты изменения текущей
-    # страницы
-    DATETIME_STATUS_WIDTH_PARAM = "datetime_status_width"
-    DATETIME_STATUS_WIDTH_DEFAULT = 250
-
-    STATUSBAR_VISIBLE_PARAM = "statusbar_visible"
-    STATUSBAR_VISIBLE_DEFAULT = True
-
-    MAIN_PANES_BACKGROUND_COLOR_PARAM = "main_panes_background_color"
-    MAIN_PANES_BACKGROUND_COLOR_DEFAULT = ""
-
-    MAIN_PANES_TEXT_COLOR_PARAM = "main_panes_text_color"
-    MAIN_PANES_TEXT_COLOR_DEFAULT = ""
-
-    TOOLBAR_ICON_SIZE_PARAM = "ButtonsIconSize"
-    TOOLBAR_ICON_SIZE_DEFAULT = 16
 
     def __init__(self, config):
         self.config = config
@@ -838,85 +680,85 @@ class MainWindowConfig:
         self.titleFormat = StringOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.TITLE_FORMAT_PARAM,
+            "Title",
             self.TITLE_FORMAT_DEFAULT,
         )
 
         self.width = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.WIDTH_PARAM,
-            self.WIDTH_DEFAULT,
+            "width",
+            800,
         )
 
         self.height = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.HEIGHT_PARAM,
-            self.HEIGHT_DEFAULT,
+            "height",
+            680,
         )
 
         self.xPos = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.XPOS_PARAM,
-            self.XPOS_DEFAULT,
+            "xpos",
+            0,
         )
 
         self.yPos = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.YPOS_PARAM,
-            self.YPOS_DEFAULT,
+            "ypos",
+            0,
         )
 
         self.fullscreen = BooleanOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.FULLSCREEN_PARAM,
-            self.FULLSCREEN_DEFAULT,
+            "fullscreen",
+            False,
         )
 
         self.maximized = BooleanOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.MAXIMIZED_PARAM,
-            self.MAXIMIZED_DEFAULT,
+            "maximized",
+            False,
         )
 
         self.datetimeStatusWidth = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.DATETIME_STATUS_WIDTH_PARAM,
-            self.DATETIME_STATUS_WIDTH_DEFAULT,
+            "datetime_status_width",
+            250,
         )
 
         self.statusbar_visible = BooleanOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.STATUSBAR_VISIBLE_PARAM,
-            self.STATUSBAR_VISIBLE_DEFAULT,
+            "statusbar_visible",
+            True,
         )
 
         self.mainPanesBackgroundColor = StringOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.MAIN_PANES_BACKGROUND_COLOR_PARAM,
-            self.MAIN_PANES_BACKGROUND_COLOR_DEFAULT,
+            "main_panes_background_color",
+            "",
         )
 
         self.mainPanesTextColor = StringOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.MAIN_PANES_TEXT_COLOR_PARAM,
-            self.MAIN_PANES_TEXT_COLOR_DEFAULT,
+            "main_panes_text_color",
+            "",
         )
 
         self.buttonsIconSize = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.TOOLBAR_ICON_SIZE_PARAM,
-            self.TOOLBAR_ICON_SIZE_DEFAULT,
+            "ButtonsIconSize",
+            16,
         )
 
 
@@ -927,90 +769,65 @@ class TreeConfig:
 
     SECTION = "NotesTree"
 
-    WIDTH_PARAM = "Width"
-    WIDTH_DEFAULT = 250
-
-    HEIGHT_PARAM = "Height"
-    HEIGHT_DEFAULT = 250
-
-    PANE_OPTIONS_PARAM = "TreePane"
-    PANE_OPTIONS_DEFAULT = ""
-
-    FONT_SIZE_PARAM = "FontSize"
-    FONT_SIZE_DEFAULT = None
-
-    SHOW_NOTE_ICONS_PARAM = "ShowNoteIcons"
-    SHOW_NOTE_ICONS_DEFAULT = True
-
-    ICON_SIZE_PARAM = "IconSize"
-    ICON_SIZE_DEFAULT = 16
-
-    # Extra icons
-    EXTRA_ICON_BOOKMARK_PARAM = "ExtraIconBookmark"
-    EXTRA_ICON_BOOKMARK_DEFAULT = True
-
-    EXTRA_ICON_READ_ONLY_PARAM = "ExtraIconReadOnly"
-    EXTRA_ICON_READ_ONLY_DEFAULT = True
-
     def __init__(self, config):
         self.config = config
 
         self.width = IntegerOption(
             self.config,
             TreeConfig.SECTION,
-            TreeConfig.WIDTH_PARAM,
-            TreeConfig.WIDTH_DEFAULT,
+            "Width",
+            250,
         )
 
         self.height = IntegerOption(
             self.config,
             TreeConfig.SECTION,
-            TreeConfig.HEIGHT_PARAM,
-            TreeConfig.HEIGHT_DEFAULT,
+            "Height",
+            250,
         )
 
         # Параметры панели с деревом
         self.pane = StringOption(
             self.config,
             TreeConfig.SECTION,
-            TreeConfig.PANE_OPTIONS_PARAM,
-            TreeConfig.PANE_OPTIONS_DEFAULT,
+            "TreePane",
+            "",
         )
 
         self.fontSize = IntegerOption(
             self.config,
             TreeConfig.SECTION,
-            TreeConfig.FONT_SIZE_PARAM,
-            TreeConfig.FONT_SIZE_DEFAULT,
+            "FontSize",
+            None,
         )
 
         self.showNoteIcons = BooleanOption(
             self.config,
             TreeConfig.SECTION,
-            self.SHOW_NOTE_ICONS_PARAM,
-            self.SHOW_NOTE_ICONS_DEFAULT,
+            "ShowNoteIcons",
+            True,
         )
 
         # Extra icons
         self.extraIconBookmark = BooleanOption(
             self.config,
             TreeConfig.SECTION,
-            self.EXTRA_ICON_BOOKMARK_PARAM,
-            self.EXTRA_ICON_BOOKMARK_DEFAULT,
+            "ExtraIconBookmark",
+            True,
         )
 
         self.extraIconReadOnly = BooleanOption(
             self.config,
             TreeConfig.SECTION,
-            self.EXTRA_ICON_READ_ONLY_PARAM,
-            self.EXTRA_ICON_READ_ONLY_DEFAULT,
+            "ExtraIconReadOnly",
+            True,
         )
 
         self.iconSize = IntegerOption(
             self.config,
             TreeConfig.SECTION,
-            self.ICON_SIZE_PARAM,
-            self.ICON_SIZE_DEFAULT,
+            "IconSize",
+            16,
         )
 
 
@@ -1019,23 +836,8 @@ class AttachConfig:
     Класс для хранения настроек панели с вложенными файлами
     """
 
-    WIDTH_PARAM = "AttachesWidth"
-    WIDTH_DEFAULT = 250
-
-    HEIGHT_PARAM = "AttachesHeight"
-    HEIGHT_DEFAULT = 150
-
-    PANE_OPTIONS_PARAM = "AttachesPane"
-    PANE_OPTIONS_DEFAULT = ""
-
     ACTION_INSERT_LINK = 0
     ACTION_OPEN = 1
-
-    DOUBLE_CLICK_ACTION_PARAM = "AttachDoubleClickAction"
-    DOUBLE_CLICK_ACTION_DEFAULT = ACTION_OPEN
-
-    SHOW_HIDDEN_DIRS_PARAM = "ShowHiddenDirs"
-    SHOW_HIDDEN_DIRS_DEFAULT = False
 
     def __init__(self, config):
         self.config = config
@@ -1043,79 +845,67 @@ class AttachConfig:
         self.width = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.WIDTH_PARAM,
-            self.WIDTH_DEFAULT,
+            "AttachesWidth",
+            250,
         )
 
         self.height = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.HEIGHT_PARAM,
-            self.HEIGHT_DEFAULT,
+            "AttachesHeight",
+            150,
         )
 
         self.pane = StringOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.PANE_OPTIONS_PARAM,
-            self.PANE_OPTIONS_DEFAULT,
+            "AttachesPane",
+            "",
         )
 
         self.doubleClickAction = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.DOUBLE_CLICK_ACTION_PARAM,
-            self.DOUBLE_CLICK_ACTION_DEFAULT,
+            "AttachDoubleClickAction",
+            AttachConfig.ACTION_OPEN,
         )
 
         self.showHiddenDirs = BooleanOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.SHOW_HIDDEN_DIRS_PARAM,
-            self.SHOW_HIDDEN_DIRS_DEFAULT,
+            "ShowHiddenDirs",
+            False,
         )
 
 
 class BookmarksPaneConfig:
     """Options for the bookmarks management pane"""
 
-    WIDTH_PARAM = "BookmarksPaneWidth"
-    WIDTH_DEFAULT = 950
-
-    HEIGHT_PARAM = "BookmarksPaneHeight"
-    HEIGHT_DEFAULT = 500
-
-    PANE_OPTIONS_PARAM = "BookmarksPane"
-    PANE_OPTIONS_DEFAULT = ""
-
-    HEADERS_PARAM = "BookmarksPaneHeaders"
-    HEADERS_DEFAULT = ""
-
     def __init__(self, config):
         self.config = config
         self.width = IntegerOption(
             config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.WIDTH_PARAM,
-            self.WIDTH_DEFAULT,
+            "BookmarksPaneWidth",
+            950,
         )
         self.height = IntegerOption(
             config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.HEIGHT_PARAM,
-            self.HEIGHT_DEFAULT,
+            "BookmarksPaneHeight",
+            500,
         )
         self.pane = StringOption(
             config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.PANE_OPTIONS_PARAM,
-            self.PANE_OPTIONS_DEFAULT,
+            "BookmarksPane",
+            "",
         )
         self.headers = StringOption(
             config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.HEADERS_PARAM,
-            self.HEADERS_DEFAULT,
+            "BookmarksPaneHeaders",
+            "",
         )
 
 
@@ -1124,195 +914,157 @@ class TagsCloudConfig:
     Класс для хранения настроек панели с облагом тегов
     """
 
-    WIDTH_PARAM = "TagsCloudWidth"
-    WIDTH_DEFAULT = 250
-
-    HEIGHT_PARAM = "TagsCloudHeight"
-    HEIGHT_DEFAULT = 170
-
-    PANE_OPTIONS_PARAM = "TagsCloudPane"
-    PANE_OPTIONS_DEFAULT = ""
-
     def __init__(self, config):
         self.config = config
 
         self.width = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.WIDTH_PARAM,
-            self.WIDTH_DEFAULT,
+            "TagsCloudWidth",
+            250,
         )
 
         self.height = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.HEIGHT_PARAM,
-            self.HEIGHT_DEFAULT,
+            "TagsCloudHeight",
+            170,
         )
 
         # Параметры панели с деревом
         self.pane = StringOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.PANE_OPTIONS_PARAM,
-            self.PANE_OPTIONS_DEFAULT,
+            "TagsCloudPane",
+            "",
         )
 
 
 class BookmarksDialogConfig:
-    WIDTH_PARAM = "BookmarksDialogWidth"
-    WIDTH_DEFAULT = 800
-
-    HEIGHT_PARAM = "BookmarksDialogHeight"
-    HEIGHT_DEFAULT = 450
-
-    X_PARAM = "BookmarksDialogX"
-    X_DEFAULT = -1
-
-    Y_PARAM = "BookmarksDialogY"
-    Y_DEFAULT = -1
-
     def __init__(self, config):
         self.config = config
 
         self.width = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.WIDTH_PARAM,
-            self.WIDTH_DEFAULT,
+            "BookmarksDialogWidth",
+            800,
         )
 
         self.height = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.HEIGHT_PARAM,
-            self.HEIGHT_DEFAULT,
+            "BookmarksDialogHeight",
+            450,
         )
 
         self.x = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.X_PARAM,
-            self.X_DEFAULT,
+            "BookmarksDialogX",
+            -1,
         )
 
         self.y = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.Y_PARAM,
-            self.Y_DEFAULT,
+            "BookmarksDialogY",
+            -1,
         )
 
 
 class PageDialogConfig:
-    WIDTH_PARAM = "PageDialogWidth"
-    WIDTH_DEFAULT = 500
-
-    HEIGHT_PARAM = "PageDialogHeight"
-    HEIGHT_DEFAULT = 350
-
-    # Последний используемый стиль
-    RECENT_STYLE_PARAM = "RecentStyle"
-    RECENT_STYLE_DEFAULT = ""
-
-    RECENT_CREATED_PAGE_TYPE_PARAM = "RecentCreatedPageType"
-    RECENT_CREATED_PAGE_TYPE_DEFAULT = "wiki"
-
-    NEW_PAGE_ORDER_CALCULATOR_SIBLING_PARAM = "PageOrderCalculatorSibling"
-    NEW_PAGE_ORDER_CALCULATOR_SIBLING_DEFAULT = 1
-
-    NEW_PAGE_ORDER_CALCULATOR_CHILD_PARAM = "PageOrderCalculatorChild"
-    NEW_PAGE_ORDER_CALCULATOR_CHILD_DEFAULT = 1
-
-    PAGE_TITLE_COLORS_PARAM = "PageTitleColors"
-    PAGE_TITLE_COLORS_DEFAULT = ["#FF0000", "#800080", "#FFA500", "#FFD700", "#5733FF", "#A133FF", "#FF5733", "#40E0D0", "#003366", "#006400", "#8B0000", "#4B0082", "#654321"]
-
     def __init__(self, config):
         self.config = config
 
         self.width = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.WIDTH_PARAM,
-            self.WIDTH_DEFAULT,
+            "PageDialogWidth",
+            500,
         )
 
         self.height = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.HEIGHT_PARAM,
-            self.HEIGHT_DEFAULT,
+            "PageDialogHeight",
+            350,
         )
 
         self.recentStyle = StringOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            self.RECENT_STYLE_PARAM,
-            self.RECENT_STYLE_DEFAULT,
+            "RecentStyle",
+            "",
         )
 
         self.recentCreatedPageType = StringOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            self.RECENT_CREATED_PAGE_TYPE_PARAM,
-            self.RECENT_CREATED_PAGE_TYPE_DEFAULT,
+            "RecentCreatedPageType",
+            "wiki",
         )
 
         self.newPageOrderCalculatorSibling = IntegerOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            self.NEW_PAGE_ORDER_CALCULATOR_SIBLING_PARAM,
-            self.NEW_PAGE_ORDER_CALCULATOR_SIBLING_DEFAULT,
+            "PageOrderCalculatorSibling",
+            1,
         )
 
         self.newPageOrderCalculatorChild = IntegerOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            self.NEW_PAGE_ORDER_CALCULATOR_CHILD_PARAM,
-            self.NEW_PAGE_ORDER_CALCULATOR_CHILD_DEFAULT,
+            "PageOrderCalculatorChild",
+            1,
         )
 
         self.PageTitleColors = ListOption(
             self.config,
             GeneralGuiConfig.GENERAL_SECTION,
-            self.PAGE_TITLE_COLORS_PARAM,
-            self.PAGE_TITLE_COLORS_DEFAULT,
+            "PageTitleColors",
+            [
+                "#FF0000",
+                "#800080",
+                "#FFA500",
+                "#FFD700",
+                "#5733FF",
+                "#A133FF",
+                "#FF5733",
+                "#40E0D0",
+                "#003366",
+                "#006400",
+                "#8B0000",
+                "#4B0082",
+                "#654321",
+            ],
             separator=";",
         )
 
 
 class PrefDialogConfig:
-    WIDTH_PARAM = "PrefDialogWidth"
-    WIDTH_DEFAULT = 800
-
-    HEIGHT_PARAM = "PrefDialogHeight"
-    HEIGHT_DEFAULT = 500
-
-    TREE_WIDTH_PARAM = "PrefDialogTreeWidth"
-    TREE_WIDTH_DEFAULT = 300
-
     def __init__(self, config):
         self.config = config
 
         self.width = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.WIDTH_PARAM,
-            self.WIDTH_DEFAULT,
+            "PrefDialogWidth",
+            800,
         )
 
         self.height = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.HEIGHT_PARAM,
-            self.HEIGHT_DEFAULT,
+            "PrefDialogHeight",
+            500,
         )
 
         self.treeWidth = IntegerOption(
             self.config,
             MainWindowConfig.MAIN_WINDOW_SECTION,
-            self.TREE_WIDTH_PARAM,
-            self.TREE_WIDTH_DEFAULT,
+            "PrefDialogTreeWidth",
+            300,
         )
 
 
@@ -1323,77 +1075,56 @@ class TagsConfig:
 
     SECTION = "Tags"
 
-    POPUP_HEADERS_PARAM = "PopupHeaders"
-    POPUP_HEADERS_DEFAULT = ""
-
-    POPUP_WIDTH_PARAM = "TagsPopupWidth"
-    POPUP_WIDTH_DEFAULT = 825
-
-    POPUP_HEIGHT_PARAM = "TagsPopupHeight"
-    POPUP_HEIGHT_DEFAULT = 200
-
-    MIN_FONT_SIZE_PARAM = "MinFontSize"
-    MIN_FONT_SIZE_DEFAULT = 8
-
-    MAX_FONT_SIZE_PARAM = "MaxFontSize"
-    MAX_FONT_SIZE_DEFAULT = 16
-
-    TAGS_CLOUD_MODE_PARAM = "TagsCloudMode"
-    TAGS_CLOUD_MODE_DEFAULT = TAGS_CLOUD_MODE_CONTINUOUS
-
-    ENABLE_TOOLTIPS_PARAM = "EnableTooltips"
-    ENABLE_TOOLTIPS_DEFAULT = True
-
     def __init__(self, config):
         self.config = config
 
         self.popupHeaders = StringOption(
             self.config,
             self.SECTION,
-            self.POPUP_HEADERS_PARAM,
-            self.POPUP_HEADERS_DEFAULT,
+            "PopupHeaders",
+            "",
         )
 
         self.popupWidth = IntegerOption(
             self.config,
             self.SECTION,
-            self.POPUP_WIDTH_PARAM,
-            self.POPUP_WIDTH_DEFAULT,
+            "TagsPopupWidth",
+            825,
         )
 
         self.popupHeight = IntegerOption(
             self.config,
             self.SECTION,
-            self.POPUP_HEIGHT_PARAM,
-            self.POPUP_HEIGHT_DEFAULT,
+            "TagsPopupHeight",
+            200,
         )
 
         self.minFontSize = IntegerOption(
             self.config,
             self.SECTION,
-            self.MIN_FONT_SIZE_PARAM,
-            self.MIN_FONT_SIZE_DEFAULT,
+            "MinFontSize",
+            8,
         )
 
         self.maxFontSize = IntegerOption(
             self.config,
             self.SECTION,
-            self.MAX_FONT_SIZE_PARAM,
-            self.MAX_FONT_SIZE_DEFAULT,
+            "MaxFontSize",
+            16,
         )
 
         self.tagsCloudMode = StringOption(
             self.config,
             self.SECTION,
-            self.TAGS_CLOUD_MODE_PARAM,
-            self.TAGS_CLOUD_MODE_DEFAULT,
+            "TagsCloudMode",
+            TAGS_CLOUD_MODE_CONTINUOUS,
         )
 
         self.enableTooltips = BooleanOption(
             self.config,
             self.SECTION,
-            self.ENABLE_TOOLTIPS_PARAM,
-            self.ENABLE_TOOLTIPS_DEFAULT,
+            "EnableTooltips",
+            True,
         )
 
         self.normalFontColor = StringOption(
