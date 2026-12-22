@@ -90,6 +90,91 @@ class Theme:
 
     def __init__(self):
         self._data: dict[str, tuple[Any, Any]] = {}
+        self._default_params: list[tuple[str, str, Any]] = [
+            # Notification
+            (self.SECTION_NOTIFICATION, self.NOTIFICATION_BACKGROUND_COLOR, "#FFFFFF"),
+            (self.SECTION_NOTIFICATION, self.NOTIFICATION_TEXT_COLOR, "#000000"),
+            (
+                self.SECTION_NOTIFICATION,
+                self.NOTIFICATION_ERROR_CAPTION_BACKGROUND_COLOR,
+                "#C80003",
+            ),
+            (
+                self.SECTION_NOTIFICATION,
+                self.NOTIFICATION_ERROR_CAPTION_TEXT_COLOR,
+                "#E3E3E3",
+            ),
+            (
+                self.SECTION_NOTIFICATION,
+                self.NOTIFICATION_INFO_CAPTION_BACKGROUND_COLOR,
+                "#1989FF",
+            ),
+            (
+                self.SECTION_NOTIFICATION,
+                self.NOTIFICATION_INFO_CAPTION_TEXT_COLOR,
+                "#E3E3E3",
+            ),
+            # General
+            (self.SECTION_GENERAL, self.BACKGROUND_COLOR, "#FFFFFF"),
+            (self.SECTION_GENERAL, self.TEXT_COLOR, "#000000"),
+            (self.SECTION_GENERAL, self.HYPERLINK_COLOR, "#0000FF"),
+            (self.SECTION_GENERAL, self.SELECTION_COLOR, "#0000FF"),
+            (self.SECTION_GENERAL, self.SELECTION_TEXT_COLOR, "#FFFFFF"),
+            (self.SECTION_GENERAL, self.SHADOW_COLOR, "#AAAAAA"),
+            (self.SECTION_GENERAL, self.CONTROL_BORDER_COLOR, "#000000"),
+            (self.SECTION_GENERAL, self.CONTROL_BORDER_SELECTED_COLOR, "#0000FF"),
+            (self.SECTION_GENERAL, self.STATIC_LINE_COLOR, "#AAAAAA"),
+            (self.SECTION_GENERAL, self.ROUND_RADIUS, 0),
+            (self.SECTION_GENERAL, self.TOOLBAR_ICON_SIZE, 16),
+            (self.SECTION_GENERAL, self.BITMAP_BUTTON_PADDING, 4),
+            # Tabs
+            (self.SECTION_TABS, self.TABS_BACKGROUND_NORMAL_COLOR, "#D4D4CE"),
+            (self.SECTION_TABS, self.TABS_BACKGROUND_HOVER_COLOR, "#DDDDDD"),
+            (self.SECTION_TABS, self.TABS_BACKGROUND_DOWNED_COLOR, "#AAAAAA"),
+            (self.SECTION_TABS, self.TABS_BACKGROUND_DRAGGED_COLOR, "#AAAAAA"),
+            (self.SECTION_TABS, self.TABS_BACKGROUND_SELECTED_COLOR, "#F3F3F0"),
+            (self.SECTION_TABS, self.TABS_FONT_NORMAL_COLOR, "#000000"),
+            (self.SECTION_TABS, self.TABS_FONT_HOVER_COLOR, "#000000"),
+            (self.SECTION_TABS, self.TABS_FONT_DOWNED_COLOR, "#000000"),
+            (self.SECTION_TABS, self.TABS_FONT_DRAGGED_COLOR, "#000000"),
+            (self.SECTION_TABS, self.TABS_FONT_SELECTED_COLOR, "#000000"),
+            (self.SECTION_TABS, self.TABS_FONT_SIZE, 0),
+            (self.SECTION_TABS, self.TABS_BORDER_COLOR, "#B3B3B3"),
+            (self.SECTION_TABS, self.TABS_ICON_SIZE, 16),
+            (self.SECTION_TABS, self.TABS_CLOSE_BUTTON_SIZE, 16),
+            (self.SECTION_TABS, self.TABS_ADD_BUTTON_SIZE, 20),
+            (self.SECTION_TABS, self.TABS_MIN_WIDTH, 150),
+            (self.SECTION_TABS, self.TABS_MAX_WIDTH, 450),
+            (self.SECTION_TABS, self.TABS_MARGIN_HORIZONTAL, 8),
+            (self.SECTION_TABS, self.TABS_MARGIN_VERTICAL, 5),
+            (self.SECTION_TABS, self.TABS_SHOW_ICONS, True),
+            (self.SECTION_TABS, self.TABS_SHOW_CLOSE_BUTTON, True),
+            # Tree
+            (self.SECTION_TREE, self.SELECTION_COLOR, "#0000FF"),
+            (self.SECTION_TREE, self.SELECTION_TEXT_COLOR, "#FFFFFF"),
+            (self.SECTION_TREE, self.HIGHLIGHTING_COLOR, "#E1EFFA"),
+            (self.SECTION_TREE, self.HIGHLIGHTING_TEXT_COLOR, "#000000"),
+            (self.SECTION_TREE, self.TREE_FONT_SIZE, 0),
+            (self.SECTION_TREE, self.TREE_SHOW_NOTE_ICONS, True),
+            (self.SECTION_TREE, self.TREE_EXTRA_ICON_BOOKMARK, True),
+            (self.SECTION_TREE, self.TREE_EXTRA_ICON_READ_ONLY, True),
+            (self.SECTION_TREE, self.TREE_ICON_SIZE, 16),
+            # Tags
+            (self.SECTION_TAGS, self.TAGS_NORMAL_FONT_COLOR, "#34609D"),
+            (self.SECTION_TAGS, self.TAGS_NORMAL_HOVER_BACK_COLOR, "#D6E7FD"),
+            (self.SECTION_TAGS, self.TAGS_NORMAL_HOVER_BORDER_COLOR, "#78D8FC"),
+            (self.SECTION_TAGS, self.TAGS_NORMAL_HOVER_FONT_COLOR, "#34609D"),
+            (self.SECTION_TAGS, self.TAGS_ADD_BUTTON_COLOR, "#577EBF"),
+            (self.SECTION_TAGS, self.TAGS_HOVER_ADD_BUTTON_COLOR, "#20518C"),
+            (self.SECTION_TAGS, self.TAGS_MARKED_BACK_COLOR, "#FCDE78"),
+            (self.SECTION_TAGS, self.TAGS_MARKED_BORDER_COLOR, "#EDB14A"),
+            (self.SECTION_TAGS, self.TAGS_MARKED_FONT_COLOR, "#714B0A"),
+            (self.SECTION_TAGS, self.TAGS_MARKED_HOVER_BACK_COLOR, "#FFC500"),
+            (self.SECTION_TAGS, self.TAGS_MARKED_HOVER_BORDER_COLOR, "#B5931E"),
+            (self.SECTION_TAGS, self.TAGS_MARKED_HOVER_FONT_COLOR, "#000000"),
+            (self.SECTION_TAGS, self.TAGS_REMOVE_BUTTON_COLOR, "#B5931E"),
+            (self.SECTION_TAGS, self.TAGS_HOVER_REMOVE_BUTTON_COLOR, "#8B6D00"),
+        ]
         self._initDefaults()
         self._changed_sections: set[str] = set()
 
@@ -99,108 +184,8 @@ class Theme:
         self.onThemeChanged = Event()
 
     def _initDefaults(self):
-        self.addGeneralParams()
-        self.addNotesTreeParams()
-        self.addNotificationParams()
-        self.addTabsParams()
-        self.addTagsParams()
-
-    def addNotificationParams(self):
-        self.addParam(
-            self.SECTION_NOTIFICATION, self.NOTIFICATION_BACKGROUND_COLOR, "#FFFFFF"
-        )
-        self.addParam(
-            self.SECTION_NOTIFICATION, self.NOTIFICATION_TEXT_COLOR, "#000000"
-        )
-        self.addParam(
-            self.SECTION_NOTIFICATION,
-            self.NOTIFICATION_ERROR_CAPTION_BACKGROUND_COLOR,
-            "#C80003",
-        )
-        self.addParam(
-            self.SECTION_NOTIFICATION,
-            self.NOTIFICATION_ERROR_CAPTION_TEXT_COLOR,
-            "#E3E3E3",
-        )
-        self.addParam(
-            self.SECTION_NOTIFICATION,
-            self.NOTIFICATION_INFO_CAPTION_BACKGROUND_COLOR,
-            "#1989FF",
-        )
-        self.addParam(
-            self.SECTION_NOTIFICATION,
-            self.NOTIFICATION_INFO_CAPTION_TEXT_COLOR,
-            "#E3E3E3",
-        )
-
-    def addGeneralParams(self):
-        self.addParam(self.SECTION_GENERAL, self.BACKGROUND_COLOR, "#FFFFFF")
-        self.addParam(self.SECTION_GENERAL, self.TEXT_COLOR, "#000000")
-        self.addParam(self.SECTION_GENERAL, self.HYPERLINK_COLOR, "#0000FF")
-        self.addParam(self.SECTION_GENERAL, self.SELECTION_COLOR, "#0000FF")
-        self.addParam(self.SECTION_GENERAL, self.SELECTION_TEXT_COLOR, "#FFFFFF")
-        self.addParam(self.SECTION_GENERAL, self.SHADOW_COLOR, "#AAAAAA")
-        self.addParam(self.SECTION_GENERAL, self.CONTROL_BORDER_COLOR, "#000000")
-        self.addParam(
-            self.SECTION_GENERAL, self.CONTROL_BORDER_SELECTED_COLOR, "#0000FF"
-        )
-        self.addParam(self.SECTION_GENERAL, self.STATIC_LINE_COLOR, "#AAAAAA")
-        self.addParam(self.SECTION_GENERAL, self.ROUND_RADIUS, 0)
-        self.addParam(self.SECTION_GENERAL, self.TOOLBAR_ICON_SIZE, 16)
-        self.addParam(self.SECTION_GENERAL, self.BITMAP_BUTTON_PADDING, 4)
-
-    def addTabsParams(self):
-        self.addParam(self.SECTION_TABS, self.TABS_BACKGROUND_NORMAL_COLOR, "#D4D4CE")
-        self.addParam(self.SECTION_TABS, self.TABS_BACKGROUND_HOVER_COLOR, "#DDDDDD")
-        self.addParam(self.SECTION_TABS, self.TABS_BACKGROUND_DOWNED_COLOR, "#AAAAAA")
-        self.addParam(self.SECTION_TABS, self.TABS_BACKGROUND_DRAGGED_COLOR, "#AAAAAA")
-        self.addParam(self.SECTION_TABS, self.TABS_BACKGROUND_SELECTED_COLOR, "#F3F3F0")
-
-        self.addParam(self.SECTION_TABS, self.TABS_FONT_NORMAL_COLOR, "#000000")
-        self.addParam(self.SECTION_TABS, self.TABS_FONT_HOVER_COLOR, "#000000")
-        self.addParam(self.SECTION_TABS, self.TABS_FONT_DOWNED_COLOR, "#000000")
-        self.addParam(self.SECTION_TABS, self.TABS_FONT_DRAGGED_COLOR, "#000000")
-        self.addParam(self.SECTION_TABS, self.TABS_FONT_SELECTED_COLOR, "#000000")
-        self.addParam(self.SECTION_TABS, self.TABS_FONT_SIZE, 0)
-
-        self.addParam(self.SECTION_TABS, self.TABS_BORDER_COLOR, "#B3B3B3")
-
-        self.addParam(self.SECTION_TABS, self.TABS_ICON_SIZE, 16)
-        self.addParam(self.SECTION_TABS, self.TABS_CLOSE_BUTTON_SIZE, 16)
-        self.addParam(self.SECTION_TABS, self.TABS_ADD_BUTTON_SIZE, 20)
-        self.addParam(self.SECTION_TABS, self.TABS_MIN_WIDTH, 150)
-        self.addParam(self.SECTION_TABS, self.TABS_MAX_WIDTH, 450)
-        self.addParam(self.SECTION_TABS, self.TABS_MARGIN_HORIZONTAL, 8)
-        self.addParam(self.SECTION_TABS, self.TABS_MARGIN_VERTICAL, 5)
-        self.addParam(self.SECTION_TABS, self.TABS_SHOW_ICONS, True)
-        self.addParam(self.SECTION_TABS, self.TABS_SHOW_CLOSE_BUTTON, True)
-
-    def addNotesTreeParams(self):
-        self.addParam(self.SECTION_TREE, self.SELECTION_COLOR, "#0000FF")
-        self.addParam(self.SECTION_TREE, self.SELECTION_TEXT_COLOR, "#FFFFFF")
-        self.addParam(self.SECTION_TREE, self.HIGHLIGHTING_COLOR, "#E1EFFA")
-        self.addParam(self.SECTION_TREE, self.HIGHLIGHTING_TEXT_COLOR, "#000000")
-        self.addParam(self.SECTION_TREE, self.TREE_FONT_SIZE, 0)
-        self.addParam(self.SECTION_TREE, self.TREE_SHOW_NOTE_ICONS, True)
-        self.addParam(self.SECTION_TREE, self.TREE_EXTRA_ICON_BOOKMARK, True)
-        self.addParam(self.SECTION_TREE, self.TREE_EXTRA_ICON_READ_ONLY, True)
-        self.addParam(self.SECTION_TREE, self.TREE_ICON_SIZE, 16)
-
-    def addTagsParams(self):
-        self.addParam(self.SECTION_TAGS, self.TAGS_NORMAL_FONT_COLOR, "#34609D")
-        self.addParam(self.SECTION_TAGS, self.TAGS_NORMAL_HOVER_BACK_COLOR, "#D6E7FD")
-        self.addParam(self.SECTION_TAGS, self.TAGS_NORMAL_HOVER_BORDER_COLOR, "#78D8FC")
-        self.addParam(self.SECTION_TAGS, self.TAGS_NORMAL_HOVER_FONT_COLOR, "#34609D")
-        self.addParam(self.SECTION_TAGS, self.TAGS_ADD_BUTTON_COLOR, "#577EBF")
-        self.addParam(self.SECTION_TAGS, self.TAGS_HOVER_ADD_BUTTON_COLOR, "#20518C")
-        self.addParam(self.SECTION_TAGS, self.TAGS_MARKED_BACK_COLOR, "#FCDE78")
-        self.addParam(self.SECTION_TAGS, self.TAGS_MARKED_BORDER_COLOR, "#EDB14A")
-        self.addParam(self.SECTION_TAGS, self.TAGS_MARKED_FONT_COLOR, "#714B0A")
-        self.addParam(self.SECTION_TAGS, self.TAGS_MARKED_HOVER_BACK_COLOR, "#FFC500")
-        self.addParam(self.SECTION_TAGS, self.TAGS_MARKED_HOVER_BORDER_COLOR, "#B5931E")
-        self.addParam(self.SECTION_TAGS, self.TAGS_MARKED_HOVER_FONT_COLOR, "#000000")
-        self.addParam(self.SECTION_TAGS, self.TAGS_REMOVE_BUTTON_COLOR, "#B5931E")
-        self.addParam(self.SECTION_TAGS, self.TAGS_HOVER_REMOVE_BUTTON_COLOR, "#8B6D00")
+        for section, param, default_value in self._default_params:
+            self.addParam(section, param, default_value)
 
     @property
     def colorBackground(self) -> str:
