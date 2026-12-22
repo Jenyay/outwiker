@@ -2,6 +2,8 @@ import logging
 from typing import Any
 
 from outwiker.core.event import Event
+from outwiker.gui.colors import sanitize_color
+from outwiker.gui.guiconfig import ThemeConfig
 
 logger = logging.getLogger("outwiker.gui.theme")
 
@@ -186,6 +188,273 @@ class Theme:
     def _initDefaults(self):
         for section, param, default_value in self._default_params:
             self.addParam(section, param, default_value)
+
+    def loadFromConfig(
+        self, theme_config: ThemeConfig, first_load: bool = True
+    ) -> None:
+        self._loadGeneralConfig(theme_config, first_load)
+        self._loadNotificationConfig(theme_config)
+        self._loadThemeConfig(theme_config)
+
+    def _loadNotificationConfig(self, theme_config: ThemeConfig) -> None:
+        self.set(
+            Theme.SECTION_NOTIFICATION,
+            Theme.NOTIFICATION_BACKGROUND_COLOR,
+            sanitize_color(theme_config.mainPanesBackgroundColor),
+        )
+
+        self.set(
+            Theme.SECTION_NOTIFICATION,
+            Theme.NOTIFICATION_TEXT_COLOR,
+            sanitize_color(theme_config.mainPanesTextColor),
+        )
+
+    def _loadGeneralConfig(self, theme_config: ThemeConfig, first_load: bool) -> None:
+        self.set(
+            Theme.SECTION_GENERAL,
+            Theme.BACKGROUND_COLOR,
+            sanitize_color(theme_config.mainPanesBackgroundColor),
+        )
+
+        self.set(
+            Theme.SECTION_GENERAL,
+            Theme.TEXT_COLOR,
+            sanitize_color(theme_config.mainPanesTextColor),
+        )
+
+        if first_load:
+            self.set(
+                Theme.SECTION_GENERAL,
+                Theme.TOOLBAR_ICON_SIZE,
+                theme_config.buttonsIconSize.value,
+            )
+
+    def _loadThemeConfig(self, theme_config: ThemeConfig) -> None:
+        self.set(
+            Theme.SECTION_TREE, Theme.TREE_FONT_SIZE, theme_config.treeFontSize.value
+        )
+
+        self.set(
+            Theme.SECTION_TREE,
+            Theme.TREE_SHOW_NOTE_ICONS,
+            theme_config.treeShowNoteIcons.value,
+        )
+
+        self.set(
+            Theme.SECTION_TREE,
+            Theme.TREE_EXTRA_ICON_BOOKMARK,
+            theme_config.treeExtraIconBookmark.value,
+        )
+
+        self.set(
+            Theme.SECTION_TREE,
+            Theme.TREE_EXTRA_ICON_READ_ONLY,
+            theme_config.treeExtraIconReadOnly.value,
+        )
+
+        self.set(
+            Theme.SECTION_TREE,
+            Theme.TREE_ICON_SIZE,
+            theme_config.treeIconSize.value,
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_BACKGROUND_NORMAL_COLOR,
+            sanitize_color(theme_config.tabsBackColorNormal),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_BACKGROUND_HOVER_COLOR,
+            sanitize_color(theme_config.tabsBackColorHover),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_BACKGROUND_DOWNED_COLOR,
+            sanitize_color(theme_config.tabsBackColorDowned),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_BACKGROUND_DRAGGED_COLOR,
+            sanitize_color(theme_config.tabsBackColorDragged),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_BACKGROUND_SELECTED_COLOR,
+            sanitize_color(theme_config.tabsBackColorSelected),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_FONT_NORMAL_COLOR,
+            sanitize_color(theme_config.tabsFontColorNormal),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_FONT_HOVER_COLOR,
+            sanitize_color(theme_config.tabsFontColorHover),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_FONT_DOWNED_COLOR,
+            sanitize_color(theme_config.tabsFontColorDowned),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_FONT_DRAGGED_COLOR,
+            sanitize_color(theme_config.tabsFontColorDragged),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_FONT_SELECTED_COLOR,
+            sanitize_color(theme_config.tabsFontColorSelected),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_FONT_SIZE,
+            theme_config.tabsFontSize.value,
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_BORDER_COLOR,
+            sanitize_color(theme_config.tabsBorderColor),
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_ICON_SIZE,
+            theme_config.tabsIconSize.value,
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_MIN_WIDTH,
+            theme_config.tabsMinTabWidth.value,
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_MAX_WIDTH,
+            theme_config.tabsMaxTabWidth.value,
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_MARGIN_HORIZONTAL,
+            theme_config.tabsMarginHorizontal.value,
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_MARGIN_VERTICAL,
+            theme_config.tabsMarginVertical.value,
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_SHOW_ICONS,
+            theme_config.tabsShowIcon.value,
+        )
+
+        self.set(
+            Theme.SECTION_TABS,
+            Theme.TABS_SHOW_CLOSE_BUTTON,
+            theme_config.tabsShowCloseButton.value,
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_NORMAL_FONT_COLOR,
+            sanitize_color(theme_config.tagsNormalFontColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_NORMAL_HOVER_BACK_COLOR,
+            sanitize_color(theme_config.tagsNormalHoverBackColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_NORMAL_HOVER_BORDER_COLOR,
+            sanitize_color(theme_config.tagsNormalHoverBorderColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_NORMAL_HOVER_FONT_COLOR,
+            sanitize_color(theme_config.tagsNormalHoverFontColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_ADD_BUTTON_COLOR,
+            sanitize_color(theme_config.tagsAddButtonColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_HOVER_ADD_BUTTON_COLOR,
+            sanitize_color(theme_config.tagsHoverAddButtonColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_MARKED_BACK_COLOR,
+            sanitize_color(theme_config.tagsMarkedBackColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_MARKED_BORDER_COLOR,
+            sanitize_color(theme_config.tagsMarkedBorderColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_MARKED_FONT_COLOR,
+            sanitize_color(theme_config.tagsMarkedFontColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_MARKED_HOVER_BACK_COLOR,
+            sanitize_color(theme_config.tagsMarkedHoverBackColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_MARKED_HOVER_BORDER_COLOR,
+            sanitize_color(theme_config.tagsMarkedHoverBorderColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_MARKED_HOVER_FONT_COLOR,
+            sanitize_color(theme_config.tagsMarkedHoverFontColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_REMOVE_BUTTON_COLOR,
+            sanitize_color(theme_config.tagsRemoveButtonColor),
+        )
+
+        self.set(
+            Theme.SECTION_TAGS,
+            Theme.TAGS_HOVER_REMOVE_BUTTON_COLOR,
+            sanitize_color(theme_config.tagsHoverRemoveButtonColor),
+        )
 
     @property
     def colorBackground(self) -> str:
