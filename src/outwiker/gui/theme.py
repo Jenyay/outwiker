@@ -203,30 +203,30 @@ class Theme:
         self.addParam(self.SECTION_TAGS, self.TAGS_HOVER_REMOVE_BUTTON_COLOR, "#8B6D00")
 
     @property
-    def colorBackground(self):
+    def colorBackground(self) -> str:
         return self.get(self.SECTION_GENERAL, self.BACKGROUND_COLOR)
 
     @property
-    def colorBackgroundSelected(self):
+    def colorBackgroundSelected(self) -> str:
         return self.get(self.SECTION_GENERAL, self.SELECTION_COLOR)
 
     @property
-    def colorText(self):
+    def colorText(self) -> str:
         return self.get(self.SECTION_GENERAL, self.TEXT_COLOR)
 
     @property
-    def colorTextSelected(self):
+    def colorTextSelected(self) -> str:
         return self.get(self.SECTION_GENERAL, self.SELECTION_TEXT_COLOR)
 
     @property
-    def changed(self):
+    def changed(self) -> bool:
         return len(self._changed_sections) != 0
 
     @property
     def changed_sections(self) -> set[str]:
         return self._changed_sections
 
-    def addParam(self, section: str, param: str, defaultValue: Any):
+    def addParam(self, section: str, param: str, defaultValue: Any) -> None:
         fullName = self._getFullName(section, param)
         self._data[fullName] = (defaultValue, defaultValue)
 
@@ -249,7 +249,7 @@ class Theme:
         fullName = self._getFullName(section, param)
         return self._data[fullName][1]
 
-    def set(self, section: str, param: str, val: Any):
+    def set(self, section: str, param: str, val: Any) -> None:
         fullName = self._getFullName(section, param)
         default_value = self._data[fullName][1]
         old_val = self.get(section, param)

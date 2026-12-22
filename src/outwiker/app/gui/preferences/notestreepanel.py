@@ -1,8 +1,7 @@
-
 import wx
 
 from outwiker.gui.defines import NOTES_TREE_MAX_FONT_SIZE, NOTES_TREE_MIN_FONT_SIZE
-from outwiker.gui.guiconfig import TreeConfig
+from outwiker.gui.guiconfig import ThemeConfig
 from outwiker.gui.preferences.configelements import BooleanElement
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
@@ -10,7 +9,7 @@ from outwiker.gui.preferences.prefpanel import BasePrefPanel
 class NotesTreePanel(BasePrefPanel):
     def __init__(self, parent, application):
         super().__init__(parent)
-        self._config = TreeConfig(application.config)
+        self._config = ThemeConfig(application.config)
         self._icon_sizes = [16, 20, 24, 32, 48]
         self._createGUI()
 
@@ -54,7 +53,7 @@ class NotesTreePanel(BasePrefPanel):
         """
         Load state from config
         """
-        font_size = self._config.fontSize.value
+        font_size = self._config.treeFontSize.value
 
         if (
             font_size is None
@@ -67,16 +66,16 @@ class NotesTreePanel(BasePrefPanel):
             self._fontSizeComboBox.SetSelection(index)
 
         self.extraIconBookmark = BooleanElement(
-            self._config.extraIconBookmark, self._extraIconBookmarksCheckBox
+            self._config.treeExtraIconBookmark, self._extraIconBookmarksCheckBox
         )
         self.readOnlyIcon = BooleanElement(
-            self._config.extraIconReadOnly, self._extraIconReadonlyCheckBox
+            self._config.treeExtraIconReadOnly, self._extraIconReadonlyCheckBox
         )
         self.showNoteIcons = BooleanElement(
-            self._config.showNoteIcons, self._showNoteIconsCheckBox
+            self._config.treeShowNoteIcons, self._showNoteIconsCheckBox
         )
 
-        icon_size = self._config.iconSize.value
+        icon_size = self._config.treeIconSize.value
         icon_size_index = 0
         for n, size in enumerate(self._icon_sizes):
             if size == icon_size:
@@ -90,14 +89,14 @@ class NotesTreePanel(BasePrefPanel):
         """
         font_size_index = self._fontSizeComboBox.GetSelection()
         if font_size_index == 0:
-            self._config.fontSize.value = None
+            self._config.treeFontSize.value = None
         else:
             font_size = font_size_index - 1 + NOTES_TREE_MIN_FONT_SIZE
-            self._config.fontSize.value = font_size
+            self._config.treeFontSize.value = font_size
 
         self.extraIconBookmark.save()
         self.readOnlyIcon.save()
         self.showNoteIcons.save()
 
         icon_size = self._icon_sizes[self._iconSizeComboBox.GetSelection()]
-        self._config.iconSize.value = icon_size
+        self._config.treeIconSize.value = icon_size

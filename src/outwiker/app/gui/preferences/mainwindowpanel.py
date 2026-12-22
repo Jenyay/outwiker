@@ -1,10 +1,9 @@
-
 import wx
 
 from outwiker.core.system import getBuiltinImagePath
 from outwiker.gui.controls.formatctrl import FormatCtrl
 from outwiker.gui.defines import BUTTON_ICON_HEIGHT, BUTTON_ICON_WIDTH
-from outwiker.gui.guiconfig import MainWindowConfig
+from outwiker.gui.guiconfig import MainWindowConfig, ThemeConfig
 from outwiker.gui.images import readImage
 from outwiker.gui.preferences import configelements
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
@@ -14,6 +13,7 @@ class MainWindowPanel(BasePrefPanel):
     def __init__(self, parent, application):
         super().__init__(parent)
         self.mainWindowConfig = MainWindowConfig(application.config)
+        self._themeConfig = ThemeConfig(application.config)
         self._buttons_icon_sizes = [16, 20, 24, 32, 48]
         self._createGUI()
 
@@ -91,7 +91,7 @@ class MainWindowPanel(BasePrefPanel):
         self._load_buttons_icon_size()
 
     def _load_buttons_icon_size(self):
-        icon_size = self.mainWindowConfig.buttonsIconSize.value
+        icon_size = self._themeConfig.buttonsIconSize.value
         icon_size_index = 0
         for n, size in enumerate(self._buttons_icon_sizes):
             if size == icon_size:
@@ -109,4 +109,4 @@ class MainWindowPanel(BasePrefPanel):
         buttons_icon_size = self._buttons_icon_sizes[
             self._buttonsIconSizeComboBox.GetSelection()
         ]
-        self.mainWindowConfig.buttonsIconSize.value = buttons_icon_size
+        self._themeConfig.buttonsIconSize.value = buttons_icon_size

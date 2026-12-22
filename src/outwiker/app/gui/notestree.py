@@ -36,7 +36,7 @@ from outwiker.gui.controls.notestreectrl2 import (
     NotesTreeCtrl2,
     NotesTreeItem,
 )
-from outwiker.gui.guiconfig import TreeConfig
+from outwiker.gui.guiconfig import ThemeConfig
 from outwiker.gui.theme import Theme
 
 
@@ -48,7 +48,7 @@ class NotesTree(wx.Window):
         # Переключатель устанавливается в True,
         # если "внезапно" изменяется текущая страница
         self._externalPageSelect = False
-        self._treeConfig = TreeConfig(application.config)
+        self._themeConfig = ThemeConfig(application.config)
 
         self.toolbar = wx.ToolBar(
             parent=self, style=wx.TB_HORIZONTAL | wx.TB_FLAT | wx.TB_DOCKABLE
@@ -81,7 +81,7 @@ class NotesTree(wx.Window):
         self._dropTarget = PageItemsDropFilesTarget(self._application, self.treeCtrl)
 
     def _initTreeCtrl(self):
-        # self.treeCtrl.setFontSize(self._treeConfig.fontSize.value)
+        # self.treeCtrl.setFontSize(self._themeConfig.treeFontSize.value)
         self._pagesExtraIcons.append(
             (
                 self._EXTRA_ICON_BOOKMARK_TITLE,
@@ -190,7 +190,7 @@ class NotesTree(wx.Window):
         self.Bind(wx.EVT_CLOSE, self.__onClose)
 
     def __onTreeScale(self, event):
-        self._treeConfig.fontSize.value = event.fontSize
+        self._themeConfig.treeFontSize.value = event.fontSize
 
     def __onMiddleClick(self, event):
         self._application.mainWindow.tabsController.openInTab(event.page, True)

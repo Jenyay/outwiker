@@ -1,17 +1,9 @@
-
-
 import wx
 
 from outwiker.core.application import Application
 from outwiker.core.config import StringOption
 from outwiker.gui.controls.colorcombobox import ColorComboBox
-from outwiker.gui.guiconfig import (
-    EditorConfig,
-    GeneralGuiConfig,
-    MainWindowConfig,
-    TabsConfig,
-    TagsConfig,
-)
+from outwiker.gui.guiconfig import EditorConfig, GeneralGuiConfig, ThemeConfig
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
 
@@ -41,11 +33,9 @@ class ColorElement:
 class ColorsPanel(BasePrefPanel):
     def __init__(self, parent, application: Application):
         super().__init__(parent)
-        self._mainWindowConfig = MainWindowConfig(application.config)
         self._editorGuiConfig = EditorConfig(application.config)
         self._generalGuiConfig = GeneralGuiConfig(application.config)
-        self._tabsConfig = TabsConfig(application.config)
-        self._tagsConfig = TagsConfig(application.config)
+        self._themeConfig = ThemeConfig(application.config)
 
         self._color_sections: dict[str, list[ColorElement]] = {}
         self._fillParams()
@@ -71,12 +61,12 @@ class ColorsPanel(BasePrefPanel):
         self.addColorParam(
             _("Main window"),
             _("Main panels background color"),
-            self._mainWindowConfig.mainPanesBackgroundColor,
+            self._themeConfig.mainPanesBackgroundColor,
         )
         self.addColorParam(
             _("Main window"),
             _("Main panels text color"),
-            self._mainWindowConfig.mainPanesTextColor,
+            self._themeConfig.mainPanesTextColor,
         )
 
     def _fillEditorParams(self):
@@ -108,122 +98,132 @@ class ColorsPanel(BasePrefPanel):
         )
 
     def _fillTabsParams(self):
-        self.addColorParam(_("Tabs"), _("Tab color"), self._tabsConfig.backColorNormal)
-        self.addColorParam(_("Tabs"), _("Font color"), self._tabsConfig.fontColorNormal)
-        self.addColorParam(_("Tabs"), _("Border color"), self._tabsConfig.borderColor)
+        self.addColorParam(
+            _("Tabs"), _("Tab color"), self._themeConfig.tabsBackColorNormal
+        )
+        self.addColorParam(
+            _("Tabs"), _("Font color"), self._themeConfig.tabsFontColorNormal
+        )
+        self.addColorParam(
+            _("Tabs"), _("Border color"), self._themeConfig.tabsBorderColor
+        )
         self.addColorParam(
             _("Tabs"),
             _("Selected tab color"),
-            self._tabsConfig.backColorSelected,
+            self._themeConfig.tabsBackColorSelected,
         )
         self.addColorParam(
             _("Tabs"),
             _("Selected tab font color"),
-            self._tabsConfig.fontColorSelected,
+            self._themeConfig.tabsFontColorSelected,
         )
 
         self.addColorParam(
             _("Tabs"),
             _("Tab color (hovered)"),
-            self._tabsConfig.backColorHover,
+            self._themeConfig.tabsBackColorHover,
         )
         self.addColorParam(
             _("Tabs"),
             _("Font color (hovered)"),
-            self._tabsConfig.fontColorHover,
+            self._themeConfig.tabsFontColorHover,
         )
 
         self.addColorParam(
-            _("Tabs"), _("Tab color (pressed)"), self._tabsConfig.backColorDowned
+            _("Tabs"),
+            _("Tab color (pressed)"),
+            self._themeConfig.tabsBackColorDowned,
         )
         self.addColorParam(
             _("Tabs"),
             _("Font color (pressed)"),
-            self._tabsConfig.fontColorDowned,
+            self._themeConfig.tabsFontColorDowned,
         )
 
         self.addColorParam(
-            _("Tabs"), _("Tab color (dragged)"), self._tabsConfig.backColorDragged
+            _("Tabs"),
+            _("Tab color (dragged)"),
+            self._themeConfig.tabsBackColorDragged,
         )
         self.addColorParam(
             _("Tabs"),
             _("Font color (dragged)"),
-            self._tabsConfig.fontColorDragged,
+            self._themeConfig.tabsFontColorDragged,
         )
 
     def _fillTagsParams(self):
         self.addColorParam(
             _("Tags"),
             _("Font color"),
-            self._tagsConfig.normalFontColor,
+            self._themeConfig.tagsNormalFontColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Add button color"),
-            self._tagsConfig.addButtonColor,
+            self._themeConfig.tagsAddButtonColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Remove button color"),
-            self._tagsConfig.removeButtonColor,
+            self._themeConfig.tagsRemoveButtonColor,
         )
 
         self.addColorParam(
             _("Tags"),
             _("Selected tag color"),
-            self._tagsConfig.markedBackColor,
+            self._themeConfig.tagsMarkedBackColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Selected tag font color"),
-            self._tagsConfig.markedFontColor,
+            self._themeConfig.tagsMarkedFontColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Selected tag border color"),
-            self._tagsConfig.markedBorderColor,
+            self._themeConfig.tagsMarkedBorderColor,
         )
 
         self.addColorParam(
             _("Tags"),
             _("Tag color (hover)"),
-            self._tagsConfig.normalHoverBackColor,
+            self._themeConfig.tagsNormalHoverBackColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Font color (hover)"),
-            self._tagsConfig.normalHoverFontColor,
+            self._themeConfig.tagsNormalHoverFontColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Border color (hover)"),
-            self._tagsConfig.normalHoverBorderColor,
+            self._themeConfig.tagsNormalHoverBorderColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Add button color (hover)"),
-            self._tagsConfig.hoverAddButtonColor,
+            self._themeConfig.tagsHoverAddButtonColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Remove button color (hover)"),
-            self._tagsConfig.hoverRemoveButtonColor,
+            self._themeConfig.tagsHoverRemoveButtonColor,
         )
 
         self.addColorParam(
             _("Tags"),
             _("Selected tag color (hover)"),
-            self._tagsConfig.markedHoverBackColor,
+            self._themeConfig.tagsMarkedHoverBackColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Selected tag font color (hover)"),
-            self._tagsConfig.markedHoverFontColor,
+            self._themeConfig.tagsMarkedHoverFontColor,
         )
         self.addColorParam(
             _("Tags"),
             _("Selected tag border color (hover)"),
-            self._tagsConfig.markedHoverBorderColor,
+            self._themeConfig.tagsMarkedHoverBorderColor,
         )
 
     def addColorParam(

@@ -13,6 +13,7 @@ from outwiker.gui.guiconfig import (
     TagsCloudConfig,
     TagsConfig,
     TextPrintConfig,
+    ThemeConfig,
     TrayConfig,
     TreeConfig,
 )

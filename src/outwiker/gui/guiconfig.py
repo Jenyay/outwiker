@@ -1,3 +1,5 @@
+import warnings
+
 import wx
 
 from outwiker.core.config import (
@@ -740,26 +742,24 @@ class MainWindowConfig:
             True,
         )
 
-        self.mainPanesBackgroundColor = StringOption(
-            self.config,
-            MainWindowConfig.MAIN_WINDOW_SECTION,
-            "main_panes_background_color",
-            "",
+        self._themeConfig = None
+
+    @property
+    def mainPanesBackgroundColor(self):
+        """
+        Deprecated property. Use ThemeConfig.mainPanesBackgroundColor instead.
+        """
+        warnings.warn(
+            "MainWindowConfig.mainPanesBackgroundColor is deprecated. "
+            "Use ThemeConfig.mainPanesBackgroundColor instead.",
+            DeprecationWarning,
+            stacklevel=2,
         )
 
-        self.mainPanesTextColor = StringOption(
-            self.config,
-            MainWindowConfig.MAIN_WINDOW_SECTION,
-            "main_panes_text_color",
-            "",
-        )
+        if self._themeConfig is None:
+            self._themeConfig = ThemeConfig(self.config)
 
-        self.buttonsIconSize = IntegerOption(
-            self.config,
-            MainWindowConfig.MAIN_WINDOW_SECTION,
-            "ButtonsIconSize",
-            16,
-        )
+        return self._themeConfig.mainPanesBackgroundColor
 
 
 class TreeConfig:
@@ -792,42 +792,6 @@ class TreeConfig:
             TreeConfig.SECTION,
             "TreePane",
             "",
-        )
-
-        self.fontSize = IntegerOption(
-            self.config,
-            TreeConfig.SECTION,
-            "FontSize",
-            None,
-        )
-
-        self.showNoteIcons = BooleanOption(
-            self.config,
-            TreeConfig.SECTION,
-            "ShowNoteIcons",
-            True,
-        )
-
-        # Extra icons
-        self.extraIconBookmark = BooleanOption(
-            self.config,
-            TreeConfig.SECTION,
-            "ExtraIconBookmark",
-            True,
-        )
-
-        self.extraIconReadOnly = BooleanOption(
-            self.config,
-            TreeConfig.SECTION,
-            "ExtraIconReadOnly",
-            True,
-        )
-
-        self.iconSize = IntegerOption(
-            self.config,
-            TreeConfig.SECTION,
-            "IconSize",
-            16,
         )
 
 
@@ -1127,232 +1091,293 @@ class TagsConfig:
             True,
         )
 
-        self.normalFontColor = StringOption(
-            self.config,
-            self.SECTION,
-            "NormalFontColor",
-            "",
-        )
 
-        self.normalHoverBackColor = StringOption(
-            self.config,
-            self.SECTION,
-            "NormalHoverBackColor",
-            "",
-        )
-
-        self.normalHoverBorderColor = StringOption(
-            self.config,
-            self.SECTION,
-            "NormalHoverBorderColor",
-            "",
-        )
-
-        self.normalHoverFontColor = StringOption(
-            self.config,
-            self.SECTION,
-            "NormalHoverFontColor",
-            "",
-        )
-
-        self.addButtonColor = StringOption(
-            self.config,
-            self.SECTION,
-            "AddButtonColor",
-            "",
-        )
-
-        self.hoverAddButtonColor = StringOption(
-            self.config,
-            self.SECTION,
-            "HoverAddButtonColor",
-            "",
-        )
-
-        self.markedBackColor = StringOption(
-            self.config,
-            self.SECTION,
-            "MarkedBackColor",
-            "",
-        )
-
-        self.markedBorderColor = StringOption(
-            self.config,
-            self.SECTION,
-            "MarkedBorderColor",
-            "",
-        )
-
-        self.markedFontColor = StringOption(
-            self.config,
-            self.SECTION,
-            "MarkedFontColor",
-            "",
-        )
-
-        self.markedHoverBackColor = StringOption(
-            self.config,
-            self.SECTION,
-            "MarkedHoverBackColor",
-            "",
-        )
-
-        self.markedHoverBorderColor = StringOption(
-            self.config,
-            self.SECTION,
-            "MarkedHoverBorderColor",
-            "",
-        )
-
-        self.markedHoverFontColor = StringOption(
-            self.config,
-            self.SECTION,
-            "MarkedHoverFontColor",
-            "",
-        )
-
-        self.removeButtonColor = StringOption(
-            self.config,
-            self.SECTION,
-            "RemoveButtonColor",
-            "",
-        )
-
-        self.hoverRemoveButtonColor = StringOption(
-            self.config,
-            self.SECTION,
-            "HoverRemoveButtonColor",
-            "",
-        )
-
-
-class TabsConfig:
-    SECTION = "Tabs"
+class ThemeConfig:
+    MAIN_WINDOW_SECTION = MainWindowConfig.MAIN_WINDOW_SECTION
+    TREE_SECTION = TreeConfig.SECTION
+    TABS_SECTION = "Tabs"
+    TAGS_SECTION = TagsConfig.SECTION
 
     def __init__(self, config):
         self.config = config
 
-        self.minTabWidth = IntegerOption(
+        self.mainPanesBackgroundColor = StringOption(
             self.config,
-            self.SECTION,
-            "MinTabWidth",
-            150,
+            self.MAIN_WINDOW_SECTION,
+            "main_panes_background_color",
+            "",
         )
 
-        self.maxTabWidth = IntegerOption(
+        self.mainPanesTextColor = StringOption(
             self.config,
-            self.SECTION,
-            "MaxTabWidth",
-            450,
+            self.MAIN_WINDOW_SECTION,
+            "main_panes_text_color",
+            "",
         )
 
-        self.marginHorizontal = IntegerOption(
+        self.buttonsIconSize = IntegerOption(
             self.config,
-            self.SECTION,
-            "MarginHorizontal",
-            8,
+            self.MAIN_WINDOW_SECTION,
+            "ButtonsIconSize",
+            16,
         )
 
-        self.marginVertical = IntegerOption(
+        self.treeFontSize = IntegerOption(
             self.config,
-            self.SECTION,
-            "MarginVertical",
-            5,
+            self.TREE_SECTION,
+            "FontSize",
+            None,
         )
 
-        self.iconSize = IntegerOption(
+        self.treeShowNoteIcons = BooleanOption(
             self.config,
-            self.SECTION,
+            self.TREE_SECTION,
+            "ShowNoteIcons",
+            True,
+        )
+
+        self.treeExtraIconBookmark = BooleanOption(
+            self.config,
+            self.TREE_SECTION,
+            "ExtraIconBookmark",
+            True,
+        )
+
+        self.treeExtraIconReadOnly = BooleanOption(
+            self.config,
+            self.TREE_SECTION,
+            "ExtraIconReadOnly",
+            True,
+        )
+
+        self.treeIconSize = IntegerOption(
+            self.config,
+            self.TREE_SECTION,
             "IconSize",
             16,
         )
 
-        self.backColorNormal = StringOption(
+        self.tabsMinTabWidth = IntegerOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
+            "MinTabWidth",
+            150,
+        )
+
+        self.tabsMaxTabWidth = IntegerOption(
+            self.config,
+            self.TABS_SECTION,
+            "MaxTabWidth",
+            450,
+        )
+
+        self.tabsMarginHorizontal = IntegerOption(
+            self.config,
+            self.TABS_SECTION,
+            "MarginHorizontal",
+            8,
+        )
+
+        self.tabsMarginVertical = IntegerOption(
+            self.config,
+            self.TABS_SECTION,
+            "MarginVertical",
+            5,
+        )
+
+        self.tabsIconSize = IntegerOption(
+            self.config,
+            self.TABS_SECTION,
+            "IconSize",
+            16,
+        )
+
+        self.tabsBackColorNormal = StringOption(
+            self.config,
+            self.TABS_SECTION,
             "BackColorNormal",
             "",
         )
 
-        self.backColorHover = StringOption(
+        self.tabsBackColorHover = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "BackColorHover",
             "",
         )
 
-        self.backColorDowned = StringOption(
+        self.tabsBackColorDowned = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "BackColorDowned",
             "",
         )
 
-        self.backColorDragged = StringOption(
+        self.tabsBackColorDragged = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "BackColorDragged",
             "",
         )
 
-        self.backColorSelected = StringOption(
+        self.tabsBackColorSelected = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "BackColorSelected",
             "",
         )
 
-        self.fontColorNormal = StringOption(
+        self.tabsFontColorNormal = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "FontColorNormal",
             "",
         )
 
-        self.fontColorHover = StringOption(
+        self.tabsFontColorHover = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "FontColorHover",
             "",
         )
 
-        self.fontColorDowned = StringOption(
+        self.tabsFontColorDowned = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "FontColorDowned",
             "",
         )
 
-        self.fontColorDragged = StringOption(
+        self.tabsFontColorDragged = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "FontColorDragged",
             "",
         )
 
-        self.fontColorSelected = StringOption(
+        self.tabsFontColorSelected = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "FontColorSelected",
             "",
         )
 
-        self.fontSize = IntegerOption(
+        self.tabsFontSize = IntegerOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "FontSize",
             0,
         )
 
-        self.borderColor = StringOption(
+        self.tabsBorderColor = StringOption(
             self.config,
-            self.SECTION,
+            self.TABS_SECTION,
             "BorderColor",
             "",
         )
 
-        self.showIcon = BooleanOption(self.config, self.SECTION, "showIcon", True)
+        self.tabsShowIcon = BooleanOption(
+            self.config, self.TABS_SECTION, "showIcon", True
+        )
 
-        self.showCloseButton = BooleanOption(
-            self.config, self.SECTION, "showCloseButton", True
+        self.tabsShowCloseButton = BooleanOption(
+            self.config, self.TABS_SECTION, "showCloseButton", True
+        )
+
+        self.tagsNormalFontColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "NormalFontColor",
+            "",
+        )
+
+        self.tagsNormalHoverBackColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "NormalHoverBackColor",
+            "",
+        )
+
+        self.tagsNormalHoverBorderColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "NormalHoverBorderColor",
+            "",
+        )
+
+        self.tagsNormalHoverFontColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "NormalHoverFontColor",
+            "",
+        )
+
+        self.tagsAddButtonColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "AddButtonColor",
+            "",
+        )
+
+        self.tagsHoverAddButtonColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "HoverAddButtonColor",
+            "",
+        )
+
+        self.tagsMarkedBackColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "MarkedBackColor",
+            "",
+        )
+
+        self.tagsMarkedBorderColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "MarkedBorderColor",
+            "",
+        )
+
+        self.tagsMarkedFontColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "MarkedFontColor",
+            "",
+        )
+
+        self.tagsMarkedHoverBackColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "MarkedHoverBackColor",
+            "",
+        )
+
+        self.tagsMarkedHoverBorderColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "MarkedHoverBorderColor",
+            "",
+        )
+
+        self.tagsMarkedHoverFontColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "MarkedHoverFontColor",
+            "",
+        )
+
+        self.tagsRemoveButtonColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "RemoveButtonColor",
+            "",
+        )
+
+        self.tagsHoverRemoveButtonColor = StringOption(
+            self.config,
+            self.TAGS_SECTION,
+            "HoverRemoveButtonColor",
+            "",
         )

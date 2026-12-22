@@ -6,7 +6,6 @@ import shutil
 
 import wx
 
-from outwiker.api.app.config import MainWindowConfig
 from outwiker.api.app.application import getSpecialDirList
 from outwiker.api.core.text import readTextFile, writeTextFile
 from outwiker.api.core import Application
@@ -395,7 +394,7 @@ class EditSnippetsDialogController(object):
     Controller to manage EditSnippetsDialog.
     """
 
-    def __init__(self, application):
+    def __init__(self, application: Application):
         global _
         _ = get_()
         self._application = application
@@ -404,12 +403,11 @@ class EditSnippetsDialogController(object):
             self._application.mainWindow, self._application
         )
         self._config = SnippetsConfig(self._application.config)
-        self._mainWindowconfig = MainWindowConfig(self._application.config)
         self._dialog.SetClientSize(
             (self._config.editDialogWidth, self._config.editDialogHeight)
         )
         self._dialog.SetBackgroundColour(
-            self._mainWindowconfig.mainPanesBackgroundColor.value
+            self._application.theme.colorBackground
         )
         self._bind()
 

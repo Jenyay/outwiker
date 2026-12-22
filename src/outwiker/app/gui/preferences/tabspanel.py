@@ -1,16 +1,15 @@
-
 import wx
 
 from outwiker.core.application import Application
 from outwiker.gui.defines import TABS_MAX_FONT_SIZE, TABS_MIN_FONT_SIZE
-from outwiker.gui.guiconfig import TabsConfig
+from outwiker.gui.guiconfig import ThemeConfig
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
 
 class TabsPanel(BasePrefPanel):
     def __init__(self, parent, application: Application):
         super().__init__(parent)
-        self._tabsConfig = TabsConfig(application.config)
+        self._themeConfig = ThemeConfig(application.config)
         self._icon_sizes = [16, 20, 24, 32, 48]
         self._createGUI()
         self.LoadState()
@@ -57,13 +56,15 @@ class TabsPanel(BasePrefPanel):
         self.Layout()
 
     def LoadState(self):
-        self._minTabWidthCtrl.SetValue(self._tabsConfig.minTabWidth.value)
-        self._maxTabWidthCtrl.SetValue(self._tabsConfig.maxTabWidth.value)
+        self._minTabWidthCtrl.SetValue(self._themeConfig.tabsMinTabWidth.value)
+        self._maxTabWidthCtrl.SetValue(self._themeConfig.tabsMaxTabWidth.value)
 
-        self._marginHorizontalCtrl.SetValue(self._tabsConfig.marginHorizontal.value)
-        self._marginVerticalCtrl.SetValue(self._tabsConfig.marginVertical.value)
+        self._marginHorizontalCtrl.SetValue(
+            self._themeConfig.tabsMarginHorizontal.value
+        )
+        self._marginVerticalCtrl.SetValue(self._themeConfig.tabsMarginVertical.value)
 
-        font_size = self._tabsConfig.fontSize.value
+        font_size = self._themeConfig.tabsFontSize.value
 
         if (
             font_size is None
@@ -75,10 +76,12 @@ class TabsPanel(BasePrefPanel):
             index = 1 + font_size - TABS_MIN_FONT_SIZE
             self._fontSizeComboBox.SetSelection(index)
 
-        self._showIconCheckBox.SetValue(self._tabsConfig.showIcon.value)
-        self._showCloseButtonCheckBox.SetValue(self._tabsConfig.showCloseButton.value)
+        self._showIconCheckBox.SetValue(self._themeConfig.tabsShowIcon.value)
+        self._showCloseButtonCheckBox.SetValue(
+            self._themeConfig.tabsShowCloseButton.value
+        )
 
-        icon_size = self._tabsConfig.iconSize.value
+        icon_size = self._themeConfig.tabsIconSize.value
         icon_size_index = 0
         for n, size in enumerate(self._icon_sizes):
             if size == icon_size:
@@ -91,23 +94,25 @@ class TabsPanel(BasePrefPanel):
         max_tab_width = self._maxTabWidthCtrl.GetValue()
         min_tab_width = min(min_tab_width, max_tab_width)
 
-        self._tabsConfig.minTabWidth.value = min_tab_width
-        self._tabsConfig.maxTabWidth.value = max_tab_width
+        self._themeConfig.tabsMinTabWidth.value = min_tab_width
+        self._themeConfig.tabsMaxTabWidth.value = max_tab_width
 
-        self._tabsConfig.marginHorizontal.value = self._marginHorizontalCtrl.GetValue()
-        self._tabsConfig.marginVertical.value = self._marginVerticalCtrl.GetValue()
+        self._themeConfig.tabsMarginHorizontal.value = (
+            self._marginHorizontalCtrl.GetValue()
+        )
+        self._themeConfig.tabsMarginVertical.value = self._marginVerticalCtrl.GetValue()
 
         font_size_index = self._fontSizeComboBox.GetSelection()
         if font_size_index == 0:
-            self._tabsConfig.fontSize.value = None
+            self._themeConfig.tabsFontSize.value = None
         else:
             font_size = font_size_index - 1 + TABS_MIN_FONT_SIZE
-            self._tabsConfig.fontSize.value = font_size
+            self._themeConfig.tabsFontSize.value = font_size
 
-        self._tabsConfig.showIcon.value = self._showIconCheckBox.GetValue()
-        self._tabsConfig.showCloseButton.value = (
+        self._themeConfig.tabsShowIcon.value = self._showIconCheckBox.GetValue()
+        self._themeConfig.tabsShowCloseButton.value = (
             self._showCloseButtonCheckBox.GetValue()
         )
 
         icon_size = self._icon_sizes[self._iconSizeComboBox.GetSelection()]
-        self._tabsConfig.iconSize.value = icon_size
+        self._themeConfig.tabsIconSize.value = icon_size

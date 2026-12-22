@@ -1,4 +1,3 @@
-
 import wx
 
 from outwiker.app.actions import clipboard, tags
@@ -60,7 +59,12 @@ from outwiker.gui.defines import (
     MENU_FILE,
     STATUSBAR_PAGE_DATETIME_ITEM,
 )
-from outwiker.gui.guiconfig import GeneralGuiConfig, MainWindowConfig, TrayConfig
+from outwiker.gui.guiconfig import (
+    GeneralGuiConfig,
+    MainWindowConfig,
+    ThemeConfig,
+    TrayConfig,
+)
 
 
 class MainWndController:
@@ -78,6 +82,7 @@ class MainWndController:
         self._tray_config = TrayConfig(self._application.config)
         self._generalConfig = GeneralGuiConfig(self._application.config)
         self._mainWindowConfig = MainWindowConfig(self._application.config)
+        self._themeConfig = ThemeConfig(self._application.config)
 
         # Действия, которые надо дизаблить, если не открыта вики
         self._disabledActions = [
@@ -327,7 +332,6 @@ class MainWndController:
         self._mainWindow.Thaw()
 
     def _updateColors(self):
-        config = self._mainWindow.mainWindowConfig
         panels = [
             self._mainWindow.treePanel,
             self._mainWindow.attachPanel,
@@ -337,8 +341,8 @@ class MainWndController:
         for panel in panels:
             if panel is None:
                 continue
-            backColor = wx.Colour(config.mainPanesBackgroundColor.value)
-            textColor = wx.Colour(config.mainPanesTextColor.value)
+            backColor = wx.Colour(self._themeConfig.mainPanesBackgroundColor.value)
+            textColor = wx.Colour(self._themeConfig.mainPanesTextColor.value)
             if not backColor.IsOk():
                 backColor = wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW)
 
