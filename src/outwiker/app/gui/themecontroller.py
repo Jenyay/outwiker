@@ -1,5 +1,3 @@
-import wx
-
 from outwiker.core.application import Application
 from outwiker.core.event import EVENT_PRIORITY_MAX_CORE
 from outwiker.gui.guiconfig import ThemeConfig
@@ -31,51 +29,7 @@ class ThemeController:
         if self._theme is None:
             return
 
-        # General
-        self._theme.addParam(
-            Theme.SECTION_GENERAL,
-            Theme.BACKGROUND_COLOR,
-            wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW).GetAsString(
-                wx.C2S_HTML_SYNTAX
-            ),
-        )
-
-        self._theme.addParam(
-            Theme.SECTION_GENERAL,
-            Theme.TEXT_COLOR,
-            wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOWTEXT).GetAsString(
-                wx.C2S_HTML_SYNTAX
-            ),
-        )
-
-        self._theme.addParam(
-            Theme.SECTION_GENERAL,
-            Theme.SELECTION_COLOR,
-            wx.SystemSettings.GetColour(wx.SYS_COLOUR_HIGHLIGHT).GetAsString(
-                wx.C2S_HTML_SYNTAX
-            ),
-        )
-
-        self._theme.addParam(
-            Theme.SECTION_GENERAL,
-            Theme.SELECTION_TEXT_COLOR,
-            wx.SystemSettings.GetColour(wx.SYS_COLOUR_HIGHLIGHTTEXT).GetAsString(
-                wx.C2S_HTML_SYNTAX
-            ),
-        )
-
-        # Tree
-        self._theme.addParam(
-            Theme.SECTION_TREE,
-            Theme.SELECTION_TEXT_COLOR,
-            self._theme.getDefaults(Theme.SECTION_GENERAL, Theme.SELECTION_TEXT_COLOR),
-        )
-
-        self._theme.addParam(
-            Theme.SECTION_TREE,
-            Theme.SELECTION_COLOR,
-            self._theme.getDefaults(Theme.SECTION_GENERAL, Theme.SELECTION_COLOR),
-        )
+        self._theme.loadSystemParams()
 
     def loadParams(self):
         if self._theme is not None:

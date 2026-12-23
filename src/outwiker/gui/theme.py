@@ -1,5 +1,8 @@
 import logging
+from collections.abc import Callable
 from typing import Any
+
+import wx
 
 from outwiker.core.event import Event
 from outwiker.gui.colors import sanitize_color
@@ -177,6 +180,52 @@ class Theme:
             (self.SECTION_TAGS, self.TAGS_REMOVE_BUTTON_COLOR, "#B5931E"),
             (self.SECTION_TAGS, self.TAGS_HOVER_REMOVE_BUTTON_COLOR, "#8B6D00"),
         ]
+        # Calls are deferred via lambdas so that Theme can be tested
+        # without creating a wx.App instance.
+        self._system_params: list[tuple[str, str, Callable[[], Any]]] = [
+            # General
+            (
+                self.SECTION_GENERAL,
+                self.BACKGROUND_COLOR,
+                lambda: wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW).GetAsString(
+                    wx.C2S_HTML_SYNTAX
+                ),
+            ),
+            (
+                self.SECTION_GENERAL,
+                self.TEXT_COLOR,
+                lambda: wx.SystemSettings.GetColour(
+                    wx.SYS_COLOUR_WINDOWTEXT
+                ).GetAsString(wx.C2S_HTML_SYNTAX),
+            ),
+            (
+                self.SECTION_GENERAL,
+                self.SELECTION_COLOR,
+                lambda: wx.SystemSettings.GetColour(
+                    wx.SYS_COLOUR_HIGHLIGHT
+                ).GetAsString(wx.C2S_HTML_SYNTAX),
+            ),
+            (
+                self.SECTION_GENERAL,
+                self.SELECTION_TEXT_COLOR,
+                lambda: wx.SystemSettings.GetColour(
+                    wx.SYS_COLOUR_HIGHLIGHTTEXT
+                ).GetAsString(wx.C2S_HTML_SYNTAX),
+            ),
+            # Tree
+            (
+                self.SECTION_TREE,
+                self.SELECTION_TEXT_COLOR,
+                lambda: self.getDefaults(
+                    self.SECTION_GENERAL, self.SELECTION_TEXT_COLOR
+                ),
+            ),
+            (
+                self.SECTION_TREE,
+                self.SELECTION_COLOR,
+                lambda: self.getDefaults(self.SECTION_GENERAL, self.SELECTION_COLOR),
+            ),
+        ]
         self._initDefaults()
         self._changed_sections: set[str] = set()
 
@@ -188,6 +237,10 @@ class Theme:
     def _initDefaults(self):
         for section, param, default_value in self._default_params:
             self.addParam(section, param, default_value)
+
+    def loadSystemParams(self) -> None:
+        for section, param, get_value in self._system_params:
+            self.addParam(section, param, get_value())
 
     def loadFromConfig(
         self, theme_config: ThemeConfig, first_load: bool = True
