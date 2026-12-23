@@ -1,8 +1,7 @@
-
 import wx
 
 from outwiker.gui.editorstyleslist import EditorStylesList
-from outwiker.gui.guiconfig import HtmlEditorStylesConfig
+from outwiker.gui.guiconfig import ThemeConfig
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
 
 
@@ -10,7 +9,7 @@ class HtmlEditorPanel(BasePrefPanel):
     def __init__(self, parent, application):
         super().__init__(parent)
 
-        self._config = HtmlEditorStylesConfig(application.config)
+        self._config = ThemeConfig(application.config)
 
         self.__createGui()
         self.__layout()
@@ -30,26 +29,26 @@ class HtmlEditorPanel(BasePrefPanel):
         self.Layout()
 
     def LoadState(self):
-        self._stylesList.addStyle(_("Tag"), self._config.tag.value)
+        self._stylesList.addStyle(_("Tag"), self._config.htmlTag.value)
 
-        self._stylesList.addStyle(_("Unknown tag"), self._config.tagUnknown.value)
+        self._stylesList.addStyle(_("Unknown tag"), self._config.htmlTagUnknown.value)
 
-        self._stylesList.addStyle(_("Attribute"), self._config.attribute.value)
+        self._stylesList.addStyle(_("Attribute"), self._config.htmlAttribute.value)
 
         self._stylesList.addStyle(
-            _("Unknown attribute"), self._config.attributeUnknown.value
+            _("Unknown attribute"), self._config.htmlAttributeUnknown.value
         )
 
-        self._stylesList.addStyle(_("Number"), self._config.number.value)
-        self._stylesList.addStyle(_("String"), self._config.string.value)
+        self._stylesList.addStyle(_("Number"), self._config.htmlNumber.value)
+        self._stylesList.addStyle(_("String"), self._config.htmlString.value)
 
-        self._stylesList.addStyle(_("Comment"), self._config.comment.value)
+        self._stylesList.addStyle(_("Comment"), self._config.htmlComment.value)
 
     def Save(self):
-        self._config.tag.value = self._stylesList.getStyle(0)
-        self._config.tagUnknown.value = self._stylesList.getStyle(1)
-        self._config.attribute.value = self._stylesList.getStyle(2)
-        self._config.attributeUnknown.value = self._stylesList.getStyle(3)
-        self._config.number.value = self._stylesList.getStyle(4)
-        self._config.string.value = self._stylesList.getStyle(5)
-        self._config.comment.value = self._stylesList.getStyle(6)
+        self._config.htmlTag.value = self._stylesList.getStyle(0)
+        self._config.htmlTagUnknown.value = self._stylesList.getStyle(1)
+        self._config.htmlAttribute.value = self._stylesList.getStyle(2)
+        self._config.htmlAttributeUnknown.value = self._stylesList.getStyle(3)
+        self._config.htmlNumber.value = self._stylesList.getStyle(4)
+        self._config.htmlString.value = self._stylesList.getStyle(5)
+        self._config.htmlComment.value = self._stylesList.getStyle(6)

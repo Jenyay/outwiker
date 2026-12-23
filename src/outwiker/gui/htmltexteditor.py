@@ -1,10 +1,9 @@
-
 from functools import reduce
 
 import wx
 import wx.stc
 
-from outwiker.gui.guiconfig import HtmlEditorStylesConfig
+from outwiker.gui.guiconfig import ThemeConfig
 from outwiker.gui.texteditor import TextEditor
 
 
@@ -78,18 +77,20 @@ class HtmlTextEditor(TextEditor):
         """
         Загрузить стили из конфига
         """
-        config = HtmlEditorStylesConfig(self._application.config)
+        config = ThemeConfig(self._application.config)
 
         styles = {}
 
-        styles[wx.stc.STC_H_TAG] = config.tag.value.tostr()
-        styles[wx.stc.STC_H_TAGUNKNOWN] = config.tagUnknown.value.tostr()
-        styles[wx.stc.STC_H_ATTRIBUTE] = config.attribute.value.tostr()
-        styles[wx.stc.STC_H_ATTRIBUTEUNKNOWN] = config.attributeUnknown.value.tostr()
-        styles[wx.stc.STC_H_NUMBER] = config.number.value.tostr()
-        styles[wx.stc.STC_H_DOUBLESTRING] = config.string.value.tostr()
-        styles[wx.stc.STC_H_SINGLESTRING] = config.string.value.tostr()
-        styles[wx.stc.STC_H_COMMENT] = config.comment.value.tostr()
+        styles[wx.stc.STC_H_TAG] = config.htmlTag.value.tostr()
+        styles[wx.stc.STC_H_TAGUNKNOWN] = config.htmlTagUnknown.value.tostr()
+        styles[wx.stc.STC_H_ATTRIBUTE] = config.htmlAttribute.value.tostr()
+        styles[wx.stc.STC_H_ATTRIBUTEUNKNOWN] = (
+            config.htmlAttributeUnknown.value.tostr()
+        )
+        styles[wx.stc.STC_H_NUMBER] = config.htmlNumber.value.tostr()
+        styles[wx.stc.STC_H_DOUBLESTRING] = config.htmlString.value.tostr()
+        styles[wx.stc.STC_H_SINGLESTRING] = config.htmlString.value.tostr()
+        styles[wx.stc.STC_H_COMMENT] = config.htmlComment.value.tostr()
 
         return styles
 

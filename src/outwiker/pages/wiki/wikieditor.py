@@ -1,8 +1,8 @@
-
 from functools import reduce
 
 import wx.stc
 
+from outwiker.gui.guiconfig import ThemeConfig
 from outwiker.gui.texteditor import TextEditor
 
 from .wikiconfig import WikiConfig
@@ -67,7 +67,7 @@ class WikiEditor(TextEditor):
         styles[self.STYLE_BOLD_ITALIC_ID] = "bold,italic"
         styles[self.STYLE_BOLD_UNDERLINE_ID] = "bold,underline"
         styles[self.STYLE_ITALIC_UNDERLINE_ID] = "italic,underline"
-        styles[self.STYLE_LINK_ID] = config.link.value.tostr()
+        styles[self.STYLE_LINK_ID] = config.wikiLink.value.tostr()
         styles[self.STYLE_LINK_BOLD_ITALIC_UNDERLINE_ID] = (
             styles[self.STYLE_LINK_ID] + ",bold,italic,underline"
         )
@@ -83,19 +83,20 @@ class WikiEditor(TextEditor):
         )
         styles[self.STYLE_LINK_ITALIC_ID] = styles[self.STYLE_LINK_ID] + ",italic"
         styles[self.STYLE_LINK_BOLD_ID] = styles[self.STYLE_LINK_ID] + ",bold"
-        styles[self.STYLE_HEADING_ID] = config.heading.value.tostr()
-        styles[self.STYLE_COMMAND_ID] = config.command.value.tostr()
-        styles[self.STYLE_COMMENT_ID] = config.comment.value.tostr()
-        styles[self.STYLE_ATTACHMENT_ID] = config.attachment.value.tostr()
-        styles[self.STYLE_THUMBNAIL_ID] = config.thumbnail.value.tostr()
+        styles[self.STYLE_HEADING_ID] = config.wikiHeading.value.tostr()
+        styles[self.STYLE_COMMAND_ID] = config.wikiCommand.value.tostr()
+        styles[self.STYLE_COMMENT_ID] = config.wikiComment.value.tostr()
+        styles[self.STYLE_ATTACHMENT_ID] = config.wikiAttachment.value.tostr()
+        styles[self.STYLE_THUMBNAIL_ID] = config.wikiThumbnail.value.tostr()
 
         return styles
 
     def setDefaultSettings(self):
         super().setDefaultSettings()
+        theme_config = ThemeConfig(self._application.config)
         wiki_config = WikiConfig(self._application.config)
 
-        styles = self.__createStyles(wiki_config)
+        styles = self.__createStyles(theme_config)
 
         self._colorizeSyntax = wiki_config.colorizeSyntax.value
 

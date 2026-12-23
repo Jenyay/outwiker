@@ -471,66 +471,6 @@ class EditorConfig:
         )
 
 
-class HtmlEditorStylesConfig:
-    """
-    Класс для хранения настроек стилей редактора HTML
-    """
-
-    HTML_STYLES_SECTION = "EditorStyles"
-
-    def __init__(self, config):
-        self.config = config
-
-        self.tag = StcStyleOption(
-            self.config,
-            HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            "tag",
-            StcStyle.parse("fore:#000080,bold"),
-        )
-
-        self.tagUnknown = StcStyleOption(
-            self.config,
-            HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            "tag_unknown",
-            StcStyle.parse("fore:#FF0000"),
-        )
-
-        self.attribute = StcStyleOption(
-            self.config,
-            HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            "attribute",
-            StcStyle.parse("fore:#008080"),
-        )
-
-        self.attributeUnknown = StcStyleOption(
-            self.config,
-            HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            "attribute_unknown",
-            StcStyle.parse("fore:#FF0000"),
-        )
-
-        self.number = StcStyleOption(
-            self.config,
-            HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            "number",
-            StcStyle.parse("fore:#000000"),
-        )
-
-        self.string = StcStyleOption(
-            self.config,
-            HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            "string",
-            StcStyle.parse("fore:#0000FF"),
-        )
-
-        self.comment = StcStyleOption(
-            self.config,
-            HtmlEditorStylesConfig.HTML_STYLES_SECTION,
-            "comment",
-            StcStyle.parse("fore:#12B535"),
-        )
-
-
 class HtmlRenderConfig:
     """
     Класс для хранения настроек HTML-рендера
@@ -1097,6 +1037,8 @@ class ThemeConfig:
     TREE_SECTION = TreeConfig.SECTION
     TABS_SECTION = "Tabs"
     TAGS_SECTION = TagsConfig.SECTION
+    WIKI_EDITOR_SECTION = "WikiEditor"
+    HTML_EDITOR_SECTION = "HtmlEditor"
 
     def __init__(self, config):
         self.config = config
@@ -1380,4 +1322,97 @@ class ThemeConfig:
             self.TAGS_SECTION,
             "HoverRemoveButtonColor",
             "",
+        )
+
+        # Wiki editor styles
+        self.wikiLink = StcStyleOption(
+            self.config,
+            self.WIKI_EDITOR_SECTION,
+            "link",
+            StcStyle.parse("fore:#0000FF,underline"),
+        )
+
+        self.wikiHeading = StcStyleOption(
+            self.config,
+            self.WIKI_EDITOR_SECTION,
+            "heading",
+            StcStyle.parse("bold"),
+        )
+
+        self.wikiCommand = StcStyleOption(
+            self.config,
+            self.WIKI_EDITOR_SECTION,
+            "command",
+            StcStyle.parse("fore:#6A686B"),
+        )
+
+        self.wikiComment = StcStyleOption(
+            self.config,
+            self.WIKI_EDITOR_SECTION,
+            "comment",
+            StcStyle.parse("fore:#12B535"),
+        )
+
+        self.wikiAttachment = StcStyleOption(
+            self.config,
+            self.WIKI_EDITOR_SECTION,
+            "attachment",
+            StcStyle.parse("fore:#5b81c9,underline"),
+        )
+
+        self.wikiThumbnail = StcStyleOption(
+            self.config,
+            self.WIKI_EDITOR_SECTION,
+            "thumbnail",
+            StcStyle.parse("fore:#5b81c9,underline"),
+        )
+
+        # HTML editor styles
+        self.htmlTag = StcStyleOption(
+            self.config,
+            self.HTML_EDITOR_SECTION,
+            "tag",
+            StcStyle.parse("fore:#000080,bold"),
+        )
+
+        self.htmlTagUnknown = StcStyleOption(
+            self.config,
+            self.HTML_EDITOR_SECTION,
+            "tag_unknown",
+            StcStyle.parse("fore:#FF0000"),
+        )
+
+        self.htmlAttribute = StcStyleOption(
+            self.config,
+            self.HTML_EDITOR_SECTION,
+            "attribute",
+            StcStyle.parse("fore:#008080"),
+        )
+
+        self.htmlAttributeUnknown = StcStyleOption(
+            self.config,
+            self.HTML_EDITOR_SECTION,
+            "attribute_unknown",
+            StcStyle.parse("fore:#FF0000"),
+        )
+
+        self.htmlNumber = StcStyleOption(
+            self.config,
+            self.HTML_EDITOR_SECTION,
+            "number",
+            StcStyle.parse("fore:#000000"),
+        )
+
+        self.htmlString = StcStyleOption(
+            self.config,
+            self.HTML_EDITOR_SECTION,
+            "string",
+            StcStyle.parse("fore:#0000FF"),
+        )
+
+        self.htmlComment = StcStyleOption(
+            self.config,
+            self.HTML_EDITOR_SECTION,
+            "comment",
+            StcStyle.parse("fore:#12B535"),
         )

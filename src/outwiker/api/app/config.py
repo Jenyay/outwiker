@@ -4,7 +4,6 @@ from outwiker.gui.guiconfig import (
     BookmarksDialogConfig,
     EditorConfig,
     GeneralGuiConfig,
-    HtmlEditorStylesConfig,
     HtmlRenderConfig,
     MainWindowConfig,
     PageDialogConfig,

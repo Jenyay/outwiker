@@ -1,16 +1,15 @@
-
 import wx
 
 from outwiker.gui.editorstyleslist import EditorStylesList
+from outwiker.gui.guiconfig import ThemeConfig
 from outwiker.gui.preferences.prefpanel import BasePrefPanel
-from outwiker.pages.wiki.wikiconfig import WikiConfig
 
 
 class WikiEditorPanel(BasePrefPanel):
     def __init__(self, parent, application):
         super().__init__(parent)
 
-        self._config = WikiConfig(application.config)
+        self._config = ThemeConfig(application.config)
         self.__createGui()
         self.__layout()
         self.SetupScrolling()
@@ -29,17 +28,17 @@ class WikiEditorPanel(BasePrefPanel):
         self.Layout()
 
     def LoadState(self):
-        self._stylesList.addStyle(_("Link"), self._config.link.value)
-        self._stylesList.addStyle(_("Heading"), self._config.heading.value)
-        self._stylesList.addStyle(_("Command"), self._config.command.value)
-        self._stylesList.addStyle(_("Comment"), self._config.comment.value)
-        self._stylesList.addStyle(_("Attachments"), self._config.attachment.value)
-        self._stylesList.addStyle(_("Thumbnail"), self._config.thumbnail.value)
+        self._stylesList.addStyle(_("Link"), self._config.wikiLink.value)
+        self._stylesList.addStyle(_("Heading"), self._config.wikiHeading.value)
+        self._stylesList.addStyle(_("Command"), self._config.wikiCommand.value)
+        self._stylesList.addStyle(_("Comment"), self._config.wikiComment.value)
+        self._stylesList.addStyle(_("Attachments"), self._config.wikiAttachment.value)
+        self._stylesList.addStyle(_("Thumbnail"), self._config.wikiThumbnail.value)
 
     def Save(self):
-        self._config.link.value = self._stylesList.getStyle(0)
-        self._config.heading.value = self._stylesList.getStyle(1)
-        self._config.command.value = self._stylesList.getStyle(2)
-        self._config.comment.value = self._stylesList.getStyle(3)
-        self._config.attachment.value = self._stylesList.getStyle(4)
-        self._config.thumbnail.value = self._stylesList.getStyle(5)
+        self._config.wikiLink.value = self._stylesList.getStyle(0)
+        self._config.wikiHeading.value = self._stylesList.getStyle(1)
+        self._config.wikiCommand.value = self._stylesList.getStyle(2)
+        self._config.wikiComment.value = self._stylesList.getStyle(3)
+        self._config.wikiAttachment.value = self._stylesList.getStyle(4)
+        self._config.wikiThumbnail.value = self._stylesList.getStyle(5)

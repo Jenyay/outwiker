@@ -1,6 +1,6 @@
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import Any, ClassVar
 
 import wx
 
@@ -15,10 +15,6 @@ class Theme:
     # Sections
     SECTION_GENERAL = "General"
     SECTION_TREE = "Tree"
-    SECTION_RENDER = "Render"
-    SECTION_EDITOR = "Editor"
-    SECTION_HTML_EDITOR = "HtmlEditor"
-    SECTION_WIKI_EDITOR = "WikiEditor"
     SECTION_NOTIFICATION = "Notification"
     SECTION_TABS = "Tabs"
     SECTION_TAGS = "Tags"
@@ -39,7 +35,6 @@ class Theme:
 
     # Tree section
     HIGHLIGHTING_COLOR = "HighlightingColor"
-    HIGHLIGHTING_TEXT_COLOR = "HighlightingTextColor"
     TREE_FONT_SIZE = "FontSize"
     TREE_SHOW_NOTE_ICONS = "ShowIcons"
     TREE_EXTRA_ICON_BOOKMARK = "ExtraIconBookmark"
@@ -93,93 +88,158 @@ class Theme:
     TAGS_REMOVE_BUTTON_COLOR = "RemoveButtonColor"
     TAGS_HOVER_REMOVE_BUTTON_COLOR = "HoverRemoveButtonColor"
 
+    # loadFromConfig mappings: colors that require sanitize_color.
+    # Each entry: (section, param, ThemeConfig attribute name).
+    _COLOR_PARAMS: ClassVar[list[tuple[str, str, str]]] = [
+        # General
+        (SECTION_GENERAL, BACKGROUND_COLOR, "mainPanesBackgroundColor"),
+        (SECTION_GENERAL, TEXT_COLOR, "mainPanesTextColor"),
+        # Notification
+        (
+            SECTION_NOTIFICATION,
+            NOTIFICATION_BACKGROUND_COLOR,
+            "mainPanesBackgroundColor",
+        ),
+        (SECTION_NOTIFICATION, NOTIFICATION_TEXT_COLOR, "mainPanesTextColor"),
+        # Tabs - background colors
+        (SECTION_TABS, TABS_BACKGROUND_NORMAL_COLOR, "tabsBackColorNormal"),
+        (SECTION_TABS, TABS_BACKGROUND_HOVER_COLOR, "tabsBackColorHover"),
+        (SECTION_TABS, TABS_BACKGROUND_DOWNED_COLOR, "tabsBackColorDowned"),
+        (SECTION_TABS, TABS_BACKGROUND_DRAGGED_COLOR, "tabsBackColorDragged"),
+        (SECTION_TABS, TABS_BACKGROUND_SELECTED_COLOR, "tabsBackColorSelected"),
+        # Tabs - font colors
+        (SECTION_TABS, TABS_FONT_NORMAL_COLOR, "tabsFontColorNormal"),
+        (SECTION_TABS, TABS_FONT_HOVER_COLOR, "tabsFontColorHover"),
+        (SECTION_TABS, TABS_FONT_DOWNED_COLOR, "tabsFontColorDowned"),
+        (SECTION_TABS, TABS_FONT_DRAGGED_COLOR, "tabsFontColorDragged"),
+        (SECTION_TABS, TABS_FONT_SELECTED_COLOR, "tabsFontColorSelected"),
+        # Tabs - border color
+        (SECTION_TABS, TABS_BORDER_COLOR, "tabsBorderColor"),
+        # Tags
+        (SECTION_TAGS, TAGS_NORMAL_FONT_COLOR, "tagsNormalFontColor"),
+        (SECTION_TAGS, TAGS_NORMAL_HOVER_BACK_COLOR, "tagsNormalHoverBackColor"),
+        (SECTION_TAGS, TAGS_NORMAL_HOVER_BORDER_COLOR, "tagsNormalHoverBorderColor"),
+        (SECTION_TAGS, TAGS_NORMAL_HOVER_FONT_COLOR, "tagsNormalHoverFontColor"),
+        (SECTION_TAGS, TAGS_ADD_BUTTON_COLOR, "tagsAddButtonColor"),
+        (SECTION_TAGS, TAGS_HOVER_ADD_BUTTON_COLOR, "tagsHoverAddButtonColor"),
+        (SECTION_TAGS, TAGS_MARKED_BACK_COLOR, "tagsMarkedBackColor"),
+        (SECTION_TAGS, TAGS_MARKED_BORDER_COLOR, "tagsMarkedBorderColor"),
+        (SECTION_TAGS, TAGS_MARKED_FONT_COLOR, "tagsMarkedFontColor"),
+        (SECTION_TAGS, TAGS_MARKED_HOVER_BACK_COLOR, "tagsMarkedHoverBackColor"),
+        (SECTION_TAGS, TAGS_MARKED_HOVER_BORDER_COLOR, "tagsMarkedHoverBorderColor"),
+        (SECTION_TAGS, TAGS_MARKED_HOVER_FONT_COLOR, "tagsMarkedHoverFontColor"),
+        (SECTION_TAGS, TAGS_REMOVE_BUTTON_COLOR, "tagsRemoveButtonColor"),
+        (SECTION_TAGS, TAGS_HOVER_REMOVE_BUTTON_COLOR, "tagsHoverRemoveButtonColor"),
+    ]
+
+    # loadFromConfig mappings: other parameters (no sanitize_color).
+    # Each entry: (section, param, ThemeConfig attribute name).
+    _OTHER_PARAMS: ClassVar[list[tuple[str, str, str]]] = [
+        # Tree
+        (SECTION_TREE, TREE_FONT_SIZE, "treeFontSize"),
+        (SECTION_TREE, TREE_SHOW_NOTE_ICONS, "treeShowNoteIcons"),
+        (SECTION_TREE, TREE_EXTRA_ICON_BOOKMARK, "treeExtraIconBookmark"),
+        (SECTION_TREE, TREE_EXTRA_ICON_READ_ONLY, "treeExtraIconReadOnly"),
+        (SECTION_TREE, TREE_ICON_SIZE, "treeIconSize"),
+        # Tabs
+        (SECTION_TABS, TABS_FONT_SIZE, "tabsFontSize"),
+        (SECTION_TABS, TABS_ICON_SIZE, "tabsIconSize"),
+        (SECTION_TABS, TABS_MIN_WIDTH, "tabsMinTabWidth"),
+        (SECTION_TABS, TABS_MAX_WIDTH, "tabsMaxTabWidth"),
+        (SECTION_TABS, TABS_MARGIN_HORIZONTAL, "tabsMarginHorizontal"),
+        (SECTION_TABS, TABS_MARGIN_VERTICAL, "tabsMarginVertical"),
+        (SECTION_TABS, TABS_SHOW_ICONS, "tabsShowIcon"),
+        (SECTION_TABS, TABS_SHOW_CLOSE_BUTTON, "tabsShowCloseButton"),
+    ]
+
+    # Default parameter values. Each entry: (section, param, default value).
+    _DEFAULT_PARAMS: ClassVar[list[tuple[str, str, Any]]] = [
+        # Notification
+        (SECTION_NOTIFICATION, NOTIFICATION_BACKGROUND_COLOR, "#FFFFFF"),
+        (SECTION_NOTIFICATION, NOTIFICATION_TEXT_COLOR, "#000000"),
+        (
+            SECTION_NOTIFICATION,
+            NOTIFICATION_ERROR_CAPTION_BACKGROUND_COLOR,
+            "#C80003",
+        ),
+        (
+            SECTION_NOTIFICATION,
+            NOTIFICATION_ERROR_CAPTION_TEXT_COLOR,
+            "#E3E3E3",
+        ),
+        (
+            SECTION_NOTIFICATION,
+            NOTIFICATION_INFO_CAPTION_BACKGROUND_COLOR,
+            "#1989FF",
+        ),
+        (
+            SECTION_NOTIFICATION,
+            NOTIFICATION_INFO_CAPTION_TEXT_COLOR,
+            "#E3E3E3",
+        ),
+        # General
+        (SECTION_GENERAL, BACKGROUND_COLOR, "#FFFFFF"),
+        (SECTION_GENERAL, TEXT_COLOR, "#000000"),
+        (SECTION_GENERAL, HYPERLINK_COLOR, "#0000FF"),
+        (SECTION_GENERAL, SELECTION_COLOR, "#0000FF"),
+        (SECTION_GENERAL, SELECTION_TEXT_COLOR, "#FFFFFF"),
+        (SECTION_GENERAL, SHADOW_COLOR, "#AAAAAA"),
+        (SECTION_GENERAL, CONTROL_BORDER_COLOR, "#000000"),
+        (SECTION_GENERAL, CONTROL_BORDER_SELECTED_COLOR, "#0000FF"),
+        (SECTION_GENERAL, STATIC_LINE_COLOR, "#AAAAAA"),
+        (SECTION_GENERAL, ROUND_RADIUS, 0),
+        (SECTION_GENERAL, TOOLBAR_ICON_SIZE, 16),
+        (SECTION_GENERAL, BITMAP_BUTTON_PADDING, 4),
+        # Tabs
+        (SECTION_TABS, TABS_BACKGROUND_NORMAL_COLOR, "#D4D4CE"),
+        (SECTION_TABS, TABS_BACKGROUND_HOVER_COLOR, "#DDDDDD"),
+        (SECTION_TABS, TABS_BACKGROUND_DOWNED_COLOR, "#AAAAAA"),
+        (SECTION_TABS, TABS_BACKGROUND_DRAGGED_COLOR, "#AAAAAA"),
+        (SECTION_TABS, TABS_BACKGROUND_SELECTED_COLOR, "#F3F3F0"),
+        (SECTION_TABS, TABS_FONT_NORMAL_COLOR, "#000000"),
+        (SECTION_TABS, TABS_FONT_HOVER_COLOR, "#000000"),
+        (SECTION_TABS, TABS_FONT_DOWNED_COLOR, "#000000"),
+        (SECTION_TABS, TABS_FONT_DRAGGED_COLOR, "#000000"),
+        (SECTION_TABS, TABS_FONT_SELECTED_COLOR, "#000000"),
+        (SECTION_TABS, TABS_FONT_SIZE, 0),
+        (SECTION_TABS, TABS_BORDER_COLOR, "#B3B3B3"),
+        (SECTION_TABS, TABS_ICON_SIZE, 16),
+        (SECTION_TABS, TABS_CLOSE_BUTTON_SIZE, 16),
+        (SECTION_TABS, TABS_ADD_BUTTON_SIZE, 20),
+        (SECTION_TABS, TABS_MIN_WIDTH, 150),
+        (SECTION_TABS, TABS_MAX_WIDTH, 450),
+        (SECTION_TABS, TABS_MARGIN_HORIZONTAL, 8),
+        (SECTION_TABS, TABS_MARGIN_VERTICAL, 5),
+        (SECTION_TABS, TABS_SHOW_ICONS, True),
+        (SECTION_TABS, TABS_SHOW_CLOSE_BUTTON, True),
+        # Tree
+        (SECTION_TREE, SELECTION_COLOR, "#0000FF"),
+        (SECTION_TREE, SELECTION_TEXT_COLOR, "#FFFFFF"),
+        (SECTION_TREE, HIGHLIGHTING_COLOR, "#E1EFFA"),
+        (SECTION_TREE, TREE_FONT_SIZE, 0),
+        (SECTION_TREE, TREE_SHOW_NOTE_ICONS, True),
+        (SECTION_TREE, TREE_EXTRA_ICON_BOOKMARK, True),
+        (SECTION_TREE, TREE_EXTRA_ICON_READ_ONLY, True),
+        (SECTION_TREE, TREE_ICON_SIZE, 16),
+        # Tags
+        (SECTION_TAGS, TAGS_NORMAL_FONT_COLOR, "#34609D"),
+        (SECTION_TAGS, TAGS_NORMAL_HOVER_BACK_COLOR, "#D6E7FD"),
+        (SECTION_TAGS, TAGS_NORMAL_HOVER_BORDER_COLOR, "#78D8FC"),
+        (SECTION_TAGS, TAGS_NORMAL_HOVER_FONT_COLOR, "#34609D"),
+        (SECTION_TAGS, TAGS_ADD_BUTTON_COLOR, "#577EBF"),
+        (SECTION_TAGS, TAGS_HOVER_ADD_BUTTON_COLOR, "#20518C"),
+        (SECTION_TAGS, TAGS_MARKED_BACK_COLOR, "#FCDE78"),
+        (SECTION_TAGS, TAGS_MARKED_BORDER_COLOR, "#EDB14A"),
+        (SECTION_TAGS, TAGS_MARKED_FONT_COLOR, "#714B0A"),
+        (SECTION_TAGS, TAGS_MARKED_HOVER_BACK_COLOR, "#FFC500"),
+        (SECTION_TAGS, TAGS_MARKED_HOVER_BORDER_COLOR, "#B5931E"),
+        (SECTION_TAGS, TAGS_MARKED_HOVER_FONT_COLOR, "#000000"),
+        (SECTION_TAGS, TAGS_REMOVE_BUTTON_COLOR, "#B5931E"),
+        (SECTION_TAGS, TAGS_HOVER_REMOVE_BUTTON_COLOR, "#8B6D00"),
+    ]
+
     def __init__(self):
         self._data: dict[str, tuple[Any, Any]] = {}
-        self._default_params: list[tuple[str, str, Any]] = [
-            # Notification
-            (self.SECTION_NOTIFICATION, self.NOTIFICATION_BACKGROUND_COLOR, "#FFFFFF"),
-            (self.SECTION_NOTIFICATION, self.NOTIFICATION_TEXT_COLOR, "#000000"),
-            (
-                self.SECTION_NOTIFICATION,
-                self.NOTIFICATION_ERROR_CAPTION_BACKGROUND_COLOR,
-                "#C80003",
-            ),
-            (
-                self.SECTION_NOTIFICATION,
-                self.NOTIFICATION_ERROR_CAPTION_TEXT_COLOR,
-                "#E3E3E3",
-            ),
-            (
-                self.SECTION_NOTIFICATION,
-                self.NOTIFICATION_INFO_CAPTION_BACKGROUND_COLOR,
-                "#1989FF",
-            ),
-            (
-                self.SECTION_NOTIFICATION,
-                self.NOTIFICATION_INFO_CAPTION_TEXT_COLOR,
-                "#E3E3E3",
-            ),
-            # General
-            (self.SECTION_GENERAL, self.BACKGROUND_COLOR, "#FFFFFF"),
-            (self.SECTION_GENERAL, self.TEXT_COLOR, "#000000"),
-            (self.SECTION_GENERAL, self.HYPERLINK_COLOR, "#0000FF"),
-            (self.SECTION_GENERAL, self.SELECTION_COLOR, "#0000FF"),
-            (self.SECTION_GENERAL, self.SELECTION_TEXT_COLOR, "#FFFFFF"),
-            (self.SECTION_GENERAL, self.SHADOW_COLOR, "#AAAAAA"),
-            (self.SECTION_GENERAL, self.CONTROL_BORDER_COLOR, "#000000"),
-            (self.SECTION_GENERAL, self.CONTROL_BORDER_SELECTED_COLOR, "#0000FF"),
-            (self.SECTION_GENERAL, self.STATIC_LINE_COLOR, "#AAAAAA"),
-            (self.SECTION_GENERAL, self.ROUND_RADIUS, 0),
-            (self.SECTION_GENERAL, self.TOOLBAR_ICON_SIZE, 16),
-            (self.SECTION_GENERAL, self.BITMAP_BUTTON_PADDING, 4),
-            # Tabs
-            (self.SECTION_TABS, self.TABS_BACKGROUND_NORMAL_COLOR, "#D4D4CE"),
-            (self.SECTION_TABS, self.TABS_BACKGROUND_HOVER_COLOR, "#DDDDDD"),
-            (self.SECTION_TABS, self.TABS_BACKGROUND_DOWNED_COLOR, "#AAAAAA"),
-            (self.SECTION_TABS, self.TABS_BACKGROUND_DRAGGED_COLOR, "#AAAAAA"),
-            (self.SECTION_TABS, self.TABS_BACKGROUND_SELECTED_COLOR, "#F3F3F0"),
-            (self.SECTION_TABS, self.TABS_FONT_NORMAL_COLOR, "#000000"),
-            (self.SECTION_TABS, self.TABS_FONT_HOVER_COLOR, "#000000"),
-            (self.SECTION_TABS, self.TABS_FONT_DOWNED_COLOR, "#000000"),
-            (self.SECTION_TABS, self.TABS_FONT_DRAGGED_COLOR, "#000000"),
-            (self.SECTION_TABS, self.TABS_FONT_SELECTED_COLOR, "#000000"),
-            (self.SECTION_TABS, self.TABS_FONT_SIZE, 0),
-            (self.SECTION_TABS, self.TABS_BORDER_COLOR, "#B3B3B3"),
-            (self.SECTION_TABS, self.TABS_ICON_SIZE, 16),
-            (self.SECTION_TABS, self.TABS_CLOSE_BUTTON_SIZE, 16),
-            (self.SECTION_TABS, self.TABS_ADD_BUTTON_SIZE, 20),
-            (self.SECTION_TABS, self.TABS_MIN_WIDTH, 150),
-            (self.SECTION_TABS, self.TABS_MAX_WIDTH, 450),
-            (self.SECTION_TABS, self.TABS_MARGIN_HORIZONTAL, 8),
-            (self.SECTION_TABS, self.TABS_MARGIN_VERTICAL, 5),
-            (self.SECTION_TABS, self.TABS_SHOW_ICONS, True),
-            (self.SECTION_TABS, self.TABS_SHOW_CLOSE_BUTTON, True),
-            # Tree
-            (self.SECTION_TREE, self.SELECTION_COLOR, "#0000FF"),
-            (self.SECTION_TREE, self.SELECTION_TEXT_COLOR, "#FFFFFF"),
-            (self.SECTION_TREE, self.HIGHLIGHTING_COLOR, "#E1EFFA"),
-            (self.SECTION_TREE, self.HIGHLIGHTING_TEXT_COLOR, "#000000"),
-            (self.SECTION_TREE, self.TREE_FONT_SIZE, 0),
-            (self.SECTION_TREE, self.TREE_SHOW_NOTE_ICONS, True),
-            (self.SECTION_TREE, self.TREE_EXTRA_ICON_BOOKMARK, True),
-            (self.SECTION_TREE, self.TREE_EXTRA_ICON_READ_ONLY, True),
-            (self.SECTION_TREE, self.TREE_ICON_SIZE, 16),
-            # Tags
-            (self.SECTION_TAGS, self.TAGS_NORMAL_FONT_COLOR, "#34609D"),
-            (self.SECTION_TAGS, self.TAGS_NORMAL_HOVER_BACK_COLOR, "#D6E7FD"),
-            (self.SECTION_TAGS, self.TAGS_NORMAL_HOVER_BORDER_COLOR, "#78D8FC"),
-            (self.SECTION_TAGS, self.TAGS_NORMAL_HOVER_FONT_COLOR, "#34609D"),
-            (self.SECTION_TAGS, self.TAGS_ADD_BUTTON_COLOR, "#577EBF"),
-            (self.SECTION_TAGS, self.TAGS_HOVER_ADD_BUTTON_COLOR, "#20518C"),
-            (self.SECTION_TAGS, self.TAGS_MARKED_BACK_COLOR, "#FCDE78"),
-            (self.SECTION_TAGS, self.TAGS_MARKED_BORDER_COLOR, "#EDB14A"),
-            (self.SECTION_TAGS, self.TAGS_MARKED_FONT_COLOR, "#714B0A"),
-            (self.SECTION_TAGS, self.TAGS_MARKED_HOVER_BACK_COLOR, "#FFC500"),
-            (self.SECTION_TAGS, self.TAGS_MARKED_HOVER_BORDER_COLOR, "#B5931E"),
-            (self.SECTION_TAGS, self.TAGS_MARKED_HOVER_FONT_COLOR, "#000000"),
-            (self.SECTION_TAGS, self.TAGS_REMOVE_BUTTON_COLOR, "#B5931E"),
-            (self.SECTION_TAGS, self.TAGS_HOVER_REMOVE_BUTTON_COLOR, "#8B6D00"),
-        ]
         # Calls are deferred via lambdas so that Theme can be tested
         # without creating a wx.App instance.
         self._system_params: list[tuple[str, str, Callable[[], Any]]] = [
@@ -235,7 +295,7 @@ class Theme:
         self.onThemeChanged = Event()
 
     def _initDefaults(self):
-        for section, param, default_value in self._default_params:
+        for section, param, default_value in self._DEFAULT_PARAMS:
             self.addParam(section, param, default_value)
 
     def loadSystemParams(self) -> None:
@@ -245,269 +305,20 @@ class Theme:
     def loadFromConfig(
         self, theme_config: ThemeConfig, first_load: bool = True
     ) -> None:
-        self._loadGeneralConfig(theme_config, first_load)
-        self._loadNotificationConfig(theme_config)
-        self._loadThemeConfig(theme_config)
+        for section, param, attr in self._COLOR_PARAMS:
+            self.set(section, param, sanitize_color(getattr(theme_config, attr)))
 
-    def _loadNotificationConfig(self, theme_config: ThemeConfig) -> None:
-        self.set(
-            Theme.SECTION_NOTIFICATION,
-            Theme.NOTIFICATION_BACKGROUND_COLOR,
-            sanitize_color(theme_config.mainPanesBackgroundColor),
-        )
+        for section, param, attr in self._OTHER_PARAMS:
+            self.set(section, param, getattr(theme_config, attr).value)
 
-        self.set(
-            Theme.SECTION_NOTIFICATION,
-            Theme.NOTIFICATION_TEXT_COLOR,
-            sanitize_color(theme_config.mainPanesTextColor),
-        )
-
-    def _loadGeneralConfig(self, theme_config: ThemeConfig, first_load: bool) -> None:
-        self.set(
-            Theme.SECTION_GENERAL,
-            Theme.BACKGROUND_COLOR,
-            sanitize_color(theme_config.mainPanesBackgroundColor),
-        )
-
-        self.set(
-            Theme.SECTION_GENERAL,
-            Theme.TEXT_COLOR,
-            sanitize_color(theme_config.mainPanesTextColor),
-        )
-
+        # Toolbar icon size is set only on the first load, so that reloading
+        # the config does not overwrite a value changed at runtime
         if first_load:
             self.set(
-                Theme.SECTION_GENERAL,
-                Theme.TOOLBAR_ICON_SIZE,
+                self.SECTION_GENERAL,
+                self.TOOLBAR_ICON_SIZE,
                 theme_config.buttonsIconSize.value,
             )
-
-    def _loadThemeConfig(self, theme_config: ThemeConfig) -> None:
-        self.set(
-            Theme.SECTION_TREE, Theme.TREE_FONT_SIZE, theme_config.treeFontSize.value
-        )
-
-        self.set(
-            Theme.SECTION_TREE,
-            Theme.TREE_SHOW_NOTE_ICONS,
-            theme_config.treeShowNoteIcons.value,
-        )
-
-        self.set(
-            Theme.SECTION_TREE,
-            Theme.TREE_EXTRA_ICON_BOOKMARK,
-            theme_config.treeExtraIconBookmark.value,
-        )
-
-        self.set(
-            Theme.SECTION_TREE,
-            Theme.TREE_EXTRA_ICON_READ_ONLY,
-            theme_config.treeExtraIconReadOnly.value,
-        )
-
-        self.set(
-            Theme.SECTION_TREE,
-            Theme.TREE_ICON_SIZE,
-            theme_config.treeIconSize.value,
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_BACKGROUND_NORMAL_COLOR,
-            sanitize_color(theme_config.tabsBackColorNormal),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_BACKGROUND_HOVER_COLOR,
-            sanitize_color(theme_config.tabsBackColorHover),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_BACKGROUND_DOWNED_COLOR,
-            sanitize_color(theme_config.tabsBackColorDowned),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_BACKGROUND_DRAGGED_COLOR,
-            sanitize_color(theme_config.tabsBackColorDragged),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_BACKGROUND_SELECTED_COLOR,
-            sanitize_color(theme_config.tabsBackColorSelected),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_FONT_NORMAL_COLOR,
-            sanitize_color(theme_config.tabsFontColorNormal),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_FONT_HOVER_COLOR,
-            sanitize_color(theme_config.tabsFontColorHover),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_FONT_DOWNED_COLOR,
-            sanitize_color(theme_config.tabsFontColorDowned),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_FONT_DRAGGED_COLOR,
-            sanitize_color(theme_config.tabsFontColorDragged),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_FONT_SELECTED_COLOR,
-            sanitize_color(theme_config.tabsFontColorSelected),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_FONT_SIZE,
-            theme_config.tabsFontSize.value,
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_BORDER_COLOR,
-            sanitize_color(theme_config.tabsBorderColor),
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_ICON_SIZE,
-            theme_config.tabsIconSize.value,
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_MIN_WIDTH,
-            theme_config.tabsMinTabWidth.value,
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_MAX_WIDTH,
-            theme_config.tabsMaxTabWidth.value,
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_MARGIN_HORIZONTAL,
-            theme_config.tabsMarginHorizontal.value,
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_MARGIN_VERTICAL,
-            theme_config.tabsMarginVertical.value,
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_SHOW_ICONS,
-            theme_config.tabsShowIcon.value,
-        )
-
-        self.set(
-            Theme.SECTION_TABS,
-            Theme.TABS_SHOW_CLOSE_BUTTON,
-            theme_config.tabsShowCloseButton.value,
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_NORMAL_FONT_COLOR,
-            sanitize_color(theme_config.tagsNormalFontColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_NORMAL_HOVER_BACK_COLOR,
-            sanitize_color(theme_config.tagsNormalHoverBackColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_NORMAL_HOVER_BORDER_COLOR,
-            sanitize_color(theme_config.tagsNormalHoverBorderColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_NORMAL_HOVER_FONT_COLOR,
-            sanitize_color(theme_config.tagsNormalHoverFontColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_ADD_BUTTON_COLOR,
-            sanitize_color(theme_config.tagsAddButtonColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_HOVER_ADD_BUTTON_COLOR,
-            sanitize_color(theme_config.tagsHoverAddButtonColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_MARKED_BACK_COLOR,
-            sanitize_color(theme_config.tagsMarkedBackColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_MARKED_BORDER_COLOR,
-            sanitize_color(theme_config.tagsMarkedBorderColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_MARKED_FONT_COLOR,
-            sanitize_color(theme_config.tagsMarkedFontColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_MARKED_HOVER_BACK_COLOR,
-            sanitize_color(theme_config.tagsMarkedHoverBackColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_MARKED_HOVER_BORDER_COLOR,
-            sanitize_color(theme_config.tagsMarkedHoverBorderColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_MARKED_HOVER_FONT_COLOR,
-            sanitize_color(theme_config.tagsMarkedHoverFontColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_REMOVE_BUTTON_COLOR,
-            sanitize_color(theme_config.tagsRemoveButtonColor),
-        )
-
-        self.set(
-            Theme.SECTION_TAGS,
-            Theme.TAGS_HOVER_REMOVE_BUTTON_COLOR,
-            sanitize_color(theme_config.tagsHoverRemoveButtonColor),
-        )
 
     @property
     def colorBackground(self) -> str:
@@ -528,10 +339,6 @@ class Theme:
     @property
     def changed(self) -> bool:
         return len(self._changed_sections) != 0
-
-    @property
-    def changed_sections(self) -> set[str]:
-        return self._changed_sections
 
     def addParam(self, section: str, param: str, defaultValue: Any) -> None:
         fullName = self._getFullName(section, param)
