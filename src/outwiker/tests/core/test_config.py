@@ -634,7 +634,7 @@ def test_stc_style_02(options_config: Config) -> None:
     default_style = StcStyle()
 
     opt = StcStyleOption(options_config, "Test", "style_02", default_style)
-    assert opt.value.fore == "#000000"
+    assert opt.value.fore is None
     assert opt.value.back == "#111111"
     assert opt.value.bold is True
     assert opt.value.italic is True
@@ -645,8 +645,8 @@ def test_stc_style_03(options_config: Config) -> None:
     default_style = StcStyle()
 
     opt = StcStyleOption(options_config, "Test", "style_03", default_style)
-    assert opt.value.fore == "#000000"
-    assert opt.value.back == "#FFFFFF"
+    assert opt.value.fore is None
+    assert opt.value.back is None
     assert opt.value.bold is True
     assert opt.value.italic is False
     assert opt.value.underline is False
@@ -656,8 +656,8 @@ def test_stc_style_invalid_01(options_config: Config) -> None:
     default_style = StcStyle()
 
     opt = StcStyleOption(options_config, "Test", "style_invalid_01", default_style)
-    assert opt.value.fore == "#000000"
-    assert opt.value.back == "#FFFFFF"
+    assert opt.value.fore is None
+    assert opt.value.back is None
     assert opt.value.bold is False
     assert opt.value.italic is False
     assert opt.value.underline is False
