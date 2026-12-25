@@ -8,8 +8,8 @@ def test_default_style():
     assert style.bold is False
     assert style.italic is False
     assert style.underline is False
-    assert style.fore == "#000000"
-    assert style.back == "#FFFFFF"
+    assert style.fore is None
+    assert style.back is None
 
 
 def test_create_style_01():
@@ -18,7 +18,7 @@ def test_create_style_01():
     assert style.italic is False
     assert style.underline is False
     assert style.fore == "#556677"
-    assert style.back == "#FFFFFF"
+    assert style.back is None
 
 
 def test_create_style_02():
@@ -26,28 +26,28 @@ def test_create_style_02():
     assert style.bold is True
     assert style.italic is False
     assert style.underline is False
-    assert style.fore == "#000000"
-    assert style.back == "#FFFFFF"
+    assert style.fore is None
+    assert style.back is None
 
 
 def test_to_string_01():
     style = StcStyle()
-    assert style.tostr() == "fore:#000000,back:#FFFFFF"
+    assert style.tostr() == ""
 
 
 def test_to_string_02():
     style = StcStyle(bold=True)
-    assert style.tostr() == "fore:#000000,back:#FFFFFF,bold"
+    assert style.tostr() == "bold"
 
 
 def test_to_string_03():
     style = StcStyle(bold=True, italic=True)
-    assert style.tostr() == "fore:#000000,back:#FFFFFF,bold,italic"
+    assert style.tostr() == "bold,italic"
 
 
 def test_to_string_04():
     style = StcStyle(bold=True, italic=True, underline=True)
-    assert style.tostr() == "fore:#000000,back:#FFFFFF,bold,italic,underline"
+    assert style.tostr() == "bold,italic,underline"
 
 
 def test_to_string_05():
@@ -71,8 +71,8 @@ def test_parse_01():
     assert style.bold is False
     assert style.italic is False
     assert style.underline is False
-    assert style.fore == "#000000"
-    assert style.back == "#FFFFFF"
+    assert style.fore is None
+    assert style.back is None
 
 
 def test_parse_02():
@@ -82,7 +82,7 @@ def test_parse_02():
     assert style.italic is False
     assert style.underline is False
     assert style.fore == "#000000"
-    assert style.back == "#FFFFFF"
+    assert style.back is None
 
 
 def test_parse_03():
@@ -92,7 +92,7 @@ def test_parse_03():
     assert style.italic is False
     assert style.underline is False
     assert style.fore == "#000000"
-    assert style.back == "#FFFFFF"
+    assert style.back is None
 
 
 def test_parse_04():
@@ -102,7 +102,7 @@ def test_parse_04():
     assert style.italic is False
     assert style.underline is False
     assert style.fore == "#AAAAAA"
-    assert style.back == "#FFFFFF"
+    assert style.back is None
 
 
 def test_parse_05():
@@ -112,7 +112,7 @@ def test_parse_05():
     assert style.italic is False
     assert style.underline is False
     assert style.fore == "#AAAAAA"
-    assert style.back == "#FFFFFF"
+    assert style.back is None
 
 
 def test_parse_06():
@@ -122,7 +122,7 @@ def test_parse_06():
     assert style.italic is False
     assert style.underline is False
     assert style.fore == "#AAAAAA"
-    assert style.back == "#FFFFFF"
+    assert style.back is None
 
 
 def test_parse_07():
@@ -132,7 +132,7 @@ def test_parse_07():
     assert style.italic is False
     assert style.underline is False
     assert style.fore == "#AAAAAA"
-    assert style.back == "#FFFFFF"
+    assert style.back is None
 
 
 def test_parse_08():
@@ -191,7 +191,7 @@ def test_parse_13():
     assert style.bold is True
     assert style.italic is False
     assert style.underline is True
-    assert style.fore == "#000000"
+    assert style.fore is None
     assert style.back == "#222222"
 
 
@@ -201,7 +201,7 @@ def test_parse_14():
     assert style.bold is True
     assert style.italic is False
     assert style.underline is True
-    assert style.fore == "#000000"
+    assert style.fore is None
     assert style.back == "#222222"
 
 

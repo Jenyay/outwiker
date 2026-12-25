@@ -1,6 +1,9 @@
 
 import wx
 import wx.adv
+import wx.lib.newevent
+
+ColorSelectedEvent, EVT_CCB_COLOR_SELECTED = wx.lib.newevent.NewEvent()
 
 
 class ColorComboBox(wx.adv.OwnerDrawnComboBox):
@@ -11,13 +14,20 @@ class ColorComboBox(wx.adv.OwnerDrawnComboBox):
         self.Append("select color", None)
         self._oldSelection = 0
         self.SetSelection(self._oldSelection)
+        self._propagationLevel = 10       
 
         self.Bind(wx.EVT_COMBOBOX, handler=self._onSelection)
+
+    def _sendSelectionEvent(self):
+        newevent = ColorSelectedEvent(color=self.GetSelectedColor())
+        newevent.ResumePropagation(self._propagationLevel)
+        wx.PostEvent(self, newevent)
 
     def _onSelection(self, event):
         index = self.GetSelection()
         if index != self.GetCount() - 1:
             self._oldSelection = self.GetSelection()
+            self._sendSelectionEvent()
             return
 
         newcolor = wx.GetColourFromUser(wx.GetTopLevelParent(self), None)
@@ -26,6 +36,7 @@ class ColorComboBox(wx.adv.OwnerDrawnComboBox):
             self._oldSelection = 1
 
         self.SetSelection(self._oldSelection)
+        self._sendSelectionEvent()
 
     def AddColors(self, colors: list[wx.Colour]):
         for color in colors:
@@ -62,7 +73,10 @@ class ColorComboBox(wx.adv.OwnerDrawnComboBox):
     def GetSelectedColor(self) -> wx.Colour | None:
         return self.GetClientData(self.GetSelection())
 
-    def SetSelectedColor(self, color: wx.Colour | None):
+    def SetSelectedColor(self, color: wx.Colour | str | None):
+        if isinstance(color, str):
+            color = wx.Colour(color)
+
         if color is not None and color.IsOk():
             colorIndex = self.FindColor(color)
             if colorIndex is not None:

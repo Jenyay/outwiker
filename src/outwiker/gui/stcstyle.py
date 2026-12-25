@@ -1,14 +1,18 @@
-
 import re
 
 
 class StcStyle:
     """
-    Набор свойств стиля для класса StyledTextCtrl
+    A set of style properties for the StyledTextCtrl class
     """
 
     def __init__(
-        self, fore="#000000", back="#FFFFFF", bold=False, italic=False, underline=False
+        self,
+        fore: str | None = None,
+        back: str | None = None,
+        bold: bool = False,
+        italic: bool = False,
+        underline: bool = False,
     ):
         self.fore = fore
         self.back = back
@@ -16,17 +20,18 @@ class StcStyle:
         self.italic = italic
         self.underline = underline
 
-    def tostr(self):
+    # TODO: Rename to __str__
+    def tostr(self) -> str:
         """
-        Преобразовать набор параметров стиля в строку, как это принято в
-            StyledTextCtrl (параметры разделяются запятыми)
+        Convert the set of style parameters to a string as accepted by
+            StyledTextCtrl (parameters are separated by commas)
         """
         items = []
 
-        if len(self.fore) != 0:
+        if self.fore is not None and len(self.fore) != 0:
             items.append(f"fore:{self.fore}")
 
-        if len(self.back) != 0:
+        if self.back is not None and len(self.back) != 0:
             items.append(f"back:{self.back}")
 
         if self.bold:
@@ -43,8 +48,8 @@ class StcStyle:
     @staticmethod
     def parse(string):
         """
-        Создать класс StcStyle по ее строке представления.
-        Возвращает None, если в строке представления есть ошибки
+        Create a StcStyle object from its string representation.
+        Returns None if the string representation contains errors
         """
         items = [item.strip() for item in string.split(",") if len(item.strip()) != 0]
 
@@ -77,7 +82,7 @@ class StcStyle:
     @staticmethod
     def checkColorString(string):
         """
-        Возвращает True, если передаваемая строка имеет формат вида #RRGGBB
+        Returns True if the passed string has the format #RRGGBB
         """
         if len(string.strip()) != 7:
             return False

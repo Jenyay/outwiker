@@ -1,5 +1,6 @@
 import wx
 
+from outwiker.gui.controls.colorcombobox import ColorComboBox, EVT_CCB_COLOR_SELECTED
 from outwiker.gui.stcstyle import StcStyle
 
 
@@ -23,13 +24,13 @@ class EditorStylesList(wx.Panel):
         self._stylesList.SetMinSize((150, -1))
 
         self._fontBox = wx.StaticBox(self, label=_("Font"))
-        self._colorPicker = wx.ColourPickerCtrl(self._fontBox)
+        self._colorPicker = ColorComboBox(self._fontBox)
         self._bold = wx.CheckBox(self._fontBox, label=_("Bold"))
         self._italic = wx.CheckBox(self._fontBox, label=_("Italic"))
         self._underline = wx.CheckBox(self._fontBox, label=_("Underline"))
 
         self._backgroundBox = wx.StaticBox(self, label=_("Background"))
-        self._backColorPicker = wx.ColourPickerCtrl(self._backgroundBox)
+        self._backColorPicker = ColorComboBox(self._backgroundBox)
 
     def __layout(self):
         fontBoxSizer = wx.StaticBoxSizer(self._fontBox, wx.VERTICAL)
@@ -57,16 +58,12 @@ class EditorStylesList(wx.Panel):
         self.Layout()
 
     def __bind(self):
-        self._stylesList.Bind(wx.EVT_LISTBOX, self._onStyleSelect, self._stylesList)
-        self._colorPicker.Bind(
-            wx.EVT_COLOURPICKER_CHANGED, self._onStyleChanged, self._colorPicker
-        )
-        self._bold.Bind(wx.EVT_CHECKBOX, self._onStyleChanged, self._bold)
-        self._italic.Bind(wx.EVT_CHECKBOX, self._onStyleChanged, self._italic)
-        self._underline.Bind(wx.EVT_CHECKBOX, self._onStyleChanged, self._underline)
-        self._backColorPicker.Bind(
-            wx.EVT_COLOURPICKER_CHANGED, self._onStyleChanged, self._backColorPicker
-        )
+        self._stylesList.Bind(wx.EVT_LISTBOX, handler=self._onStyleSelect)
+        self._colorPicker.Bind(EVT_CCB_COLOR_SELECTED, handler=self._onStyleChanged)
+        self._bold.Bind(wx.EVT_CHECKBOX, handler=self._onStyleChanged)
+        self._italic.Bind(wx.EVT_CHECKBOX, handler=self._onStyleChanged)
+        self._underline.Bind(wx.EVT_CHECKBOX, handler=self._onStyleChanged)
+        self._backColorPicker.Bind(EVT_CCB_COLOR_SELECTED, handler=self._onStyleChanged)
 
     def _onStyleSelect(self, _event):
         self._updateSelection()
@@ -75,12 +72,12 @@ class EditorStylesList(wx.Panel):
         index = self._stylesList.GetSelection()
 
         if index >= 0:
-            self._styles[index].fore = self._colorPicker.GetColour().GetAsString(
-                wx.C2S_HTML_SYNTAX
-            )
-            self._styles[index].back = self._backColorPicker.GetColour().GetAsString(
-                wx.C2S_HTML_SYNTAX
-            )
+            fore_color = self._colorPicker.GetSelectedColor()
+            back_color = self._backColorPicker.GetSelectedColor()
+
+            self._styles[index].fore = fore_color.GetAsString(wx.C2S_HTML_SYNTAX) if fore_color is not None else None
+            self._styles[index].back = back_color.GetAsString(wx.C2S_HTML_SYNTAX) if back_color is not None else None
+
             self._styles[index].bold = self._bold.IsChecked()
             self._styles[index].italic = self._italic.IsChecked()
             self._styles[index].underline = self._underline.IsChecked()
@@ -89,8 +86,8 @@ class EditorStylesList(wx.Panel):
         index = self._stylesList.GetSelection()
 
         if index >= 0:
-            self._colorPicker.SetColour(self._styles[index].fore)
-            self._backColorPicker.SetColour(self._styles[index].back)
+            self._colorPicker.SetSelectedColor(self._styles[index].fore)
+            self._backColorPicker.SetSelectedColor(self._styles[index].back)
             self._bold.SetValue(self._styles[index].bold)
             self._italic.SetValue(self._styles[index].italic)
             self._underline.SetValue(self._styles[index].underline)

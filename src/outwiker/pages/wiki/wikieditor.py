@@ -107,7 +107,6 @@ class WikiEditor(TextEditor):
 
         font_size: int = self.config.fontSize.value
         font_name = self.config.fontName.value
-        back_color = self.sanitize_color(self.config.backColor)
 
         for styleid, style in styles.items():
             self.textCtrl.StyleSetSpec(styleid, style)
@@ -117,7 +116,6 @@ class WikiEditor(TextEditor):
         self.textCtrl.StyleSetSpec(self.STYLE_HEADING_ID, styles[self.STYLE_HEADING_ID])
         self.textCtrl.StyleSetSize(self.STYLE_HEADING_ID, font_size + 2)
         self.textCtrl.StyleSetFaceName(self.STYLE_HEADING_ID, font_name)
-        self.textCtrl.StyleSetBackground(self.STYLE_HEADING_ID, back_color)
 
     @property
     def colorizeSyntax(self):
