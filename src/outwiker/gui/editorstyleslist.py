@@ -113,3 +113,7 @@ class EditorStylesList(wx.Panel):
         assert index < len(self._styles)
 
         return self._styles[index]
+
+    def addColors(self, colors: list[wx.Colour]):
+        self._colorPicker.AddColors(colors)
+        self._backColorPicker.AddColors(colors)

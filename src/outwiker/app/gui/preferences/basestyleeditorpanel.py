@@ -33,7 +33,20 @@ class BaseStyleEditorPanel(BasePrefPanel):
         self.Layout()
 
     def LoadState(self):
-        for title, option in self._getStyles():
+        styles = self._getStyles()
+        colors_set: set[wx.Colour] = set()
+        for _title, option in styles:
+            style = option.value
+            if style.fore is not None:
+                colors_set.add(style.fore)
+
+            if style.back is not None:
+                colors_set.add(style.back)
+
+        colors_list = [wx.Colour(color) for color in colors_set]
+        self._stylesList.addColors(colors_list)
+
+        for title, option in styles:
             self._stylesList.addStyle(title, option.value)
 
     def Save(self):
