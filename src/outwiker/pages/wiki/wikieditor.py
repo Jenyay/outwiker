@@ -112,10 +112,9 @@ class WikiEditor(TextEditor):
             self.textCtrl.StyleSetSpec(styleid, style)
             self.textCtrl.StyleSetSize(styleid, font_size)
             self.textCtrl.StyleSetFaceName(styleid, font_name)
+            self.textCtrl.StyleSetEOLFilled(styleid, False)
 
-        self.textCtrl.StyleSetSpec(self.STYLE_HEADING_ID, styles[self.STYLE_HEADING_ID])
         self.textCtrl.StyleSetSize(self.STYLE_HEADING_ID, font_size + 2)
-        self.textCtrl.StyleSetFaceName(self.STYLE_HEADING_ID, font_name)
 
     @property
     def colorizeSyntax(self):

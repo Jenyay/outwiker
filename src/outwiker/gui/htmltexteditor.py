@@ -29,6 +29,7 @@ class HtmlTextEditor(TextEditor):
             textCtrl.StyleSetSpec(key, styles[key])
             textCtrl.StyleSetSize(key, self.config.fontSize.value)
             textCtrl.StyleSetFaceName(key, self.config.fontName.value)
+            textCtrl.StyleSetEOLFilled(key, False)
 
         tags = """a abbr acronym address applet area b base basefont
             bdo big blockquote body br button caption center
