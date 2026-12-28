@@ -79,10 +79,10 @@ class ToolBarsController:
         return menu_item
 
     def _removeMenu(self, toolbarinfo):
-        self._toolbarsMenu.Delete(toolbarinfo.menu_item)
         self._toolbarsMenu.Unbind(
             wx.EVT_MENU, source=toolbarinfo.menu_item, handler=self._onToolBarMenuClick
         )
+        self._toolbarsMenu.Delete(toolbarinfo.menu_item)
 
     def _onToolBarMenuClick(self, event):
         toolbar_id, toolbarinfo = self._getToolBarByMenuId(event.GetId())

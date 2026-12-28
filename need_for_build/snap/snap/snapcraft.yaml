@@ -120,7 +120,7 @@ parts:
       EOF
       export CXXFLAGS="-include /tmp/isnan_fix.h"
       pip3 install -t $SNAPCRAFT_PART_INSTALL/pylib Pillow==13.0.0 idna==3.20 pyparsing==3.2.5 rcssmin==1.3.0 psutil==7.2.2 chunspell==2.0.5 cython==3.3.1
-      pip3 install -t $SNAPCRAFT_PART_INSTALL/pylib wxpython==4.3.1 -v
+      pip3 install -t $SNAPCRAFT_PART_INSTALL/pylib wxpython==4.4.0 -v
       cp -r $SNAPCRAFT_PART_SRC/usr $SNAPCRAFT_PART_INSTALL
       chmod +x $SNAPCRAFT_PART_INSTALL/usr/bin/outwiker
 
