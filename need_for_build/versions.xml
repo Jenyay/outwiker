@@ -1,10 +1,14 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <versions>
-    <version number="5.0.0.987" status="dev" date="2026-11-23">
+    <version number="5.0.0.988" status="alpha" date="2026-12-28">
         <changes>
+            <change>Added the ability to set the background color for syntax highlighting styles.</change>
+            <change>Added the ability to place new pages before or after the current page.</change>
         </changes>
 
         <changes lang="ru">
+            <change>Для стилей подсветки синтаксиса добавлена возможность устанавливать цвет фона.</change>
+            <change>Добавлена возможность размещать новые страницы перед или после текущей страницы.</change>
         </changes>
     </version>
 

@@ -242,7 +242,7 @@ def _set_release_date_for_version_xml_file(path: Path, date_str: str):
     version_tag.set("date", date_str)
 
     print_info(f"Update file: {path}")
-    with open(path, "wb", encoding="utf-8") as fp_out:
+    with open(path, "wb") as fp_out:
         fp_out.write(ET.tostring(root, encoding="UTF-8", xml_declaration=True))
 
 
