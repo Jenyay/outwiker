@@ -1,6 +1,5 @@
 
 import wx
-import wx.aui
 
 from outwiker.core.config import BooleanOption
 from outwiker.core.defines import (
@@ -13,10 +12,10 @@ from outwiker.gui.defines import TOOLBAR_ORDER_PLUGIN
 class ToolBarInfo:
     def __init__(self, toolbar, menu_item, order):
         """
-        toolbar - экземпляр класса панели инструментов ToolBar2
-        menu_item - экземпляр класса wx.menu_item, представляющий элемент меню,
-            соответствующий данной панели инструментов
-        order - порядок следования панелей инструментов
+        toolbar - instance of the ToolBar2 toolbar class
+        menu_item - instance of the wx.menu_item class representing the menu item
+            corresponding to this toolbar
+        order - order of the toolbars
         """
         self.toolbar = toolbar
         self.menu_item = menu_item
@@ -28,7 +27,7 @@ class ToolBarInfo:
 
 class ToolBarsController:
     """
-    Класс для управления панелями инструментов и меню, связанными с ними
+    Class for managing toolbars and their associated menus
     """
 
     def __init__(self, parentMenu, toolbarcontainer, config):
@@ -36,8 +35,8 @@ class ToolBarsController:
         self._config = config
         self._toolbarsMenu = parentMenu
 
-        # Ключ - строка для нахождения панели инструментов
-        # Значение - экземпляр класса ToolBarInfo
+        # Key - string for finding a toolbar
+        # Value - instance of the ToolBarInfo class
         self._toolbars = {}
 
     def getMenu(self):
@@ -106,7 +105,7 @@ class ToolBarsController:
 
     def _getToolBarByMenuId(self, menuid):
         """
-        Найти панель инструментов по идентификатору меню
+        Find a toolbar by its menu identifier
         """
         for toolbar_id, toolbar_info in self._toolbars.items():
             if menuid == toolbar_info.menu_item.GetId():
@@ -114,8 +113,8 @@ class ToolBarsController:
 
     def destroyToolBar(self, toolbarname):
         """
-        Уничтожить панель инструментов.
-        Нужно вызывать до вызова auiManager.UnInit()
+        Destroy the toolbar.
+        Must be called before auiManager.UnInit() is called
         """
         toolbarinfo = self._toolbars[toolbarname]
         self._removeMenu(toolbarinfo)
@@ -124,8 +123,8 @@ class ToolBarsController:
 
     def destroyAllToolBars(self):
         """
-        Уничтожить все панели инструментов.
-        Нужно вызывать до вызова auiManager.UnInit()
+        Destroy all toolbars.
+        Must be called before auiManager.UnInit() is called
         """
         for toolbarname in list(self._toolbars):
             self.destroyToolBar(toolbarname)
