@@ -16,6 +16,17 @@ class RootPagePanel(BasePagePanel):
         super().__init__(parent, application)
         self._createGUI()
 
+    def SetupScrolling(self, *args, **kwargs):
+        # wxWidgets 3.4.0 changed the scrolled-window best-size calculation to
+        # use GetScrollbarSize(), which returns 0 on GTK3 with overlay
+        # scrollbars. Panels without an explicit minimum size then get a best
+        # size of (-1, -1), and CurrentPagePanel's growable content sizer
+        # leaves them at their 1x1 creation size, rendering them empty.
+        # Setting any explicit minimum size prevents this collapse; 1x1 is
+        # enough.
+        self.SetMinSize((1, 1))
+        super().SetupScrolling(*args, **kwargs)
+
     def _createGUI(self):
         self._panels = [
             _NotesTreePathPanel(self, self._application),
