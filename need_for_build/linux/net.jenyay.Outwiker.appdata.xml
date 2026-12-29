@@ -64,6 +64,7 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="5.0.0.989" date="2026-12-29" />
     <release version="5.0.0.988" date="2026-12-28" />
     <release version="5.0.0.986" date="2026-11-22" />
     <release version="5.0.0.984" date="2026-10-24" />
