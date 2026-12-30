@@ -32,6 +32,9 @@ apps:
       - gsettings
       - network
       - network-bind
+      # The NetworkMonitor portal (used by webkit to determine the network
+      # connectivity) is only available to snaps with this plug connected.
+      - network-status
       - cups-control
       - desktop
       - desktop-legacy
@@ -56,7 +59,7 @@ layout:
   /usr/share/xml/iso-codes:
     bind: $SNAP/usr/share/xml/iso-codes
   /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/webkit2gtk-4.1:
-    bind: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/webkit2gtk-4.1
+    bind: $SNAP/usr/share/webkit-layout
   /usr/share/glib-2.0/schemas:
     bind: $SNAP/usr/share/glib-2.0/schemas
 
@@ -143,6 +146,27 @@ parts:
           grep -v "are deprecated" || true
         test -f "$SNAPCRAFT_PART_INSTALL/usr/share/glib-2.0/schemas/gschemas.compiled"
       fi
+      # The gnome extension removes the shared libraries from the prime
+      # directory that are already shipped by the gnome platform snap, and the
+      # webkit injected-bundle library is one of them. WebKit looks for it
+      # relative to the library directory, i.e. under
+      # /usr/lib/<triplet>/webkit2gtk-4.1/injected-bundle, and warns when it
+      # is missing. The layout of that path binds a staging directory which
+      # keeps a copy of the bundle (under a path the extension cleanup does
+      # not touch) and copies of the webkit helper processes. The helper
+      # processes must be real copies, not symlinks: the layout bind mounts
+      # the staging directory at /usr/lib/<triplet>/webkit2gtk-4.1, so
+      # relative symlinks into the library directory would dangle there.
+      WEBKIT_LAYOUT_DIR="$SNAPCRAFT_PART_INSTALL/usr/share/webkit-layout"
+      mkdir -p "$WEBKIT_LAYOUT_DIR/injected-bundle"
+      cp -a "$SNAPCRAFT_PART_INSTALL/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/webkit2gtk-4.1/injected-bundle/." \
+            "$WEBKIT_LAYOUT_DIR/injected-bundle/"
+      for webkit_bin in MiniBrowser WebKitGPUProcess WebKitNetworkProcess WebKitWebProcess; do
+        cp -a "$SNAPCRAFT_PART_INSTALL/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/webkit2gtk-4.1/$webkit_bin" \
+              "$WEBKIT_LAYOUT_DIR/"
+      done
+      test -f "$WEBKIT_LAYOUT_DIR/injected-bundle/libwebkit2gtkinjectedbundle.so"
+      test -x "$WEBKIT_LAYOUT_DIR/WebKitNetworkProcess"
 
 lint:
   ignore:
