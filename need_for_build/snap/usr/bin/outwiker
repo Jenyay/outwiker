@@ -9,5 +9,25 @@
 # staged adwaita-icon-theme) so real cursor themes are found first.
 export XCURSOR_PATH="$SNAP/usr/share/icons${XCURSOR_PATH:+:$XCURSOR_PATH}"
 
+# The icon themes from the gtk-common-themes content plug contain only thin
+# Papirus wrappers whose index.theme inherits "Papirus-Dark", but the real
+# Papirus-Dark theme is not shipped in the snap. When the user's icon theme
+# is based on such a wrapper, the icon lookup falls through to breeze, whose
+# list-remove-symbolic icon is a red cross. GTK uses this icon for the minus
+# button of the spin control, so the button is drawn as a cross instead of a
+# minus sign. Provide a minimal Papirus-Dark stub theme with the correct
+# symbolic list-add/list-remove icons (the ones from Adwaita) and copy it to
+# the user icon directory, which is searched before the snap's icon themes.
+# The desktop-launch script of the gnome extension removes the user icon
+# directory when the snap is updated, and this script runs after it, so the
+# stub is restored on the next start.
+STUB_ICONS_DIR="$SNAP/usr/share/outwiker-stub"
+USER_ICONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+if [ -d "$STUB_ICONS_DIR/Papirus-Dark" ] &&
+   [ ! -f "$USER_ICONS_DIR/Papirus-Dark/index.theme" ]; then
+  mkdir -p "$USER_ICONS_DIR"
+  cp -a "$STUB_ICONS_DIR/Papirus-Dark" "$USER_ICONS_DIR/"
+fi
+
 cd $SNAP/usr/share/outwiker
 python3 runoutwiker.py "$@"
