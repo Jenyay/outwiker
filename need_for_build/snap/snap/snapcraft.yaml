@@ -81,6 +81,7 @@ parts:
     build-packages:
       - python3.14-dev
       - python3-pip
+      - libglib2.0-bin
       - libwebkit2gtk-4.1-dev
       - freeglut3-dev
       - libgstreamer-plugins-base1.0-dev
@@ -123,6 +124,25 @@ parts:
       pip3 install -t $SNAPCRAFT_PART_INSTALL/pylib wxpython==4.4.0 -v
       cp -r $SNAPCRAFT_PART_SRC/usr $SNAPCRAFT_PART_INSTALL
       chmod +x $SNAPCRAFT_PART_INSTALL/usr/bin/outwiker
+      # Compile the GSettings schemas provided by the staged packages. Without
+      # the compiled file the desktop-launch script of the gnome extension
+      # symlinks the schema XMLs into the user data directory and compiles them
+      # on every snap update. The same schema directory is reachable through two
+      # paths in XDG_DATA_DIRS (the snap's own one and the layout bind of
+      # /usr/share/glib-2.0/schemas), so the symlinks are created twice, which
+      # produces "ln: failed to create symbolic link ...: Already exists"
+      # errors, and glib-compile-schemas prints deprecation warnings about the
+      # legacy /system/ schema paths. Pre-compiling the schemas makes
+      # desktop-launch skip this directory entirely.
+      # glib-compile-schemas always prints deprecation warnings about those
+      # legacy paths; they are harmless, so filter them from the build log.
+      # If the tool is missing or fails hard, no compiled file is produced
+      # and the test below fails the build.
+      if [ -d "$SNAPCRAFT_PART_INSTALL/usr/share/glib-2.0/schemas" ]; then
+        glib-compile-schemas "$SNAPCRAFT_PART_INSTALL/usr/share/glib-2.0/schemas" 2>&1 |
+          grep -v "are deprecated" || true
+        test -f "$SNAPCRAFT_PART_INSTALL/usr/share/glib-2.0/schemas/gschemas.compiled"
+      fi
 
 lint:
   ignore:
