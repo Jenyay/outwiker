@@ -1,4 +1,13 @@
 #!/bin/sh
 
+# The desktop-launch script of the gnome extension sets XCURSOR_PATH to the
+# icon directory of the gnome platform, where the Adwaita theme is a stub
+# without cursor images. Because of this GDK cannot load cursors and prints
+# warnings like "Unable to load left_ptr from the cursor theme", and the
+# cursor doesn't change on hover.
+# Prepend the snap's own icon themes (the icon-themes content plug and the
+# staged adwaita-icon-theme) so real cursor themes are found first.
+export XCURSOR_PATH="$SNAP/usr/share/icons${XCURSOR_PATH:+:$XCURSOR_PATH}"
+
 cd $SNAP/usr/share/outwiker
 python3 runoutwiker.py "$@"
